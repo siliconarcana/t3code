@@ -22,11 +22,17 @@ const THREAD = ThreadId.make("thread-readouts");
 const OTHER_THREAD = ThreadId.make("thread-other");
 const RUN = RunId.make("run-1");
 const NODE = NodeId.make("node-1");
+const WAKE_RUN = RunId.make("run-2");
+const WAKE_NODE = NodeId.make("node-2");
 
 interface FakeRuns {
   readonly recorded: Ref.Ref<ReadonlyArray<ReadoutHub.ReadoutRecord>>;
   readonly runEnded: Deferred.Deferred<void>;
-  readonly active: Ref.Ref<boolean>;
+  readonly wakeRunEnded: Deferred.Deferred<void>;
+  readonly active: Ref.Ref<ReadoutHub.ReadoutRun | undefined>;
+  /** Whether the thread waits on background work when a run ends. */
+  readonly waiting: Ref.Ref<boolean>;
+  readonly nextRun: Deferred.Deferred<ReadoutHub.ReadoutRun | undefined>;
 }
 
 class Fake extends Context.Service<Fake, FakeRuns>()("lathe/fork/readout/ReadoutHub.test/Fake") {}
@@ -37,7 +43,10 @@ const layerFake = Layer.effect(
     return Fake.of({
       recorded: yield* Ref.make<ReadonlyArray<ReadoutHub.ReadoutRecord>>([]),
       runEnded: yield* Deferred.make<void>(),
-      active: yield* Ref.make(true),
+      wakeRunEnded: yield* Deferred.make<void>(),
+      active: yield* Ref.make<ReadoutHub.ReadoutRun | undefined>({ runId: RUN, nodeId: NODE }),
+      waiting: yield* Ref.make(false),
+      nextRun: yield* Deferred.make<ReadoutHub.ReadoutRun | undefined>(),
     });
   }),
 );
@@ -47,11 +56,13 @@ const layerRuns = Layer.effect(
   Effect.gen(function* () {
     const fake = yield* Fake;
     return ReadoutHub.ReadoutRuns.of({
-      activeRun: () =>
-        Ref.get(fake.active).pipe(
-          Effect.map((active) => (active ? { runId: RUN, nodeId: NODE } : undefined)),
+      activeRun: () => Ref.get(fake.active),
+      awaitRunEnd: (_threadId, runId) =>
+        Deferred.await(runId === RUN ? fake.runEnded : fake.wakeRunEnded),
+      awaitWakeRun: () =>
+        Ref.get(fake.waiting).pipe(
+          Effect.flatMap((waiting) => (waiting ? Deferred.await(fake.nextRun) : Effect.undefined)),
         ),
-      awaitRunEnd: () => Deferred.await(fake.runEnded),
       record: (record) => Ref.update(fake.recorded, (all) => [...all, record]),
     });
   }),
@@ -141,7 +152,7 @@ describe("ReadoutHub", () => {
       const hub = yield* ReadoutHub.ReadoutHub;
       const fake = yield* Fake;
       yield* hub.update(THREAD, { id: "lint", progress: { value: 3 } });
-      yield* Ref.set(fake.active, false);
+      yield* Ref.set(fake.active, undefined);
       yield* Deferred.succeed(fake.runEnded, undefined);
       yield* TestClock.adjust("1 millis");
 
@@ -194,6 +205,117 @@ describe("ReadoutHub", () => {
       );
       const patch = yield* nextFrame(frames);
       assert.sameMembers(patch.kind === "patch" ? [...patch.removed] : [], ["cmd-b", "tests"]);
+    }));
+
+  test("a run that ends waiting on background work hands its readouts to the run that wakes", () =>
+    Effect.gen(function* () {
+      const hub = yield* ReadoutHub.ReadoutHub;
+      const fake = yield* Fake;
+      const frames = yield* subscribeFrames(THREAD);
+      yield* Queue.take(frames);
+      const started = yield* hub.update(THREAD, { id: "ci", progress: { value: 1, max: 7 } });
+      yield* nextFrame(frames);
+
+      yield* Ref.set(fake.waiting, true);
+      yield* Ref.set(fake.active, undefined);
+      yield* Deferred.succeed(fake.runEnded, undefined);
+      yield* TestClock.adjust("1 second");
+      assert.deepStrictEqual(yield* Ref.get(fake.recorded), []);
+      assert.strictEqual(yield* Queue.size(frames), 0);
+
+      // Nothing runs while the thread waits, yet the card still takes updates.
+      yield* hub.update(THREAD, { id: "ci", progress: { value: 3, max: 7 } });
+
+      const wake = { runId: WAKE_RUN, nodeId: WAKE_NODE };
+      yield* Ref.set(fake.active, wake);
+      yield* Deferred.succeed(fake.nextRun, wake);
+      yield* TestClock.adjust("1 millis");
+      const settled = yield* hub.update(THREAD, { id: "ci", state: "done" });
+
+      assert.strictEqual(settled.startedAt, started.startedAt);
+      const recorded = yield* Ref.get(fake.recorded);
+      assert.deepStrictEqual(
+        recorded.map((record) => [record.runId, record.nodeId, record.readout.state]),
+        [[WAKE_RUN, WAKE_NODE, "done"]],
+      );
+      assert.strictEqual(recorded[0]?.readout.progress?.value, 3);
+    }));
+
+  test("a readout settled before its wake run is seen is written in that run", () =>
+    Effect.gen(function* () {
+      const hub = yield* ReadoutHub.ReadoutHub;
+      const fake = yield* Fake;
+      yield* hub.update(THREAD, { id: "ci" });
+      yield* Ref.set(fake.waiting, true);
+      yield* Ref.set(fake.active, undefined);
+      yield* Deferred.succeed(fake.runEnded, undefined);
+      yield* TestClock.adjust("1 millis");
+
+      yield* Ref.set(fake.active, { runId: WAKE_RUN, nodeId: WAKE_NODE });
+      yield* hub.update(THREAD, { id: "ci", state: "failed" });
+      assert.deepStrictEqual(
+        (yield* Ref.get(fake.recorded)).map((record) => record.runId),
+        [WAKE_RUN],
+      );
+    }));
+
+  test("readouts the wake run leaves running are written as stopped when it ends", () =>
+    Effect.gen(function* () {
+      const hub = yield* ReadoutHub.ReadoutHub;
+      const fake = yield* Fake;
+      yield* hub.update(THREAD, { id: "ci" });
+      yield* Ref.set(fake.waiting, true);
+      yield* Deferred.succeed(fake.runEnded, undefined);
+      yield* TestClock.adjust("1 millis");
+      const wake = { runId: WAKE_RUN, nodeId: WAKE_NODE };
+      yield* Deferred.succeed(fake.nextRun, wake);
+      yield* TestClock.adjust("1 millis");
+
+      yield* Ref.set(fake.waiting, false);
+      yield* Deferred.succeed(fake.wakeRunEnded, undefined);
+      yield* TestClock.adjust("1 millis");
+      assert.deepStrictEqual(
+        (yield* Ref.get(fake.recorded)).map((record) => [record.runId, record.readout.state]),
+        [[WAKE_RUN, "stopped"]],
+      );
+    }));
+
+  test("a wait that ends with no run writes its readouts as stopped in the last run", () =>
+    Effect.gen(function* () {
+      const hub = yield* ReadoutHub.ReadoutHub;
+      const fake = yield* Fake;
+      yield* hub.update(THREAD, { id: "ci" });
+      yield* Ref.set(fake.waiting, true);
+      yield* Deferred.succeed(fake.runEnded, undefined);
+      yield* TestClock.adjust("1 millis");
+      assert.deepStrictEqual(yield* Ref.get(fake.recorded), []);
+
+      yield* Deferred.succeed(fake.nextRun, undefined);
+      yield* TestClock.adjust("1 millis");
+      assert.deepStrictEqual(
+        (yield* Ref.get(fake.recorded)).map((record) => [record.runId, record.readout.state]),
+        [[RUN, "stopped"]],
+      );
+    }));
+
+  test("command readouts leave when their run ends, even while the thread waits", () =>
+    Effect.gen(function* () {
+      const hub = yield* ReadoutHub.ReadoutHub;
+      const fake = yield* Fake;
+      const frames = yield* subscribeFrames(THREAD);
+      yield* Queue.take(frames);
+      yield* hub.update(THREAD, { id: "cmd", progress: { value: 1 } }, { ephemeral: true });
+      yield* hub.update(THREAD, { id: "ci" });
+      yield* nextFrame(frames);
+
+      yield* Ref.set(fake.waiting, true);
+      yield* Deferred.succeed(fake.runEnded, undefined);
+      assert.deepStrictEqual(yield* nextFrame(frames), {
+        kind: "patch",
+        upserts: [],
+        removed: ["cmd"],
+      });
+      assert.deepStrictEqual(yield* Ref.get(fake.recorded), []);
     }));
 
   test("viewers see only their own thread's readouts", () =>
