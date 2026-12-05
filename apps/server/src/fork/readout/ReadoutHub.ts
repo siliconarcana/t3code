@@ -1,7 +1,8 @@
 /**
  * Fork: live readouts. Running values stay in memory and reach viewers as coalesced frames, so a
  * process updating several times a second never touches the event log. A readout is written once,
- * as a turn item, when it finishes or its run ends.
+ * as a turn item, when it finishes or its run ends. A run that ends while the thread waits on
+ * background work it will wake for hands its readouts to the run that wakes.
  */
 import {
   type NodeId,
@@ -42,6 +43,14 @@ export interface ReadoutRunsShape {
   readonly activeRun: (threadId: ThreadId) => Effect.Effect<ReadoutRun | undefined, ReadoutError>;
   /** Completes when the run stops being active. */
   readonly awaitRunEnd: (threadId: ThreadId, runId: RunId) => Effect.Effect<void, ReadoutError>;
+  /**
+   * Called once a run ended. While the thread waits on background work that will wake it, such as
+   * a pull request watch with checks running, completes with the run that wakes it. Completes with
+   * undefined when nothing holds the thread, or once the thread stops waiting.
+   */
+  readonly awaitWakeRun: (
+    threadId: ThreadId,
+  ) => Effect.Effect<ReadoutRun | undefined, ReadoutError>;
   readonly record: (record: ReadoutRecord) => Effect.Effect<void, ReadoutError>;
 }
 
@@ -71,7 +80,10 @@ export class ReadoutHub extends Context.Service<ReadoutHub, ReadoutHubShape>()(
 ) {}
 
 interface ThreadReadouts {
-  readonly run: ReadoutRun;
+  /** The run readouts settle in; the last one, while the thread waits between runs. */
+  run: ReadoutRun;
+  /** The run ended and the thread waits on background work for the run that wakes it. */
+  betweenRuns: boolean;
   readonly running: Map<ReadoutId, Readout>;
   readonly ephemeral: Set<ReadoutId>;
 }
@@ -120,20 +132,55 @@ const make = Effect.gen(function* () {
         Effect.andThen(notify(threadId, readout.id, "removed")),
       );
 
-  const settleRun = Effect.fn("ReadoutHub.settleRun")(function* (threadId: ThreadId, runId: RunId) {
-    const state = threads.get(threadId);
-    if (state === undefined || state.run.runId !== runId) return;
+  // Command readouts belong to a command in this run, so they never outlive it.
+  const dropEphemeral = (threadId: ThreadId, state: ThreadReadouts) =>
+    Effect.forEach(
+      [...state.ephemeral],
+      (id) => {
+        state.ephemeral.delete(id);
+        state.running.delete(id);
+        return notify(threadId, id, "removed");
+      },
+      { discard: true },
+    );
+
+  const settleAll = Effect.fn("ReadoutHub.settleAll")(function* (
+    threadId: ThreadId,
+    state: ThreadReadouts,
+  ) {
+    if (threads.get(threadId) !== state) return;
     threads.delete(threadId);
+    yield* dropEphemeral(threadId, state);
     const now = yield* nowIso;
     yield* Effect.forEach(
       state.running.values(),
-      (readout) =>
-        state.ephemeral.has(readout.id)
-          ? notify(threadId, readout.id, "removed")
-          : settle(threadId, state.run, { ...readout, state: "stopped", updatedAt: now }),
+      (readout) => settle(threadId, state.run, { ...readout, state: "stopped", updatedAt: now }),
       { discard: true },
     );
   });
+
+  const followRuns = Effect.fn("ReadoutHub.followRuns")(
+    function* (threadId: ThreadId, state: ThreadReadouts) {
+      while (true) {
+        yield* runs.awaitRunEnd(threadId, state.run.runId);
+        state.betweenRuns = true;
+        yield* dropEphemeral(threadId, state);
+        const wake = yield* runs.awaitWakeRun(threadId);
+        if (wake === undefined) return;
+        state.run = wake;
+        state.betweenRuns = false;
+      }
+    },
+    (effect, threadId, state) =>
+      effect.pipe(
+        Effect.catch((error) =>
+          Effect.logWarning("Lost track of a readout run; settling its readouts", {
+            error: error.message,
+          }),
+        ),
+        Effect.andThen(settleAll(threadId, state)),
+      ),
+  );
 
   const attach = (threadId: ThreadId) =>
     attaching.withPermits(1)(
@@ -146,17 +193,14 @@ const make = Effect.gen(function* () {
             message: "Readouts need a running turn in this thread.",
           });
         }
-        const state: ThreadReadouts = { run, running: new Map(), ephemeral: new Set() };
+        const state: ThreadReadouts = {
+          run,
+          betweenRuns: false,
+          running: new Map(),
+          ephemeral: new Set(),
+        };
         threads.set(threadId, state);
-        yield* runs.awaitRunEnd(threadId, run.runId).pipe(
-          Effect.catch((error) =>
-            Effect.logWarning("Lost track of a readout run; settling its readouts", {
-              error: error.message,
-            }),
-          ),
-          Effect.andThen(settleRun(threadId, run.runId)),
-          Effect.forkIn(scope),
-        );
+        yield* followRuns(threadId, state).pipe(Effect.forkIn(scope));
         return state;
       }),
     );
@@ -180,6 +224,14 @@ const make = Effect.gen(function* () {
         yield* notify(threadId, next.id, "removed");
       } else {
         state.running.delete(next.id);
+        // The wake run can start, and settle this, before the run follower sees it.
+        if (state.betweenRuns) {
+          const wake = yield* runs.activeRun(threadId).pipe(Effect.orElseSucceed(() => undefined));
+          if (wake !== undefined) {
+            state.run = wake;
+            state.betweenRuns = false;
+          }
+        }
         yield* settle(threadId, state.run, next);
       }
       return next;

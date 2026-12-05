@@ -19,6 +19,12 @@ Running values and settled readouts travel separately, and that split is the des
   internal `readout.record` command, and the Orchestrator writes a `readout` turn item. The item id
   comes from thread, run and readout id. A readout that runs again in the same run therefore keeps
   its place in the timeline.
+- **A run that ends waiting keeps its readouts live.** Work such as a pull request watch with checks
+  running outlives the turn that started it, and the agent reports on it from the run that wakes.
+  So when a run ends while the thread holds on background work (the rule that also keeps it from
+  settling), the hub leaves its readouts running and hands them to the next run. They settle in
+  the first run that ends with nothing holding the thread, or when the thread settles, is archived,
+  or the user stops its background work. Command readouts still leave with their run.
 
 Clients hold live readouts in their own atom (`threadReadouts`), outside the thread projection.
 Ticks must not re-render the timeline. Only the dock reads that atom.
