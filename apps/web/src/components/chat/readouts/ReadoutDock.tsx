@@ -20,6 +20,11 @@ import { useThreadReadouts } from "~/state/readouts";
 import { ReadoutCard } from "./ReadoutCard";
 
 const READOUT_DOCK_COLLAPSED_KEY = "lathe:readouts:dock-collapsed";
+const MINIMIZED_READOUTS_KEY = "lathe:readouts:minimized";
+/** Readout ids are only unique within a thread, and old threads never prune their entries. */
+const MINIMIZED_READOUTS_LIMIT = 200;
+const MinimizedReadouts = Schema.Array(Schema.String);
+const NO_MINIMIZED: ReadonlyArray<string> = [];
 const RING_RADIUS = 7;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
@@ -97,6 +102,20 @@ export function ReadoutDock({
     false,
     Schema.Boolean,
   );
+  const [minimizedKeys, setMinimizedKeys] = useLocalStorage(
+    MINIMIZED_READOUTS_KEY,
+    NO_MINIMIZED,
+    MinimizedReadouts,
+  );
+  const keyOf = (readoutId: string) => `${threadRef?.threadId ?? ""}/${readoutId}`;
+  const toggleMinimized = (readoutId: string) => {
+    const key = keyOf(readoutId);
+    setMinimizedKeys((keys) =>
+      keys.includes(key)
+        ? keys.filter((entry) => entry !== key)
+        : [...keys, key].slice(-MINIMIZED_READOUTS_LIMIT),
+    );
+  };
   if (readouts.length === 0) return null;
 
   if (collapsed) {
@@ -143,6 +162,8 @@ export function ReadoutDock({
           environmentId={threadRef?.environmentId ?? null}
           activity={primary ? shownReadoutActivity(activity, children.length) : null}
           commands={children}
+          minimized={minimizedKeys.includes(keyOf(readout.id))}
+          onToggleMinimized={toggleMinimized}
         />
       ))}
     </div>
