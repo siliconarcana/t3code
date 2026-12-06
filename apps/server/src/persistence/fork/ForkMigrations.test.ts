@@ -134,6 +134,7 @@ it.layer(Layer.fresh(NodeSqliteClient.layer({ filename: ":memory:" })))(
           [12, "RoadmapStewardThreads"],
           [13, "RoadmapFocus"],
           [14, "BackgroundGenerationUsage"],
+          [15, "LimitRecoveryIndex"],
         ]);
         const ledgers = yield* readLedgers;
         assert.deepStrictEqual(ledgers.upstream, migrationManifest);

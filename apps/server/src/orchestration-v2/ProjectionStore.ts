@@ -107,6 +107,7 @@ import type * as Statement from "effect/sql/Statement";
 import { MCP_APP_OUTPUT_KEY } from "@lathe/shared/mcpApp";
 import { normalizeProjectPathForComparison } from "@lathe/shared/path";
 import { threadHtmlRenderAttachmentIds } from "../attachmentStore.ts";
+import { LIMIT_RECOVERY_AUTO_RESUME_CONDITION } from "../persistence/fork/limitRecoveryIndex.ts";
 import { DELEGATED_TASK_MESSAGE_CONDITION } from "./delegatedTaskMessage.ts";
 import {
   DEFERRED_COMMAND_MESSAGE_CONDITION,
@@ -5375,7 +5376,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
               json_extract(payload_json, '$.snoozedUntil') AS snoozed_until
             FROM orchestration_v2_projection_threads
             WHERE deleted_at IS NULL
-              AND json_extract(payload_json, '$.limitRecovery.autoResume') = 1
+              AND ${sql.literal(LIMIT_RECOVERY_AUTO_RESUME_CONDITION)}
           )
         `;
         const wakes = [rows[0]?.reset_ms, rows[0]?.snooze_ms].filter(
