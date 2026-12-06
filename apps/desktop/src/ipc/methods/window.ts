@@ -409,6 +409,16 @@ export const openExternal = DesktopIpc.makeIpcMethod({
   }),
 });
 
+export const copyText = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.COPY_TEXT_CHANNEL,
+  payload: Schema.String,
+  result: Schema.Void,
+  handler: Effect.fn("desktop.ipc.window.copyText")(function* (text) {
+    const shell = yield* ElectronShell.ElectronShell;
+    yield* shell.copyText(text);
+  }),
+});
+
 const READ_MEDIA_MAX_BYTES = 256 * 1024 * 1024;
 
 // No URL field: media URLs can carry signed query tokens.

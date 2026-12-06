@@ -209,7 +209,14 @@ export async function writeTextToClipboard(
       if (writeTextWithExecCommand(value, extraFlavors, true)) return true;
       throw new Error("HTML clipboard writing is unavailable or was rejected");
     }
-    await navigator.clipboard.writeText(value);
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch (cause) {
+      // Chromium rejects writes from an unfocused page, as when a native context menu has just closed.
+      const copyText = window.desktopBridge?.copyText;
+      if (!copyText) throw cause;
+      await copyText(value);
+    }
     return true;
   } catch (cause) {
     throw new ClipboardWriteError({ ...clipboardTargetFields(target, "failure"), cause });

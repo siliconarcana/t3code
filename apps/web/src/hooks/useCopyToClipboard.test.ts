@@ -52,6 +52,32 @@ describe("writeTextToClipboard", () => {
     vi.unstubAllGlobals();
   });
 
+  it("copies through the desktop app when the renderer clipboard rejects an unfocused page", async () => {
+    const copyText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("window", { desktopBridge: { copyText } });
+    vi.stubGlobal("navigator", {
+      clipboard: {
+        writeText: vi.fn().mockRejectedValue(new DOMException("Document is not focused.")),
+      },
+    });
+
+    await expect(writeTextToClipboard("https://github.com/o/r/actions/runs/1")).resolves.toBe(true);
+    expect(copyText).toHaveBeenCalledWith("https://github.com/o/r/actions/runs/1");
+  });
+
+  it("still reports a rejected copy outside the desktop app", async () => {
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("navigator", {
+      clipboard: {
+        writeText: vi.fn().mockRejectedValue(new DOMException("Document is not focused.")),
+      },
+    });
+
+    await expect(writeTextToClipboard("https://example.com")).rejects.toMatchObject({
+      _tag: "ClipboardWriteError",
+    });
+  });
+
   it("keeps caller-built rich HTML when attaching a context fragment", async () => {
     const write = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("window", {});
