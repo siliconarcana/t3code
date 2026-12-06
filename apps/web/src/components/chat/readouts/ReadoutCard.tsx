@@ -1,4 +1,5 @@
 import { secondTick, toServerClock } from "@lathe/client-runtime/clock";
+import type { ReadoutCommandActivity } from "@lathe/client-runtime/readout/activity";
 import type {
   EnvironmentId,
   Readout,
@@ -13,11 +14,13 @@ import {
   readoutBarScales,
   readoutClock,
   readoutProgressFraction,
+  readoutSegments,
   readoutSparkPaths,
   settledReadoutSummary,
 } from "@lathe/shared/readoutCopy";
+import { formatDuration } from "@lathe/shared/orchestrationTimingCopy";
 import { useGT, useMessages } from "gt-react";
-import { CheckIcon, SquareIcon, XIcon } from "lucide-react";
+import { CheckIcon, SquareIcon, TerminalIcon, XIcon } from "lucide-react";
 import { memo, useId, useState } from "react";
 
 import { m } from "~/i18n/messages";
@@ -28,6 +31,9 @@ import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { READOUT_TONE_TEXT_CLASS } from "./ReadoutCard.logic";
 
 const SPARK_WIDTH = 400;
+const NO_COMMANDS: ReadonlyArray<Readout> = [];
+/** A ticking duration in whole seconds, so it never flickers through decimals. */
+const wholeSeconds = (ms: number) => Math.max(1, Math.floor(ms / 1000)) * 1000;
 const SPARK_HEIGHT = 44;
 
 function serverNow(environmentId: EnvironmentId | null, clientMs: number): number {
@@ -47,9 +53,14 @@ function tickQuiet(isQuiet: (nowMs: number) => boolean) {
   };
 }
 
-function ProgressTrack({ fraction }: { fraction: number }) {
+function ProgressTrack({ fraction, thin = false }: { fraction: number; thin?: boolean }) {
   return (
-    <div className="relative mt-2.5 h-1.5 overflow-hidden rounded-full bg-foreground/8">
+    <div
+      className={cn(
+        "relative overflow-hidden rounded-full bg-foreground/8",
+        thin ? "mt-1 h-1" : "mt-2.5 h-1.5",
+      )}
+    >
       <div
         data-readout-fill=""
         className="absolute inset-0 origin-left rounded-full bg-primary transition-transform duration-250 ease-linear motion-reduce:transition-none"
@@ -61,22 +72,175 @@ function ProgressTrack({ fraction }: { fraction: number }) {
 
 function Stats({ stats }: { stats: ReadonlyArray<ReadoutStat> }) {
   return (
-    <div className="flex gap-3.5 font-mono tabular-nums">
+    <div className="mt-2.5 flex flex-wrap gap-1.5">
       {stats.map((stat) => (
-        <div key={stat.label} className="min-w-0">
-          <div
+        <span
+          key={stat.label}
+          className="inline-flex min-w-0 items-baseline gap-1.5 rounded-full border border-border/70 px-2.5 py-0.5 text-xs leading-4"
+        >
+          <span
             className={cn(
-              "text-sm leading-5 font-semibold text-foreground",
+              "font-mono font-semibold text-foreground tabular-nums",
               stat.tone && READOUT_TONE_TEXT_CLASS[stat.tone],
             )}
           >
             {formatReadoutValue(stat.value)}
-          </div>
-          <div className="font-sans text-2xs leading-4 text-muted-foreground">{stat.label}</div>
-        </div>
+          </span>
+          <span className="truncate text-muted-foreground">{stat.label}</span>
+        </span>
       ))}
     </div>
   );
+}
+
+function Steps({ count, done, running }: { count: number; done: number; running: boolean }) {
+  return (
+    <div
+      aria-hidden
+      className="mt-2.5 grid gap-1"
+      style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
+    >
+      {Array.from({ length: count }, (_, index) => {
+        const step = index < done ? "done" : index === done && running ? "current" : "todo";
+        return (
+          <i
+            key={index}
+            data-readout-step={step}
+            className={cn(
+              "h-1.5 rounded-full",
+              step === "done"
+                ? "bg-primary"
+                : step === "current"
+                  ? "readout-step-current"
+                  : "bg-foreground/8",
+            )}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function CommandActivityRow({ activity }: { activity: ReadoutCommandActivity }) {
+  const gt = useGT();
+  const running = activity.state === "running";
+  const label =
+    activity.state === "running"
+      ? gt({ context: "state of the command an agent runs" })`Running`
+      : activity.state === "failed"
+        ? gt({ context: "state of the command an agent runs" })`Failed`
+        : gt({ context: "state of the command an agent runs" })`Finished`;
+  const Icon = running ? TerminalIcon : activity.state === "failed" ? XIcon : CheckIcon;
+  return (
+    <div
+      data-readout-activity={activity.state}
+      className="mt-2.5 flex min-w-0 items-center gap-2 rounded-md bg-foreground/4 px-2 py-1.5 font-mono text-xs leading-4 text-muted-foreground"
+    >
+      <Icon
+        role="img"
+        aria-label={label}
+        className={cn(
+          "size-3.5 flex-none",
+          running
+            ? "text-primary"
+            : activity.state === "failed"
+              ? "text-destructive-foreground"
+              : "text-success-foreground",
+        )}
+      />
+      <span className={cn("min-w-0 flex-1 truncate", running && "text-foreground")}>
+        {activity.command}
+      </span>
+      {activity.startedAtMs === null ? null : (
+        <span
+          className="flex-none tabular-nums"
+          ref={tickTextContent(
+            (nowMs) =>
+              formatDuration(
+                wholeSeconds((activity.endedAtMs ?? nowMs) - (activity.startedAtMs ?? nowMs)),
+                m,
+              ),
+            running,
+          )}
+        />
+      )}
+    </div>
+  );
+}
+
+function CommandReadoutRow({
+  readout,
+  environmentId,
+}: {
+  readout: Readout;
+  environmentId: EnvironmentId | null;
+}) {
+  const pace = useReadoutPace(readout);
+  const fraction = readoutProgressFraction(readout.progress);
+  const failed = readout.stats?.find((stat) => stat.tone === "error" && stat.value !== 0);
+  return (
+    <section
+      aria-label={readout.title}
+      data-readout-card="command"
+      className="mt-2.5 border-s-2 border-border ps-3"
+    >
+      <div className="flex min-w-0 items-center gap-2 text-xs leading-5">
+        <span className="max-w-1/2 shrink-0 truncate font-mono text-foreground">
+          {readout.title}
+        </span>
+        <span className="min-w-0 flex-1 truncate text-muted-foreground">{readout.detail}</span>
+        {failed === undefined ? null : (
+          <span className="flex-none text-destructive-foreground tabular-nums">
+            {formatReadoutValue(failed.value)} {failed.label}
+          </span>
+        )}
+        <span className="flex-none font-mono whitespace-nowrap tabular-nums">
+          <ProgressCount readout={readout} />
+          <span
+            className="text-muted-foreground"
+            ref={tickTextContent((nowMs) => {
+              const clock = readoutClock(readout, pace, serverNow(environmentId, nowMs), m);
+              return `${readout.progress === undefined ? "" : " · "}${clock.status ?? clock.elapsed}`;
+            }, true)}
+          />
+        </span>
+      </div>
+      {fraction === null ? null : <ProgressTrack fraction={fraction} thin />}
+    </section>
+  );
+}
+
+function ProgressCount({ readout }: { readout: Readout }) {
+  const { progress } = readout;
+  if (progress === undefined) return null;
+  return (
+    <>
+      <span data-readout-value="" className="text-foreground">
+        {formatReadoutNumber(progress.value)}
+      </span>
+      {progress.max === undefined ? null : (
+        <span className="text-muted-foreground">
+          {" / "}
+          {formatReadoutNumber(progress.max)}
+        </span>
+      )}
+      {progress.unit ? <span className="text-muted-foreground"> {progress.unit}</span> : null}
+    </>
+  );
+}
+
+/** Pace follows each new readout object; adjusting state in render keeps the compiler on. */
+function useReadoutPace(readout: Readout): ReadoutPace | undefined {
+  const [paceState, setPaceState] = useState<{
+    readout: Readout;
+    pace: ReadoutPace | undefined;
+  }>(() => ({ readout, pace: nextReadoutPace(undefined, readout) }));
+  if (paceState.readout !== readout) {
+    const pace = nextReadoutPace(paceState.pace, readout);
+    setPaceState({ readout, pace });
+    return pace;
+  }
+  return paceState.pace;
 }
 
 function Bars({ bars, compact = false }: { bars: ReadoutBars; compact?: boolean }) {
@@ -139,26 +303,22 @@ function SparkLine({ spark, compact = false }: { spark: ReadoutSpark; compact?: 
 function LiveReadoutCard({
   readout,
   environmentId,
+  activity,
+  commands,
 }: {
   readout: Readout;
   environmentId: EnvironmentId | null;
+  activity: ReadoutCommandActivity | null;
+  commands: ReadonlyArray<Readout>;
 }) {
-  // Pace follows each new readout object; adjusting state in render keeps the compiler on.
-  const [paceState, setPaceState] = useState<{
-    readout: Readout;
-    pace: ReadoutPace | undefined;
-  }>(() => ({ readout, pace: nextReadoutPace(undefined, readout) }));
-  let pace = paceState.pace;
-  if (paceState.readout !== readout) {
-    pace = nextReadoutPace(paceState.pace, readout);
-    setPaceState({ readout, pace });
-  }
-
+  const pace = useReadoutPace(readout);
   const { progress, stats, bars, spark } = readout;
   const fraction = readoutProgressFraction(progress);
+  const steps = readoutSegments(progress);
   const hasStats = stats !== undefined && stats.length > 0;
   const lastSpark = spark?.values.at(-1);
-  const clockPrefix = progress === undefined ? "" : "· ";
+  const clockAt = (nowMs: number) =>
+    readoutClock(readout, pace, serverNow(environmentId, nowMs), m);
 
   return (
     <section
@@ -167,11 +327,9 @@ function LiveReadoutCard({
       data-readout-card="live"
       className="rounded-lg border border-border/70 bg-card px-3.5 py-3"
     >
-      <div className="flex min-w-0 items-center gap-2.5 leading-5">
+      <div data-readout-header="" className="flex min-w-0 items-center gap-2.5 leading-5">
         <span
-          ref={tickQuiet(
-            (nowMs) => readoutClock(readout, pace, serverNow(environmentId, nowMs), m).quiet,
-          )}
+          ref={tickQuiet((nowMs) => clockAt(nowMs).quiet)}
           className="relative size-2 flex-none rounded-full bg-primary data-quiet:bg-muted-foreground data-quiet:opacity-50"
         >
           <span
@@ -180,50 +338,59 @@ function LiveReadoutCard({
             className="readout-ping absolute inset-0 rounded-full border border-primary"
           />
         </span>
-        <span className="shrink-0 text-sm font-semibold whitespace-nowrap text-foreground">
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
           {readout.title}
         </span>
-        {readout.detail ? (
-          <span className="min-w-0 truncate text-xs text-muted-foreground">{readout.detail}</span>
-        ) : null}
-        <span className="ml-auto shrink-0 font-mono text-xs whitespace-nowrap text-foreground tabular-nums">
-          {progress === undefined ? null : (
-            <>
-              <span data-readout-value="">{formatReadoutNumber(progress.value)}</span>
-              {progress.max === undefined ? null : (
-                <span className="text-muted-foreground">
-                  {" / "}
-                  {formatReadoutNumber(progress.max)}
-                </span>
-              )}
-              {progress.unit ? (
-                <span className="text-muted-foreground"> {progress.unit}</span>
-              ) : null}{" "}
-            </>
-          )}
+        <span className="flex-none font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
           <span
-            data-readout-clock=""
-            className="text-muted-foreground"
-            ref={tickTextContent(
-              (nowMs) =>
-                clockPrefix + readoutClock(readout, pace, serverNow(environmentId, nowMs), m).text,
-              true,
-            )}
+            data-readout-elapsed=""
+            ref={tickTextContent((nowMs) => clockAt(nowMs).elapsed, true)}
           />
+          {progress === undefined ? (
+            <span
+              data-readout-status=""
+              ref={tickTextContent((nowMs) => {
+                const { status } = clockAt(nowMs);
+                return status === null ? "" : ` · ${status}`;
+              }, true)}
+            />
+          ) : null}
         </span>
       </div>
-      {fraction === null ? null : <ProgressTrack fraction={fraction} />}
-      {bars !== undefined || hasStats ? (
+      {readout.detail ? (
         <div
-          className={cn(
-            "mt-3 grid items-end gap-4",
-            bars !== undefined && hasStats && "grid-cols-[minmax(0,1fr)_auto]",
-          )}
+          data-readout-detail=""
+          className="mt-0.5 truncate ps-4.5 text-xs leading-4 text-muted-foreground"
         >
-          {bars === undefined ? null : <Bars bars={bars} />}
-          {hasStats ? <Stats stats={stats} /> : null}
+          {readout.detail}
         </div>
       ) : null}
+      {steps !== null ? (
+        <Steps count={steps.count} done={steps.done} running={readout.state === "running"} />
+      ) : fraction !== null ? (
+        <ProgressTrack fraction={fraction} />
+      ) : null}
+      {progress === undefined ? null : (
+        <div className="mt-1.5 flex items-center justify-between gap-3 font-mono text-xs leading-4 whitespace-nowrap text-muted-foreground tabular-nums">
+          <span className="min-w-0 truncate">
+            <ProgressCount readout={readout} />
+          </span>
+          <span
+            data-readout-status=""
+            ref={tickTextContent((nowMs) => clockAt(nowMs).status ?? "", true)}
+          />
+        </div>
+      )}
+      {activity === null ? null : <CommandActivityRow activity={activity} />}
+      {commands.map((command) => (
+        <CommandReadoutRow key={command.id} readout={command} environmentId={environmentId} />
+      ))}
+      {bars === undefined ? null : (
+        <div className="mt-3">
+          <Bars bars={bars} />
+        </div>
+      )}
+      {hasStats ? <Stats stats={stats} /> : null}
       {spark === undefined || lastSpark === undefined ? null : (
         <div className="mt-2 flex items-center gap-4">
           <div className="shrink-0 font-mono text-xl leading-7 font-semibold tracking-tight text-foreground tabular-nums">
@@ -309,11 +476,24 @@ function SettledReadoutCard({ readout }: { readout: Readout }) {
  */
 export const ReadoutCard = memo(function ReadoutCard(
   props:
-    | { readout: Readout; variant: "live"; environmentId: EnvironmentId | null }
+    | {
+        readout: Readout;
+        variant: "live";
+        environmentId: EnvironmentId | null;
+        /** The command running now, shown on the agent's primary readout. */
+        activity?: ReadoutCommandActivity | null;
+        /** Command readouts shown inside this one. */
+        commands?: ReadonlyArray<Readout>;
+      }
     | { readout: Readout; variant: "settled" },
 ) {
   return props.variant === "live" ? (
-    <LiveReadoutCard readout={props.readout} environmentId={props.environmentId} />
+    <LiveReadoutCard
+      readout={props.readout}
+      environmentId={props.environmentId}
+      activity={props.activity ?? null}
+      commands={props.commands ?? NO_COMMANDS}
+    />
   ) : (
     <SettledReadoutCard readout={props.readout} />
   );

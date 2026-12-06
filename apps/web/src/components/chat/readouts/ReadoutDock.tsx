@@ -1,5 +1,10 @@
 import type { Readout, ScopedThreadRef } from "@lathe/contracts";
 import {
+  type ReadoutCommandActivity,
+  shownReadoutActivity,
+} from "@lathe/client-runtime/readout/activity";
+import { arrangeReadouts } from "@lathe/shared/readout";
+import {
   readoutPillNumbers,
   readoutProgressFraction,
   readoutSparkPaths,
@@ -75,9 +80,18 @@ const ReadoutPill = memo(function ReadoutPill({ readout }: { readout: Readout })
  * when a readout comes or goes or the viewer folds it, never on a tick, because the composer
  * overlay's height sets the timeline's bottom inset.
  */
-export function ReadoutDock({ threadRef }: { threadRef: ScopedThreadRef | null }) {
+export function ReadoutDock({
+  threadRef,
+  activity,
+}: {
+  threadRef: ScopedThreadRef | null;
+  /** The thread's latest command, shown on the agent's primary readout. */
+  activity: ReadoutCommandActivity | null;
+}) {
   const gt = useGT();
-  const readouts = useThreadReadouts(threadRef?.environmentId ?? null, threadRef?.threadId ?? null);
+  const readouts = arrangeReadouts(
+    useThreadReadouts(threadRef?.environmentId ?? null, threadRef?.threadId ?? null),
+  );
   const [collapsed, setCollapsed] = useLocalStorage(
     READOUT_DOCK_COLLAPSED_KEY,
     false,
@@ -95,7 +109,7 @@ export function ReadoutDock({ threadRef }: { threadRef: ScopedThreadRef | null }
           onClick={() => setCollapsed(false)}
           className="flex w-max max-w-full gap-1.5 overflow-hidden rounded-full border border-border bg-(--chat-composer-glass-surface)/(--glass-opacity) p-1.5 text-start backdrop-blur-(--glass-blur) backdrop-saturate-(--glass-saturation)"
         >
-          {readouts.map((readout) => (
+          {readouts.map(({ readout }) => (
             <ReadoutPill key={readout.id} readout={readout} />
           ))}
         </button>
@@ -121,12 +135,14 @@ export function ReadoutDock({ threadRef }: { threadRef: ScopedThreadRef | null }
           <ChevronDownIcon aria-hidden className="size-3.5" />
         </span>
       </button>
-      {readouts.map((readout) => (
+      {readouts.map(({ readout, children, primary }) => (
         <ReadoutCard
           key={readout.id}
           variant="live"
           readout={readout}
           environmentId={threadRef?.environmentId ?? null}
+          activity={primary ? shownReadoutActivity(activity, children.length) : null}
+          commands={children}
         />
       ))}
     </div>

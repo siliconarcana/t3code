@@ -15,7 +15,7 @@ import * as ReadoutHub from "./ReadoutHub.ts";
 const THREAD = ThreadId.make("thread-feed");
 
 const harness = Effect.gen(function* () {
-  const received: Array<{ threadId: ThreadId; update: ReadoutUpdate }> = [];
+  const received: Array<{ threadId: ThreadId; update: ReadoutUpdate; kind?: string }> = [];
   const feed = ReadoutFeed.fromSigner(
     yield* PayloadSigner.fromSecret(new Uint8Array(32).fill(7)).pipe(
       Effect.provide(Mac.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto))),
@@ -26,11 +26,15 @@ const harness = Effect.gen(function* () {
       Layer.provide(Layer.succeed(ReadoutFeed.ReadoutFeed, feed)),
       Layer.provide(
         Layer.mock(ReadoutHub.ReadoutHub)({
-          update: (threadId, update) => {
+          update: (threadId, update, options) => {
             if (update.id === "full") {
               return Effect.fail(new ReadoutError({ message: "8 readouts are already running." }));
             }
-            received.push({ threadId, update });
+            received.push({
+              threadId,
+              update,
+              ...(options?.kind === undefined ? {} : { kind: options.kind }),
+            });
             return Effect.succeed({
               id: update.id,
               title: update.title ?? update.id,
@@ -49,10 +53,10 @@ const harness = Effect.gen(function* () {
   yield* Effect.addFinalizer(() => Effect.promise(dispose));
   const context = yield* Layer.build(NodeServices.layer);
   const token = yield* feed.token(THREAD);
-  const post = (body: string, headers: Record<string, string> = {}) =>
+  const post = (body: string, headers: Record<string, string> = {}, query = "") =>
     Effect.promise(async () => {
       const response = await handler(
-        new Request(`http://127.0.0.1${ReadoutFeed.READOUT_FEED_PATH}`, {
+        new Request(`http://127.0.0.1${ReadoutFeed.READOUT_FEED_PATH}${query}`, {
           method: "POST",
           headers: { authorization: `Bearer ${token}`, ...headers },
           body,
@@ -88,6 +92,20 @@ describe("ReadoutFeedRoute", () => {
           [THREAD, 1],
           [THREAD, 2],
         ],
+      );
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("marks the readouts of a command it follows", () =>
+    Effect.gen(function* () {
+      const { post, received } = yield* harness;
+      const line = JSON.stringify({ id: "check" });
+      assert.strictEqual((yield* post(line, {}, "?kind=command")).status, 200);
+      assert.strictEqual((yield* post(line)).status, 200);
+      assert.strictEqual((yield* post(line, {}, "?kind=other")).status, 400);
+      assert.deepStrictEqual(
+        received.map((entry) => entry.kind),
+        ["command", undefined],
       );
     }).pipe(Effect.scoped),
   );

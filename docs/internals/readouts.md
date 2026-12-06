@@ -44,6 +44,11 @@ command's output. Where an agent's processes get `LATHE_THREAD_ID`, they also ge
   restarts, and an agent process that outlives a session keeps working. See SECURITY.md.
 - **The route refuses any request with an `Origin` header.** Only browsers send one, and the feed
   is for processes.
+- **Agents find `lathe` through a shim the server writes at startup**
+  ([`agentCli.ts`](../../apps/server/src/fork/readout/agentCli.ts)). The real executable sits in a
+  versioned runtime folder that is not on PATH, and in dev it is `node src/bin.ts`. The shim goes
+  last on the server's PATH, after `fixPath`, so every agent and terminal inherits it, and a
+  `lathe` the user installed themselves still wins.
 - **`lathe readout` is a CLI fast path in plain Node**
   ([`readoutCli.ts`](../../apps/server/src/fork/readout/readoutCli.ts)). The full CLI takes
   seconds to load, and scripts run `set` once per update. `run` sends the whole readout at most
@@ -70,6 +75,15 @@ forward. A lone "85%" or a date like "12/04" never starts one.
   `commandOutputReadouts`, so their agents run long foreground commands plainly and keep
   `lathe readout run` for background commands and results that should stay in the thread. Every
   other provider is still told to wrap, because nothing reads its command output.
+
+## Command readouts nest in the agent's card
+
+A readout from `lathe readout run` or from command output carries `kind: "command"`. Lathe sets it:
+the feed route takes `?kind=command` from `run`, and `CommandReadouts` passes it to the hub. The
+agent's tool schema has no such field. The dock nests command readouts inside the newest readout
+the agent started, and that card also shows the thread's latest command from its turn items. Every
+provider reports commands as turn items, so the card moves even when an agent updates its readout
+only at milestones.
 
 ## Rules that span components
 

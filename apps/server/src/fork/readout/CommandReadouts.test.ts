@@ -17,6 +17,7 @@ interface HubCall {
   readonly id: string;
   readonly update?: ReadoutUpdate;
   readonly ephemeral?: boolean;
+  readonly readoutKind?: string;
 }
 
 const fakeHub = (options: { readonly refuse?: boolean } = {}) => {
@@ -33,6 +34,7 @@ const fakeHub = (options: { readonly refuse?: boolean } = {}) => {
             ...(updateOptions?.ephemeral === undefined
               ? {}
               : { ephemeral: updateOptions.ephemeral }),
+            ...(updateOptions?.kind === undefined ? {} : { readoutKind: updateOptions.kind }),
           });
           return options.refuse === true
             ? Effect.fail(new ReadoutError({ message: "Readouts need a running turn." }))
@@ -87,6 +89,7 @@ describe("CommandReadouts", () => {
       assert.strictEqual(hub.calls.length, 2);
       const [shown, discarded] = hub.calls;
       assert.isTrue(shown?.ephemeral);
+      assert.strictEqual(shown?.readoutKind, "command");
       assert.match(shown?.id ?? "", /^cmd-[a-z0-9]+$/);
       assert.deepStrictEqual(shown?.update, {
         id: shown?.id ?? "",

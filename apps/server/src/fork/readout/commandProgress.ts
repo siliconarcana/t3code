@@ -39,6 +39,8 @@ export interface CommandProgress {
   readonly chunk: (text: string) => boolean;
   /** The readout fields, or undefined while the output shows no progress. */
   readonly fields: () => ReadoutReporterFields | undefined;
+  /** The fields, or just the latest line while the output shows no progress. */
+  readonly current: () => ReadoutReporterFields;
 }
 
 export function createCommandProgress(): CommandProgress {
@@ -112,5 +114,6 @@ export function createCommandProgress(): CommandProgress {
       return true;
     },
     fields,
+    current: () => fields() ?? reporter.fields(),
   };
 }

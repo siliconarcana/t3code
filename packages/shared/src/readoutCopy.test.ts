@@ -8,6 +8,7 @@ import {
   readoutBarScales,
   readoutClock,
   readoutPillNumbers,
+  readoutSegments,
   readoutSparkPaths,
   settledReadoutSummary,
 } from "./readoutCopy.ts";
@@ -36,30 +37,51 @@ describe("formatReadoutNumber", () => {
 });
 
 describe("readoutClock", () => {
-  it("counts down the time left from the pace of progress", () => {
+  it("counts down the time left from the pace of progress, beside the elapsed time", () => {
     const first = readout({ progress: { value: 0, max: 100 }, updatedAt: iso(0) });
     const second = readout({ progress: { value: 20, max: 100 }, updatedAt: iso(10) });
     const pace = nextReadoutPace(nextReadoutPace(undefined, first), second);
     // 2 units/s with 80 left is 40s at the update, 37s three seconds later.
     expect(readoutClock(second, pace, atMs(10))).toEqual({
-      text: "40s left",
+      elapsed: "10s",
+      status: "40s left",
       quiet: false,
     });
-    expect(readoutClock(second, pace, atMs(13)).text).toBe("37s left");
+    expect(readoutClock(second, pace, atMs(13)).status).toBe("37s left");
   });
 
-  it("shows the rate for a count with no end, and elapsed time before any pace", () => {
+  it("shows the rate for a count with no end, and no status before any pace", () => {
     const first = readout({ progress: { value: 0, unit: "files" }, updatedAt: iso(0) });
     const second = readout({ progress: { value: 50, unit: "files" }, updatedAt: iso(5) });
     const pace = nextReadoutPace(nextReadoutPace(undefined, first), second);
-    expect(readoutClock(second, pace, atMs(5)).text).toBe("10 files/s");
-    expect(readoutClock(readout({ updatedAt: iso(72) }), undefined, atMs(75)).text).toBe("1m 15s");
+    expect(readoutClock(second, pace, atMs(5)).status).toBe("10 files/s");
+    expect(readoutClock(readout({ updatedAt: iso(72) }), undefined, atMs(75))).toEqual({
+      elapsed: "1m 15s",
+      status: null,
+      quiet: false,
+    });
   });
 
-  it("goes quiet after ten silent seconds", () => {
-    const quiet = readoutClock(readout({ updatedAt: iso(0) }), undefined, atMs(12));
-    expect(quiet).toEqual({ text: "updated 12s ago", quiet: true });
+  it("goes quiet after ten silent seconds and keeps counting the elapsed time", () => {
+    const quiet = readoutClock(readout({ updatedAt: iso(60) }), undefined, atMs(132));
+    expect(quiet).toEqual({ elapsed: "2m 12s", status: "updated 1m 12s ago", quiet: true });
     expect(readoutClock(readout(), undefined, atMs(9)).quiet).toBe(false);
+  });
+});
+
+describe("readoutSegments", () => {
+  it("splits a short whole-number count into steps", () => {
+    expect(readoutSegments({ value: 3, max: 5, unit: "phases" })).toEqual({ count: 5, done: 3 });
+    expect(readoutSegments({ value: 7, max: 5 })).toEqual({ count: 5, done: 5 });
+  });
+
+  it("keeps a continuous bar for long, fractional or open counts", () => {
+    expect(readoutSegments({ value: 30, max: 1757 })).toBeNull();
+    expect(readoutSegments({ value: 1.5, max: 4 })).toBeNull();
+    expect(readoutSegments({ value: 2, max: 2.5 })).toBeNull();
+    expect(readoutSegments({ value: 1, max: 1 })).toBeNull();
+    expect(readoutSegments({ value: 4 })).toBeNull();
+    expect(readoutSegments(undefined)).toBeNull();
   });
 });
 

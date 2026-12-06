@@ -70,6 +70,10 @@ export const ReadoutSpark = Schema.Struct({
 export type ReadoutSpark = typeof ReadoutSpark.Type;
 
 const ReadoutStats = Schema.Array(ReadoutStat).check(Schema.isMaxLength(READOUT_MAX_STATS));
+
+/** Set by Lathe, never by the agent: `command` follows one command's output. */
+export const ReadoutKind = Schema.Literal("command");
+export type ReadoutKind = typeof ReadoutKind.Type;
 const ReadoutTitle = Label(80);
 const ReadoutDetail = Label(160);
 
@@ -82,6 +86,7 @@ export const Readout = Schema.Struct({
   stats: Schema.optional(ReadoutStats),
   bars: Schema.optional(ReadoutBars),
   spark: Schema.optional(ReadoutSpark),
+  kind: Schema.optional(ReadoutKind),
   startedAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });

@@ -22,6 +22,7 @@ export function applyReadoutUpdate(
     startedAt: previous?.startedAt ?? now,
     updatedAt: now,
   };
+  if (previous?.kind !== undefined) next.kind = previous.kind;
   for (const key of CLEARABLE_KEYS) {
     const value = key in update ? update[key] : previous?.[key];
     if (value !== undefined && value !== null) Object.assign(next, { [key]: value });
@@ -66,6 +67,34 @@ export function readoutEta(pace: ReadoutPace | undefined, readout: Readout): num
   const max = readout.progress?.max;
   if (pace?.rate === undefined || pace.rate <= 0 || max === undefined) return undefined;
   return Math.max(0, (max - pace.value) / pace.rate);
+}
+
+export interface ArrangedReadout {
+  readonly readout: Readout;
+  readonly children: ReadonlyArray<Readout>;
+  /** The agent's newest readout, which also shows the command running now. */
+  readonly primary: boolean;
+}
+
+/**
+ * Command readouts sit inside the newest readout the agent started, so a test run shows as a step
+ * of the agent's work. With no agent readout they stand alone.
+ */
+export function arrangeReadouts(readouts: ReadonlyArray<Readout>): ReadonlyArray<ArrangedReadout> {
+  let parent: Readout | undefined;
+  for (const readout of readouts) {
+    if (readout.kind === "command") continue;
+    if (parent === undefined || readout.startedAt > parent.startedAt) parent = readout;
+  }
+  const children =
+    parent === undefined ? [] : readouts.filter((readout) => readout.kind === "command");
+  return readouts.flatMap((readout): ReadonlyArray<ArrangedReadout> =>
+    readout === parent
+      ? [{ readout, children, primary: true }]
+      : parent !== undefined && readout.kind === "command"
+        ? []
+        : [{ readout, children: [], primary: false }],
+  );
 }
 
 /** One line for agents reading thread history and for compact rows. */

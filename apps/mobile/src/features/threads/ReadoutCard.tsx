@@ -1,4 +1,5 @@
 import { toServerClock } from "@lathe/client-runtime/clock";
+import type { ReadoutCommandActivity } from "@lathe/client-runtime/readout/activity";
 import type {
   EnvironmentId,
   Readout,
@@ -14,9 +15,11 @@ import {
   readoutBarScales,
   readoutClock,
   readoutProgressFraction,
+  readoutSegments,
   readoutSparkPaths,
   settledReadoutSummary,
 } from "@lathe/shared/readoutCopy";
+import { formatDuration } from "@lathe/shared/orchestrationTimingCopy";
 import { useGT, useMessages } from "gt-react-native";
 import { memo, useEffect, useState } from "react";
 import { View } from "react-native";
@@ -63,18 +66,29 @@ export function useReadoutPace(readout: Readout): ReadoutPace | undefined {
 }
 
 /**
- * The ticking tail of a live readout: time left, rate or elapsed. It re-renders once a second on
- * its own, so the card around it renders only when a frame arrives.
+ * A ticking part of a live readout: the elapsed time, the status (time left, rate, or how long
+ * since it moved), or for a pill the status with the elapsed time as its fallback. It re-renders
+ * once a second on its own, so the card around it renders only when a frame arrives.
  */
 export function ReadoutClockText(props: {
   readonly readout: Readout;
   readonly pace: ReadoutPace | undefined;
   readonly environmentId: EnvironmentId;
+  readonly part?: "elapsed" | "status" | "summary";
+  readonly prefix?: string;
   readonly className?: string;
 }) {
   const resolve = useMessages();
   const nowMs = toServerClock(props.environmentId, useVisibleSecondClock(true));
   const clock = readoutClock(props.readout, props.pace, nowMs, resolve);
+  const part = props.part ?? "summary";
+  const text =
+    part === "elapsed"
+      ? clock.elapsed
+      : part === "status"
+        ? clock.status
+        : (clock.status ?? clock.elapsed);
+  if (text === null) return null;
   return (
     <Text
       numberOfLines={1}
@@ -84,7 +98,8 @@ export function ReadoutClockText(props: {
         props.className,
       )}
     >
-      {clock.text}
+      {props.prefix}
+      {text}
     </Text>
   );
 }
@@ -100,7 +115,7 @@ function Heartbeat(props: { readonly updatedAt: string }) {
   );
 }
 
-function ProgressTrack(props: { readonly fraction: number }) {
+function ProgressTrack(props: { readonly fraction: number; readonly thin?: boolean }) {
   const scale = useSharedValue(props.fraction);
   // oxlint-disable-next-line lathe/no-unreasoned-state-sync -- eases the Reanimated fill to each new fraction
   useEffect(() => {
@@ -111,7 +126,12 @@ function ProgressTrack(props: { readonly fraction: number }) {
     transformOrigin: "left",
   }));
   return (
-    <View className="h-1.5 overflow-hidden rounded-full bg-foreground/10">
+    <View
+      className={cn(
+        "overflow-hidden rounded-full bg-foreground/10",
+        props.thin === true ? "h-1" : "h-1.5",
+      )}
+    >
       <Animated.View className="absolute inset-0 rounded-full bg-primary" style={fillStyle} />
     </View>
   );
@@ -119,23 +139,151 @@ function ProgressTrack(props: { readonly fraction: number }) {
 
 function Stats(props: { readonly stats: ReadonlyArray<ReadoutStat> }) {
   return (
-    <View className="flex-row gap-3.5 overflow-hidden">
+    <View className="flex-row flex-wrap gap-1.5">
       {props.stats.map((stat) => (
-        <View key={stat.label} className="min-w-0 shrink">
+        <View
+          key={stat.label}
+          className="max-w-full flex-row items-baseline gap-1.5 rounded-full border border-border px-2.5 py-0.5"
+        >
           <Text
             numberOfLines={1}
             className={cn(
-              "font-mono text-sm font-t3-medium tabular-nums text-foreground",
+              "font-mono text-xs font-t3-medium tabular-nums text-foreground",
               stat.tone && TONE_TEXT_CLASS[stat.tone],
             )}
           >
             {formatReadoutValue(stat.value)}
           </Text>
-          <Text numberOfLines={1} className="text-3xs text-foreground-muted">
+          <Text numberOfLines={1} className="shrink text-2xs text-foreground-muted">
             {stat.label}
           </Text>
         </View>
       ))}
+    </View>
+  );
+}
+
+function Steps(props: {
+  readonly count: number;
+  readonly done: number;
+  readonly running: boolean;
+}) {
+  return (
+    <View className="flex-row gap-1" importantForAccessibility="no-hide-descendants">
+      {Array.from({ length: props.count }, (_, index) => (
+        <View
+          key={index}
+          className={cn(
+            "h-1.5 flex-1 rounded-full",
+            index < props.done
+              ? "bg-primary"
+              : index === props.done && props.running
+                ? "bg-primary/45"
+                : "bg-foreground/10",
+          )}
+        />
+      ))}
+    </View>
+  );
+}
+
+function ProgressCount(props: { readonly readout: Readout }) {
+  const { progress } = props.readout;
+  if (progress === undefined) return null;
+  return (
+    <Text numberOfLines={1} className="shrink font-mono text-2xs tabular-nums text-foreground">
+      {formatReadoutNumber(progress.value)}
+      {progress.max === undefined ? null : (
+        <Text className="text-foreground-muted">
+          {" / "}
+          {formatReadoutNumber(progress.max)}
+        </Text>
+      )}
+      {progress.unit ? <Text className="text-foreground-muted"> {progress.unit}</Text> : null}
+    </Text>
+  );
+}
+
+function ActivityDuration(props: { readonly activity: ReadoutCommandActivity }) {
+  const resolve = useMessages();
+  const running = props.activity.state === "running";
+  const nowMs = useVisibleSecondClock(running);
+  const { startedAtMs, endedAtMs } = props.activity;
+  if (startedAtMs === null) return null;
+  return (
+    <Text className="shrink-0 font-mono text-2xs tabular-nums text-foreground-muted">
+      {formatDuration(
+        Math.max(1, Math.floor(((endedAtMs ?? nowMs) - startedAtMs) / 1000)) * 1000,
+        resolve,
+      )}
+    </Text>
+  );
+}
+
+function CommandActivityRow(props: { readonly activity: ReadoutCommandActivity }) {
+  const gt = useGT();
+  const { activity } = props;
+  const label =
+    activity.state === "running"
+      ? gt({ context: "state of the command an agent runs" })`Running`
+      : activity.state === "failed"
+        ? gt({ context: "state of the command an agent runs" })`Failed`
+        : gt({ context: "state of the command an agent runs" })`Finished`;
+  return (
+    <View className="min-w-0 flex-row items-center gap-2 rounded-lg bg-foreground/5 px-2 py-1.5">
+      <View accessible accessibilityRole="image" accessibilityLabel={label}>
+        <SymbolView
+          name={
+            activity.state === "running"
+              ? "terminal"
+              : activity.state === "failed"
+                ? "xmark"
+                : "checkmark"
+          }
+          size={11}
+          tintColorClassName={
+            activity.state === "running"
+              ? "accent-primary"
+              : activity.state === "failed"
+                ? "accent-danger-foreground"
+                : "accent-adaptive-emerald-600-400"
+          }
+          type="monochrome"
+        />
+      </View>
+      <Text
+        numberOfLines={1}
+        className={cn(
+          "min-w-0 flex-1 font-mono text-2xs",
+          activity.state === "running" ? "text-foreground" : "text-foreground-muted",
+        )}
+      >
+        {activity.command}
+      </Text>
+      <ActivityDuration activity={activity} />
+    </View>
+  );
+}
+
+function CommandReadoutRow(props: {
+  readonly readout: Readout;
+  readonly environmentId: EnvironmentId;
+}) {
+  const pace = useReadoutPace(props.readout);
+  const fraction = readoutProgressFraction(props.readout.progress);
+  return (
+    <View accessibilityLabel={props.readout.title} className="gap-1 border-l-2 border-border pl-3">
+      <View className="min-w-0 flex-row items-center gap-2">
+        <Text numberOfLines={1} className="max-w-1/2 shrink-0 font-mono text-xs text-foreground">
+          {props.readout.title}
+        </Text>
+        <Text numberOfLines={1} className="min-w-0 flex-1 text-2xs text-foreground-muted">
+          {props.readout.detail}
+        </Text>
+        <ProgressCount readout={props.readout} />
+        <ReadoutClockText readout={props.readout} pace={pace} environmentId={props.environmentId} />
+      </View>
+      {fraction === null ? null : <ProgressTrack fraction={fraction} thin />}
     </View>
   );
 }
@@ -212,58 +360,82 @@ export function ReadoutSparkLine(props: {
   );
 }
 
+const NO_COMMANDS: ReadonlyArray<Readout> = [];
+
 /** The running instrument in the dock. It eases between frames and its clock ticks on its own. */
 export const LiveReadoutCard = memo(function LiveReadoutCard(props: {
   readonly readout: Readout;
   readonly environmentId: EnvironmentId;
+  /** The command running now, shown on the agent's primary readout. */
+  readonly activity?: ReadoutCommandActivity | null;
+  /** Command readouts shown inside this one. */
+  readonly commands?: ReadonlyArray<Readout>;
 }) {
   const { readout } = props;
   const pace = useReadoutPace(readout);
   const { progress, stats, bars, spark } = readout;
   const fraction = readoutProgressFraction(progress);
+  const steps = readoutSegments(progress);
   const hasStats = stats !== undefined && stats.length > 0;
   const lastSpark = spark?.values.at(-1);
+  const commands = props.commands ?? NO_COMMANDS;
   return (
     <View
       accessibilityLabel={readout.title}
       className="gap-2.5 rounded-2xl border border-border bg-card px-3.5 py-3"
     >
-      <View className="min-w-0 flex-row items-center gap-2">
-        <Heartbeat updatedAt={readout.updatedAt} />
-        <Text numberOfLines={1} className="shrink-0 font-t3-medium text-sm text-foreground">
-          {readout.title}
-        </Text>
+      <View className="gap-0.5">
+        <View className="min-w-0 flex-row items-center gap-2">
+          <Heartbeat updatedAt={readout.updatedAt} />
+          <Text numberOfLines={1} className="min-w-0 flex-1 font-t3-medium text-sm text-foreground">
+            {readout.title}
+          </Text>
+          <ReadoutClockText
+            readout={readout}
+            pace={pace}
+            environmentId={props.environmentId}
+            part="elapsed"
+          />
+          {progress === undefined ? (
+            <ReadoutClockText
+              readout={readout}
+              pace={pace}
+              environmentId={props.environmentId}
+              part="status"
+              prefix=" · "
+            />
+          ) : null}
+        </View>
         {readout.detail ? (
-          <Text numberOfLines={1} className="min-w-0 flex-1 text-xs text-foreground-muted">
+          <Text numberOfLines={1} className="pl-4 text-xs text-foreground-muted">
             {readout.detail}
           </Text>
-        ) : (
-          <View className="flex-1" />
-        )}
-        {progress === undefined ? null : (
-          <Text
-            numberOfLines={1}
-            className="shrink-0 font-mono text-2xs tabular-nums text-foreground"
-          >
-            {formatReadoutNumber(progress.value)}
-            {progress.max === undefined ? null : (
-              <Text className="text-foreground-muted">
-                {" / "}
-                {formatReadoutNumber(progress.max)}
-              </Text>
-            )}
-            {progress.unit ? <Text className="text-foreground-muted"> {progress.unit}</Text> : null}
-          </Text>
-        )}
-        <ReadoutClockText readout={readout} pace={pace} environmentId={props.environmentId} />
+        ) : null}
       </View>
-      {fraction === null ? null : <ProgressTrack fraction={fraction} />}
-      {bars !== undefined || hasStats ? (
-        <View className="flex-row items-end gap-4">
-          {bars === undefined ? null : <ReadoutBarsChart bars={bars} />}
-          {hasStats ? <Stats stats={stats} /> : null}
+      {progress === undefined ? null : (
+        <View className="gap-1.5">
+          {steps !== null ? (
+            <Steps count={steps.count} done={steps.done} running={readout.state === "running"} />
+          ) : fraction !== null ? (
+            <ProgressTrack fraction={fraction} />
+          ) : null}
+          <View className="min-w-0 flex-row items-center justify-between gap-3">
+            <ProgressCount readout={readout} />
+            <ReadoutClockText
+              readout={readout}
+              pace={pace}
+              environmentId={props.environmentId}
+              part="status"
+            />
+          </View>
         </View>
-      ) : null}
+      )}
+      {props.activity ? <CommandActivityRow activity={props.activity} /> : null}
+      {commands.map((command) => (
+        <CommandReadoutRow key={command.id} readout={command} environmentId={props.environmentId} />
+      ))}
+      {bars === undefined ? null : <ReadoutBarsChart bars={bars} />}
+      {hasStats ? <Stats stats={stats} /> : null}
       {spark === undefined || lastSpark === undefined ? null : (
         <View className="flex-row items-center gap-4">
           <Text

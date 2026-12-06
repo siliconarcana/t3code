@@ -45,6 +45,7 @@ import {
   rejectRequestsUntilServing,
 } from "./httpResponseErrorGuard.ts";
 import { resolveLauncherPath } from "./cloud/pinnedRuntime.ts";
+import { installAgentCli } from "./fork/readout/agentCli.ts";
 import { fixPath } from "./os-jank.ts";
 import * as Ws from "./ws.ts";
 import * as AgentScopeLive from "./process/agentScope.ts";
@@ -1120,6 +1121,12 @@ const layerMakeServer = Layer.unwrap(
     // fixPath rewrites PATH, so pin the launcher the shell chose before it does.
     const invokedAs = (yield* resolveLauncherPath) ?? (yield* HostProcess.InvokedAs);
     yield* fixPath({ shellEnvironmentPrepared: config.shellEnvironmentPrepared });
+    // Fork: readouts. After fixPath, which would otherwise drop the shim's folder.
+    yield* installAgentCli(config.stateDir).pipe(
+      Effect.catchCause((cause) =>
+        Effect.logWarning("Agents will not find the lathe command", { cause }),
+      ),
+    );
 
     const layerHttpListening = Layer.effectDiscard(
       Effect.gen(function* () {

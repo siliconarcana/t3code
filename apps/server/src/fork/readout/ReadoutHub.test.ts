@@ -318,6 +318,17 @@ describe("ReadoutHub", () => {
       assert.deepStrictEqual(yield* Ref.get(fake.recorded), []);
     }));
 
+  test("a readout keeps the kind it started with", () =>
+    Effect.gen(function* () {
+      const hub = yield* ReadoutHub.ReadoutHub;
+      const started = yield* hub.update(THREAD, { id: "check" }, { kind: "command" });
+      assert.strictEqual(started.kind, "command");
+      const moved = yield* hub.update(THREAD, { id: "check", progress: { value: 2 } });
+      assert.strictEqual(moved.kind, "command");
+      const agent = yield* hub.update(THREAD, { id: "swarm" });
+      assert.isUndefined(agent.kind);
+    }));
+
   test("viewers see only their own thread's readouts", () =>
     Effect.gen(function* () {
       const hub = yield* ReadoutHub.ReadoutHub;

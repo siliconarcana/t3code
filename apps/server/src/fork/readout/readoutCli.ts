@@ -16,7 +16,7 @@ import {
   READOUT_FEED_URL_ENV,
 } from "@lathe/provider-core/server/readoutFeed";
 
-import { createReadoutReporter } from "./readoutReporters.ts";
+import { createCommandProgress } from "./commandProgress.ts";
 
 const USAGE = `Usage:
   lathe readout set <id> [--title T] [--detail D] [--value N] [--max N] [--unit U]
@@ -40,6 +40,13 @@ export function readoutFeedFromEnvironment(
   const url = env[READOUT_FEED_URL_ENV]?.trim();
   const token = env[READOUT_FEED_TOKEN_ENV]?.trim();
   return url && token ? { url, token } : undefined;
+}
+
+/** The feed marks what `run` posts as a command's readout, which the dock nests. */
+function commandFeed(target: ReadoutFeedTarget): ReadoutFeedTarget {
+  const url = new URL(target.url);
+  url.searchParams.set("kind", "command");
+  return { ...target, url: url.toString() };
 }
 
 type Send = (update: ReadoutUpdate) => Promise<string | undefined>;
@@ -292,12 +299,14 @@ async function runCommand(args: ReadonlyArray<string>, io: CliIo): Promise<numbe
   const publisher =
     target === undefined
       ? undefined
-      : createReadoutPublisher(readoutSender(target, io.fetch), (message) =>
+      : createReadoutPublisher(readoutSender(commandFeed(target), io.fetch), (message) =>
           io.stderr.write(`lathe readout: ${message} The command keeps running.\n`),
         );
-  const reporter = createReadoutReporter();
+  // The same reading as a plain command's streamed output: test runners, step counts, percentages.
+  const progress = createCommandProgress();
+  let shown = JSON.stringify(progress.current());
   const snapshot = (state: ReadoutState, fallbackDetail?: string): ReadoutUpdate => {
-    const fields = reporter.fields();
+    const fields = progress.current();
     return {
       id: parsed.id,
       title: parsed.title,
@@ -310,9 +319,11 @@ async function runCommand(args: ReadonlyArray<string>, io: CliIo): Promise<numbe
   };
   publisher?.schedule(snapshot("running"));
   const onLine = (line: string) => {
-    if (reporter.line(NodeUtil.stripVTControlCharacters(line))) {
-      publisher?.schedule(snapshot("running"));
-    }
+    progress.chunk(`${line}\n`);
+    const next = JSON.stringify(progress.current());
+    if (next === shown) return;
+    shown = next;
+    publisher?.schedule(snapshot("running"));
   };
 
   const [executable, ...commandArgs] = parsed.command;
