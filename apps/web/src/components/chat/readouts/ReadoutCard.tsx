@@ -185,7 +185,7 @@ function CommandReadoutRow({
       className="mt-2.5 border-s-2 border-border ps-3"
     >
       <div className="flex min-w-0 items-center gap-2 text-xs leading-5">
-        <span className="max-w-1/2 shrink-0 truncate font-mono text-foreground">
+        <span className="max-w-1/2 min-w-0 truncate font-mono text-foreground">
           {readout.title}
         </span>
         <span className="min-w-0 flex-1 truncate text-muted-foreground">{readout.detail}</span>
