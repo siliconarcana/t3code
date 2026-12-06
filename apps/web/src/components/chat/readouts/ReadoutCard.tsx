@@ -13,6 +13,7 @@ import {
   formatReadoutValue,
   readoutBarScales,
   readoutClock,
+  readoutPillNumbers,
   readoutProgressFraction,
   readoutSegments,
   readoutSparkPaths,
@@ -20,7 +21,14 @@ import {
 } from "@lathe/shared/readoutCopy";
 import { formatDuration } from "@lathe/shared/orchestrationTimingCopy";
 import { useGT, useMessages } from "gt-react";
-import { CheckIcon, SquareIcon, TerminalIcon, XIcon } from "lucide-react";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  SquareIcon,
+  TerminalIcon,
+  XIcon,
+} from "lucide-react";
 import { memo, useId, useState } from "react";
 
 import { m } from "~/i18n/messages";
@@ -305,11 +313,15 @@ function LiveReadoutCard({
   environmentId,
   activity,
   commands,
+  minimized,
+  onToggleMinimized,
 }: {
   readout: Readout;
   environmentId: EnvironmentId | null;
   activity: ReadoutCommandActivity | null;
   commands: ReadonlyArray<Readout>;
+  minimized: boolean;
+  onToggleMinimized: ((readoutId: string) => void) | null;
 }) {
   const pace = useReadoutPace(readout);
   const { progress, stats, bars, spark } = readout;
@@ -317,90 +329,128 @@ function LiveReadoutCard({
   const steps = readoutSegments(progress);
   const hasStats = stats !== undefined && stats.length > 0;
   const lastSpark = spark?.values.at(-1);
+  const numbers = minimized ? readoutPillNumbers(readout) : null;
   const clockAt = (nowMs: number) =>
     readoutClock(readout, pace, serverNow(environmentId, nowMs), m);
+
+  const header = (
+    <>
+      <span
+        ref={tickQuiet((nowMs) => clockAt(nowMs).quiet)}
+        className="relative size-2 flex-none rounded-full bg-primary data-quiet:bg-muted-foreground data-quiet:opacity-50"
+      >
+        <span
+          key={readout.updatedAt}
+          aria-hidden
+          className="readout-ping absolute inset-0 rounded-full border border-primary"
+        />
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+        {readout.title}
+      </span>
+      <span className="flex-none font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+        {numbers === null ? null : <span className="text-foreground">{numbers} · </span>}
+        <span
+          data-readout-elapsed=""
+          ref={tickTextContent((nowMs) => clockAt(nowMs).elapsed, true)}
+        />
+        {progress === undefined ? (
+          <span
+            data-readout-status=""
+            ref={tickTextContent((nowMs) => {
+              const { status } = clockAt(nowMs);
+              return status === null ? "" : ` · ${status}`;
+            }, true)}
+          />
+        ) : null}
+      </span>
+      {onToggleMinimized === null ? null : minimized ? (
+        <ChevronDownIcon aria-hidden className="size-3.5 flex-none text-muted-foreground" />
+      ) : (
+        <ChevronUpIcon aria-hidden className="size-3.5 flex-none text-muted-foreground" />
+      )}
+    </>
+  );
 
   return (
     <section
       ref={observeVisibleAnimation}
       aria-label={readout.title}
       data-readout-card="live"
-      className="rounded-lg border border-border/70 bg-card px-3.5 py-3"
+      data-readout-minimized={minimized ? "" : undefined}
+      className={cn(
+        "rounded-lg border border-border/70 bg-card px-3.5",
+        minimized ? "py-2" : "py-3",
+      )}
     >
-      <div data-readout-header="" className="flex min-w-0 items-center gap-2.5 leading-5">
-        <span
-          ref={tickQuiet((nowMs) => clockAt(nowMs).quiet)}
-          className="relative size-2 flex-none rounded-full bg-primary data-quiet:bg-muted-foreground data-quiet:opacity-50"
+      {onToggleMinimized === null ? (
+        <div data-readout-header="" className="flex min-w-0 items-center gap-2.5 leading-5">
+          {header}
+        </div>
+      ) : (
+        <button
+          type="button"
+          data-readout-header=""
+          aria-expanded={!minimized}
+          aria-label={readout.title}
+          onClick={() => onToggleMinimized(readout.id)}
+          className="flex w-full min-w-0 items-center gap-2.5 text-start leading-5"
         >
-          <span
-            key={readout.updatedAt}
-            aria-hidden
-            className="readout-ping absolute inset-0 rounded-full border border-primary"
-          />
-        </span>
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
-          {readout.title}
-        </span>
-        <span className="flex-none font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-          <span
-            data-readout-elapsed=""
-            ref={tickTextContent((nowMs) => clockAt(nowMs).elapsed, true)}
-          />
-          {progress === undefined ? (
-            <span
-              data-readout-status=""
-              ref={tickTextContent((nowMs) => {
-                const { status } = clockAt(nowMs);
-                return status === null ? "" : ` · ${status}`;
-              }, true)}
-            />
+          {header}
+        </button>
+      )}
+      {minimized ? (
+        fraction === null ? null : (
+          <ProgressTrack fraction={fraction} thin />
+        )
+      ) : (
+        <>
+          {readout.detail ? (
+            <div
+              data-readout-detail=""
+              className="mt-0.5 truncate ps-4.5 text-xs leading-4 text-muted-foreground"
+            >
+              {readout.detail}
+            </div>
           ) : null}
-        </span>
-      </div>
-      {readout.detail ? (
-        <div
-          data-readout-detail=""
-          className="mt-0.5 truncate ps-4.5 text-xs leading-4 text-muted-foreground"
-        >
-          {readout.detail}
-        </div>
-      ) : null}
-      {steps !== null ? (
-        <Steps count={steps.count} done={steps.done} running={readout.state === "running"} />
-      ) : fraction !== null ? (
-        <ProgressTrack fraction={fraction} />
-      ) : null}
-      {progress === undefined ? null : (
-        <div className="mt-1.5 flex items-center justify-between gap-3 font-mono text-xs leading-4 whitespace-nowrap text-muted-foreground tabular-nums">
-          <span className="min-w-0 truncate">
-            <ProgressCount readout={readout} />
-          </span>
-          <span
-            data-readout-status=""
-            ref={tickTextContent((nowMs) => clockAt(nowMs).status ?? "", true)}
-          />
-        </div>
-      )}
-      {activity === null ? null : <CommandActivityRow activity={activity} />}
-      {commands.map((command) => (
-        <CommandReadoutRow key={command.id} readout={command} environmentId={environmentId} />
-      ))}
-      {bars === undefined ? null : (
-        <div className="mt-3">
-          <Bars bars={bars} />
-        </div>
-      )}
-      {hasStats ? <Stats stats={stats} /> : null}
-      {spark === undefined || lastSpark === undefined ? null : (
-        <div className="mt-2 flex items-center gap-4">
-          <div className="shrink-0 font-mono text-xl leading-7 font-semibold tracking-tight text-foreground tabular-nums">
-            {formatReadoutNumber(lastSpark)}
-            {spark.unit ? (
-              <span className="text-sm font-normal text-muted-foreground"> {spark.unit}</span>
-            ) : null}
-          </div>
-          <SparkLine spark={spark} />
-        </div>
+          {steps !== null ? (
+            <Steps count={steps.count} done={steps.done} running={readout.state === "running"} />
+          ) : fraction !== null ? (
+            <ProgressTrack fraction={fraction} />
+          ) : null}
+          {progress === undefined ? null : (
+            <div className="mt-1.5 flex items-center justify-between gap-3 font-mono text-xs leading-4 whitespace-nowrap text-muted-foreground tabular-nums">
+              <span className="min-w-0 truncate">
+                <ProgressCount readout={readout} />
+              </span>
+              <span
+                data-readout-status=""
+                ref={tickTextContent((nowMs) => clockAt(nowMs).status ?? "", true)}
+              />
+            </div>
+          )}
+          {activity === null ? null : <CommandActivityRow activity={activity} />}
+          {commands.map((command) => (
+            <CommandReadoutRow key={command.id} readout={command} environmentId={environmentId} />
+          ))}
+          {bars === undefined ? null : (
+            <div className="mt-3">
+              <Bars bars={bars} />
+            </div>
+          )}
+          {hasStats ? <Stats stats={stats} /> : null}
+          {spark === undefined || lastSpark === undefined ? null : (
+            <div className="mt-2 flex items-center gap-4">
+              <div className="shrink-0 font-mono text-xl leading-7 font-semibold tracking-tight text-foreground tabular-nums">
+                {formatReadoutNumber(lastSpark)}
+                {spark.unit ? (
+                  <span className="text-sm font-normal text-muted-foreground"> {spark.unit}</span>
+                ) : null}
+              </div>
+              <SparkLine spark={spark} />
+            </div>
+          )}
+        </>
       )}
     </section>
   );
@@ -484,6 +534,10 @@ export const ReadoutCard = memo(function ReadoutCard(
         activity?: ReadoutCommandActivity | null;
         /** Command readouts shown inside this one. */
         commands?: ReadonlyArray<Readout>;
+        /** Folds the card to its header and a thin progress line. */
+        minimized?: boolean;
+        /** Makes the header a toggle that minimizes and restores the card. */
+        onToggleMinimized?: (readoutId: string) => void;
       }
     | { readout: Readout; variant: "settled" },
 ) {
@@ -493,6 +547,8 @@ export const ReadoutCard = memo(function ReadoutCard(
       environmentId={props.environmentId}
       activity={props.activity ?? null}
       commands={props.commands ?? NO_COMMANDS}
+      minimized={props.minimized ?? false}
+      onToggleMinimized={props.onToggleMinimized ?? null}
     />
   ) : (
     <SettledReadoutCard readout={props.readout} />
