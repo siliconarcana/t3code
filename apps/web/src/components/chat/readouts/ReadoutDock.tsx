@@ -121,7 +121,7 @@ export function ReadoutDock({
     <div
       role="region"
       aria-label={gt`Readouts`}
-      className="mb-2 grid gap-1.5 rounded-xl border border-border bg-(--chat-composer-glass-surface)/(--glass-opacity) p-2 shadow-md backdrop-blur-(--glass-blur) backdrop-saturate-(--glass-saturation)"
+      className="mb-2 grid grid-cols-[minmax(0,1fr)] gap-1.5 rounded-xl border border-border bg-(--chat-composer-glass-surface)/(--glass-opacity) p-2 shadow-md backdrop-blur-(--glass-blur) backdrop-saturate-(--glass-saturation)"
     >
       <button
         type="button"
