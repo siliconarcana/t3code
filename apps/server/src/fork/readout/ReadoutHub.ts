@@ -12,6 +12,7 @@ import {
   ReadoutError,
   type ReadoutFrame,
   type ReadoutId,
+  type ReadoutKind,
   type ReadoutUpdate,
   type RunId,
   type ThreadId,
@@ -61,6 +62,8 @@ export class ReadoutRuns extends Context.Service<ReadoutRuns, ReadoutRunsShape>(
 export interface ReadoutUpdateOptions {
   /** Shown while running but never written, for readouts something else already records. */
   readonly ephemeral?: boolean;
+  /** Applied when the readout starts; later updates keep it. */
+  readonly kind?: ReadoutKind;
 }
 
 export interface ReadoutHubShape {
@@ -214,7 +217,11 @@ const make = Effect.gen(function* () {
           message: `A thread shows at most ${READOUT_MAX_RUNNING_PER_THREAD} running readouts. Finish one first.`,
         });
       }
-      const next = applyReadoutUpdate(previous, input, yield* nowIso);
+      const applied = applyReadoutUpdate(previous, input, yield* nowIso);
+      const next =
+        previous === undefined && options?.kind !== undefined
+          ? { ...applied, kind: options.kind }
+          : applied;
       if (previous === undefined && options?.ephemeral === true) state.ephemeral.add(next.id);
       if (next.state === "running") {
         state.running.set(next.id, next);

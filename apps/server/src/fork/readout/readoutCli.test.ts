@@ -23,10 +23,14 @@ const sink = () => {
 };
 
 const fakeServer = (status = 200, error?: string) => {
-  const posted: Array<{ auth: string | null; update: ReadoutUpdate }> = [];
-  const fetchImpl = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+  const posted: Array<{ url: string; auth: string | null; update: ReadoutUpdate }> = [];
+  const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
     const headers = new Headers(init?.headers);
-    posted.push({ auth: headers.get("authorization"), update: JSON.parse(String(init?.body)) });
+    posted.push({
+      url: String(url),
+      auth: headers.get("authorization"),
+      update: JSON.parse(String(init?.body)),
+    });
     return new Response(JSON.stringify(error === undefined ? { readouts: [] } : { error }), {
       status,
     });
@@ -180,6 +184,7 @@ describe("runReadoutCli", () => {
     expect(stdout.text()).toContain("src/a.test.ts");
     expect(stderr.text()).toBe("warn: slow\n");
     expect(posted[0]).toMatchObject({
+      url: "http://127.0.0.1:1/api/readouts?kind=command",
       auth: "Bearer feed-token",
       update: { id: "node", title: "Tests", state: "running" },
     });
@@ -190,6 +195,29 @@ describe("runReadoutCli", () => {
         { label: "passed", value: 5 },
         { label: "failed", value: 1, tone: "error" },
       ],
+    });
+  });
+
+  it("reads a step count from any command's output", async () => {
+    const { posted, fetchImpl } = fakeServer();
+    const code = await runReadoutCli(
+      node(
+        ["[1/4] compile a", "[2/4] compile b", "[3/4] compile c"]
+          .map((line) => `console.log(${JSON.stringify(line)});`)
+          .join(""),
+      ),
+      {
+        env: { ...process.env, ...FEED_ENV },
+        stdout: sink().stream,
+        stderr: sink().stream,
+        fetch: fetchImpl,
+      },
+    );
+    expect(code).toBe(0);
+    expect(posted.at(-1)?.update).toMatchObject({
+      state: "done",
+      progress: { value: 3, max: 4 },
+      detail: "[3/4] compile c",
     });
   });
 
@@ -231,6 +259,7 @@ describe("runReadoutCli", () => {
       }),
     ).toBe(0);
     expect(ok.posted[0]?.update).toEqual({ id: "build", progress: { value: 2, max: 5 } });
+    expect(ok.posted[0]?.url).toBe(FEED_ENV.LATHE_READOUT_URL);
 
     const refused = fakeServer(400, "line 1: Expected a readout id");
     const stderr = sink();

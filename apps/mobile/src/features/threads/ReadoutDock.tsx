@@ -1,4 +1,11 @@
+import { useAtomValue } from "@effect/atom-react";
+import { scopeThreadRef } from "@lathe/client-runtime/environment";
+import {
+  readoutCommandActivity,
+  shownReadoutActivity,
+} from "@lathe/client-runtime/readout/activity";
 import type { EnvironmentId, Readout, ThreadId } from "@lathe/contracts";
+import { arrangeReadouts } from "@lathe/shared/readout";
 import {
   readoutPillNumbers,
   readoutProgressFraction,
@@ -17,6 +24,7 @@ import { usePaneRole } from "../../components/ui/Pane";
 import { useAppActive } from "../../lib/appState";
 import { cn } from "../../lib/cn";
 import { useThreadReadouts } from "../../state/readouts";
+import { environmentThreadDetails } from "../../state/threads";
 import { LiveReadoutCard, ReadoutClockText, ThemedSvg, useReadoutPace } from "./ReadoutCard";
 
 const RING_RADIUS = 6;
@@ -113,11 +121,14 @@ export function ReadoutDock(props: {
   const focused = useIsFocused();
   const inSidebar = usePaneRole() === "sidebar";
   const appActive = useAppActive();
-  const readouts = useThreadReadouts(
-    props.environmentId,
-    props.threadId,
-    (focused || inSidebar) && appActive,
+  const readouts = arrangeReadouts(
+    useThreadReadouts(props.environmentId, props.threadId, (focused || inSidebar) && appActive),
   );
+  // The quiet thread keeps its value while text streams, so tokens never re-render the dock.
+  const thread = useAtomValue(
+    environmentThreadDetails.quietThreadAtom(scopeThreadRef(props.environmentId, props.threadId)),
+  );
+  const activity = thread === null ? null : readoutCommandActivity(thread.projection.turnItems);
   const [expanded, setExpanded] = useState(false);
   if (readouts.length === 0) return null;
 
@@ -154,11 +165,13 @@ export function ReadoutDock(props: {
             nestedScrollEnabled
             showsVerticalScrollIndicator={false}
           >
-            {readouts.map((readout) => (
+            {readouts.map(({ readout, children, primary }) => (
               <LiveReadoutCard
                 key={readout.id}
                 readout={readout}
                 environmentId={props.environmentId}
+                activity={primary ? shownReadoutActivity(activity, children.length) : null}
+                commands={children}
               />
             ))}
           </ScrollView>
@@ -171,7 +184,7 @@ export function ReadoutDock(props: {
             className="flex-1"
             contentContainerClassName="gap-1.5"
           >
-            {readouts.map((readout) => (
+            {readouts.map(({ readout }) => (
               <ReadoutPill
                 key={readout.id}
                 readout={readout}

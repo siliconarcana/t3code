@@ -36,15 +36,32 @@ function formatReadoutRate(perSecond: number, unit: string | undefined, resolve:
   return unit ? resolve(msg`${{ rate }} ${{ unit }}/s`) : resolve(msg`${{ rate }}/s`);
 }
 
+/** Longest count drawn as separate steps; past it a continuous bar reads better. */
+const READOUT_MAX_SEGMENTS = 12;
+
+/** A short whole-number count, such as phases, drawn as steps instead of one bar. */
+export function readoutSegments(
+  progress: ReadoutProgress | undefined,
+): { readonly count: number; readonly done: number } | null {
+  const max = progress?.max;
+  if (progress === undefined || max === undefined) return null;
+  if (!Number.isInteger(max) || !Number.isInteger(progress.value)) return null;
+  if (max < 2 || max > READOUT_MAX_SEGMENTS) return null;
+  return { count: max, done: Math.min(max, progress.value) };
+}
+
 export interface ReadoutClock {
-  readonly text: string;
+  /** Time since the readout started, always ticking. */
+  readonly elapsed: string;
+  /** Time left, the rate, or how long ago it last moved once quiet; null when none applies. */
+  readonly status: string | null;
   readonly quiet: boolean;
 }
 
 /**
- * The ticking tail of a running readout's header: time left when the end is known, the rate for
- * an open count, the elapsed time otherwise, and how long ago it last moved once it goes quiet.
- * `nowMs` is on the server's clock, like the readout's timestamps.
+ * The ticking parts of a running readout: how long it has run, and its status. The status is the
+ * time left when the end is known, the rate for an open count, and how long ago it last moved once
+ * it goes quiet. `nowMs` is on the server's clock, like the readout's timestamps.
  */
 export function readoutClock(
   readout: Readout,
@@ -52,26 +69,25 @@ export function readoutClock(
   nowMs: number,
   resolve: M = mFallback,
 ): ReadoutClock {
+  const elapsed = formatReadoutSeconds(nowMs - Date.parse(readout.startedAt), resolve);
   const silentMs = nowMs - Date.parse(readout.updatedAt);
   if (silentMs >= READOUT_QUIET_AFTER_MS) {
     const duration = formatReadoutSeconds(silentMs, resolve);
-    return { text: resolve(msg`updated ${{ duration }} ago`), quiet: true };
+    return { elapsed, status: resolve(msg`updated ${{ duration }} ago`), quiet: true };
   }
   const eta = readoutEta(pace, readout);
   if (eta !== undefined && pace !== undefined) {
     const duration = formatReadoutSeconds(Math.max(0, eta - (nowMs - pace.atMs)), resolve);
-    return { text: resolve(msg`${{ duration }} left`), quiet: false };
+    return { elapsed, status: resolve(msg`${{ duration }} left`), quiet: false };
   }
   if (readout.progress?.max === undefined && pace?.rate !== undefined && pace.rate > 0) {
     return {
-      text: formatReadoutRate(pace.rate * 1000, readout.progress?.unit, resolve),
+      elapsed,
+      status: formatReadoutRate(pace.rate * 1000, readout.progress?.unit, resolve),
       quiet: false,
     };
   }
-  return {
-    text: formatReadoutSeconds(nowMs - Date.parse(readout.startedAt), resolve),
-    quiet: false,
-  };
+  return { elapsed, status: null, quiet: false };
 }
 
 /** The frozen second line of a settled readout: count, how long it took, its pace, and detail. */

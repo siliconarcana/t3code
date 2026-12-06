@@ -39,6 +39,75 @@ describe("ReadoutCard", () => {
     await expect.element(screen.getByText("2 s")).toBeVisible();
   });
 
+  it("gives the detail its own line and ticks the elapsed time apart from the status", async () => {
+    await using screen = await render(
+      <ReadoutCard variant="live" readout={tests} environmentId={null} />,
+    );
+    const detail = screen.container.querySelector<HTMLElement>("[data-readout-detail]");
+    expect(detail?.textContent).toBe("vp test run apps/web");
+    expect(detail?.closest("[data-readout-header]")).toBeNull();
+    // Last updated long before the test runs, so the status says how stale it is.
+    await expect
+      .element(screen.container.querySelector<HTMLElement>("[data-readout-status]")!)
+      .toMatchTextContent(/^updated .+ ago$/);
+    expect(
+      screen.container.querySelector("[data-readout-elapsed]")?.textContent?.length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("draws a short count of phases as steps, the current one marked", async () => {
+    await using screen = await render(
+      <ReadoutCard
+        variant="live"
+        readout={{ ...tests, progress: { value: 3, max: 5, unit: "phases" }, bars: undefined }}
+        environmentId={null}
+      />,
+    );
+    const steps = [...screen.container.querySelectorAll<HTMLElement>("[data-readout-step]")];
+    expect(steps.map((step) => step.dataset.readoutStep)).toEqual([
+      "done",
+      "done",
+      "done",
+      "current",
+      "todo",
+    ]);
+    expect(screen.container.querySelector("[data-readout-fill]")).toBeNull();
+  });
+
+  it("shows the command running now and the command readouts inside the agent's card", async () => {
+    await using screen = await render(
+      <ReadoutCard
+        variant="live"
+        readout={{ ...tests, id: "swarm", title: "Perf swarm", bars: undefined }}
+        environmentId={null}
+        activity={{
+          command: "bun run check",
+          state: "running",
+          startedAtMs: Date.parse("2026-12-04T12:00:00.000Z"),
+          endedAtMs: null,
+        }}
+        commands={[
+          {
+            id: "cmd-1",
+            title: "vp test run",
+            state: "running",
+            kind: "command",
+            progress: { value: 812, max: 1757, unit: "tests" },
+            startedAt: "2026-12-04T12:00:00.000Z",
+            updatedAt: "2026-12-04T12:00:00.000Z",
+          },
+        ]}
+      />,
+    );
+    const card = screen.getByRole("region", { name: "Perf swarm" });
+    await expect
+      .element(screen.container.querySelector<HTMLElement>("[data-readout-activity]")!)
+      .toMatchTextContent(/bun run check/);
+    await expect
+      .element(card.getByRole("region", { name: "vp test run" }))
+      .toMatchTextContent(/812 \/ 1,757 tests/);
+  });
+
   it("freezes a failed readout with its badge and summary", async () => {
     await using screen = await render(
       <ReadoutCard

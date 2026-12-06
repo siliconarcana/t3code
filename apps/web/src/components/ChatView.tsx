@@ -3,6 +3,7 @@ import { thrownErrorMessage } from "@lathe/client-runtime/errors";
 import { useGT, useMessages, plural, part as gtPart } from "gt-react";
 import { ChildThreadApprovals } from "./chat/ChildThreadApprovals";
 import { ReadoutDock } from "./chat/readouts/ReadoutDock";
+import { readoutCommandActivity } from "@lathe/client-runtime/readout/activity";
 import {
   draftRuntimeModeLimitsInstance,
   draftSupportedRuntimeModes,
@@ -4046,7 +4047,12 @@ export default function ChatView(props: ChatViewProps) {
                         : undefined
                     }
                   >
-                    <ReadoutDock threadRef={activeThreadRef} />
+                    <ReadoutDock
+                      threadRef={activeThreadRef}
+                      activity={readoutCommandActivity(
+                        serverProjection?.turnItems ?? EMPTY_TURN_ITEMS,
+                      )}
+                    />
                     <ChildThreadApprovals threadRef={activeThreadRef} />
                     <div className="relative">
                       <ComposerSurface.Shell contextRow={showComposerContextStrip}>

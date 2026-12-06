@@ -463,6 +463,10 @@
       "types": "./src/readout/readoutFrames.ts",
       "default": "./src/readout/readoutFrames.ts"
     },
+    "./readout/activity": {
+      "types": "./src/readout/readoutActivity.ts",
+      "default": "./src/readout/readoutActivity.ts"
+    },
     "./state/roadmap": {
       "types": "./src/state/roadmap.ts",
       "default": "./src/state/roadmap.ts"

@@ -1,7 +1,13 @@
 import type { Readout } from "@lathe/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { applyReadoutUpdate, nextReadoutPace, readoutEta, readoutSummary } from "./readout.ts";
+import {
+  applyReadoutUpdate,
+  arrangeReadouts,
+  nextReadoutPace,
+  readoutEta,
+  readoutSummary,
+} from "./readout.ts";
 
 const T0 = "2026-12-04T12:00:00.000Z";
 const T1 = "2026-12-04T12:00:01.000Z";
@@ -33,6 +39,16 @@ describe("applyReadoutUpdate", () => {
       startedAt: T0,
       updatedAt: T1,
     });
+  });
+
+  it("keeps the kind a readout started with", () => {
+    const first: Readout = {
+      ...applyReadoutUpdate(undefined, { id: "check" }, T0),
+      kind: "command",
+    };
+    expect(applyReadoutUpdate(first, { id: "check", progress: { value: 3 } }, T1).kind).toBe(
+      "command",
+    );
   });
 
   it("appends pushed spark points and drops the oldest past the limit", () => {
@@ -114,5 +130,35 @@ describe("readoutSummary", () => {
     expect(
       readoutSummary({ id: "x", title: "Deploy", state: "done", startedAt: T0, updatedAt: T1 }),
     ).toBe("Deploy (done)");
+  });
+});
+
+describe("arrangeReadouts", () => {
+  const make = (id: string, startedAt: string, kind?: "command"): Readout => ({
+    id,
+    title: id,
+    state: "running",
+    startedAt,
+    updatedAt: startedAt,
+    ...(kind === undefined ? {} : { kind }),
+  });
+
+  it("nests command readouts under the newest readout the agent started", () => {
+    const swarm = make("swarm", T0);
+    const deploy = make("deploy", T1);
+    const check = make("check", T2, "command");
+    expect(arrangeReadouts([swarm, check, deploy])).toEqual([
+      { readout: swarm, children: [], primary: false },
+      { readout: deploy, children: [check], primary: true },
+    ]);
+  });
+
+  it("shows command readouts on their own when the agent has none", () => {
+    const check = make("check", T0, "command");
+    const build = make("build", T1, "command");
+    expect(arrangeReadouts([check, build])).toEqual([
+      { readout: check, children: [], primary: false },
+      { readout: build, children: [], primary: false },
+    ]);
   });
 });

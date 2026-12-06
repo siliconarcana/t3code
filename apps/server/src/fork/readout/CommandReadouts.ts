@@ -79,7 +79,7 @@ const make = Effect.gen(function* () {
       .update(
         command.threadId,
         { id: command.id, title: command.title ?? "Command", ...fields },
-        { ephemeral: true },
+        { ephemeral: true, kind: "command" },
       )
       .pipe(
         Effect.tap(() => Effect.sync(() => (command.shown = true))),

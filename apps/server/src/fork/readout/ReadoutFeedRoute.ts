@@ -55,6 +55,12 @@ const handler = Effect.fn("ReadoutFeedRoute.handler")(function* (
     return reply(413, { error: `A request holds at most ${READOUT_FEED_MAX_BODY_BYTES} bytes.` });
   }
 
+  const kindParam = new URL(request.url, "http://feed").searchParams.get("kind");
+  if (kindParam !== null && kindParam !== "command") {
+    return reply(400, { error: `Unknown readout kind: ${kindParam}` });
+  }
+  const options = kindParam === null ? undefined : { kind: "command" as const };
+
   const updates: Array<ReadoutUpdate> = [];
   for (const [index, line] of body.value.split("\n").entries()) {
     if (line.trim() === "") continue;
@@ -67,7 +73,7 @@ const handler = Effect.fn("ReadoutFeedRoute.handler")(function* (
 
   const readouts: Array<{ id: string; state: string }> = [];
   for (const update of updates) {
-    const applied = yield* hub.update(threadId, update).pipe(Effect.result);
+    const applied = yield* hub.update(threadId, update, options).pipe(Effect.result);
     if (Result.isFailure(applied)) {
       return reply(409, { error: applied.failure.message, applied: readouts.length });
     }
