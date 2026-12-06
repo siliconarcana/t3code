@@ -248,6 +248,39 @@ describe("runReadoutCli", () => {
     expect(stderr.text()).toContain("at most 8 running readouts");
   });
 
+  it("prints usage for --help instead of running it as the command", async () => {
+    for (const args of [
+      ["run", "--help"],
+      ["run", "-h"],
+      ["run", "--title", "Tests", "--help"],
+      ["set", "--help"],
+      ["set", "build", "-h"],
+    ]) {
+      const { posted, fetchImpl } = fakeServer();
+      const stdout = sink();
+      const stderr = sink();
+      const code = await runReadoutCli(args, {
+        env: FEED_ENV,
+        stdout: stdout.stream,
+        stderr: stderr.stream,
+        fetch: fetchImpl,
+      });
+      expect({ args, code, stderr: stderr.text() }).toEqual({ args, code: 0, stderr: "" });
+      expect(stdout.text()).toContain("lathe readout run [--id ID]");
+      expect(posted).toEqual([]);
+    }
+  });
+
+  it("leaves a command's own -h to the command", async () => {
+    const stdout = sink();
+    const code = await runReadoutCli(
+      ["run", process.execPath, "-e", "console.log(process.argv.at(-1))", "--", "-h"],
+      { env: { PATH: process.env.PATH }, stdout: stdout.stream, stderr: sink().stream },
+    );
+    expect(code).toBe(0);
+    expect(stdout.text()).toBe("-h\n");
+  });
+
   it("sets one readout and says why when the server refuses it", async () => {
     const ok = fakeServer();
     expect(

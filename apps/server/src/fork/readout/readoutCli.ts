@@ -128,6 +128,10 @@ export function createReadoutPublisher(send: Send, onError: (message: string) =>
   };
 }
 
+/** What the parsers return for `--help` or `-h`. */
+export const READOUT_HELP = { help: true } as const;
+type ReadoutHelp = typeof READOUT_HELP;
+
 const TONES = new Set(["success", "error", "warning", "info"]);
 
 function parseStat(raw: string): ReadoutStat | string {
@@ -154,13 +158,16 @@ const finiteNumber = (flag: string, raw: string | undefined): number | undefined
 };
 
 /** The update `lathe readout set` sends, or a message saying what is wrong with the arguments. */
-export function parseReadoutSetArgs(args: ReadonlyArray<string>): ReadoutUpdate | string {
+export function parseReadoutSetArgs(
+  args: ReadonlyArray<string>,
+): ReadoutUpdate | ReadoutHelp | string {
   let parsed;
   try {
     parsed = NodeUtil.parseArgs({
       args: [...args],
       allowPositionals: true,
       options: {
+        help: { type: "boolean", short: "h" },
         json: { type: "string" },
         title: { type: "string" },
         detail: { type: "string" },
@@ -176,6 +183,7 @@ export function parseReadoutSetArgs(args: ReadonlyArray<string>): ReadoutUpdate 
     return cause instanceof Error ? cause.message : String(cause);
   }
   const { values, positionals } = parsed;
+  if (values.help) return READOUT_HELP;
   if (values.json !== undefined) {
     try {
       return JSON.parse(values.json) as ReadoutUpdate;
@@ -233,7 +241,9 @@ const slug = (text: string) =>
     .slice(0, 64);
 
 /** What `lathe readout run` runs, and the readout it shows; a string says what is wrong. */
-export function parseReadoutRunArgs(args: ReadonlyArray<string>): ReadoutRunArgs | string {
+export function parseReadoutRunArgs(
+  args: ReadonlyArray<string>,
+): ReadoutRunArgs | ReadoutHelp | string {
   let id: string | undefined;
   let title: string | undefined;
   let index = 0;
@@ -243,6 +253,7 @@ export function parseReadoutRunArgs(args: ReadonlyArray<string>): ReadoutRunArgs
       index += 1;
       break;
     }
+    if (arg === "--help" || arg === "-h") return READOUT_HELP;
     const [flag, inline] = arg.split(/=(.*)/s, 2);
     if (flag !== "--id" && flag !== "--title") break;
     const value = inline ?? args[index + 1];
@@ -295,6 +306,7 @@ async function runCommand(args: ReadonlyArray<string>, io: CliIo): Promise<numbe
     io.stderr.write(`lathe readout: ${parsed}\n`);
     return 2;
   }
+  if ("help" in parsed) return printUsage(io);
   const target = readoutFeedFromEnvironment(io.env);
   const publisher =
     target === undefined
@@ -389,6 +401,7 @@ async function setReadout(args: ReadonlyArray<string>, io: CliIo): Promise<numbe
     io.stderr.write(`lathe readout: ${update}\n`);
     return 2;
   }
+  if ("help" in update) return printUsage(io);
   const target = readoutFeedFromEnvironment(io.env);
   if (target === undefined) {
     io.stderr.write(
@@ -410,7 +423,14 @@ export async function runReadoutCli(
   const [subcommand, ...rest] = args;
   if (subcommand === "set") return setReadout(rest, io);
   if (subcommand === "run") return runCommand(rest, io);
-  const asked = subcommand === undefined || subcommand === "--help" || subcommand === "-h";
-  (asked ? io.stdout : io.stderr).write(`${USAGE}\n`);
-  return asked ? 0 : 2;
+  if (subcommand === undefined || subcommand === "--help" || subcommand === "-h") {
+    return printUsage(io);
+  }
+  io.stderr.write(`${USAGE}\n`);
+  return 2;
+}
+
+function printUsage(io: CliIo): number {
+  io.stdout.write(`${USAGE}\n`);
+  return 0;
 }
