@@ -13,6 +13,7 @@ import { errorTag } from "@lathe/shared/observability";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
+import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -70,6 +71,10 @@ const AUTO_UPDATE_STARTUP_DELAY = "15 seconds";
 const AUTO_UPDATE_POLL_INTERVAL = "1 hour";
 const AUTO_UPDATE_RETRY_DELAY = "2 minutes";
 const UPDATE_CHECK_WAIT = Duration.seconds(90);
+// A remote install of the new release took about 5s in practice, so one started late usually
+// finishes within this. One still running after it is dropped with its connection, and that
+// host's first launch after the restart installs the release as it did before.
+const REMOTE_PREFETCH_INSTALL_WAIT = Duration.seconds(5);
 
 type UpdateAction = "check" | "download" | "install" | "install-recovery" | "channel";
 
@@ -430,6 +435,39 @@ export const make = Effect.gen(function* () {
             : desktopUpdateChannelOf(environment.appVersion) === state.channel),
       ),
     );
+  const serviceScope = yield* Scope.Scope;
+  // Installs of a release on connected SSH hosts, by version, done once each finishes.
+  const remotePrefetches = new Map<string, Deferred.Deferred<void>>();
+  // Best effort, so a host already on its new runtime when the update restarts it starts at once.
+  const prefetchRemoteRuntime = (version: string) =>
+    Effect.suspend(() => {
+      if (remotePrefetches.has(version)) return Effect.void;
+      const done = Deferred.makeUnsafe<void>();
+      remotePrefetches.set(version, done);
+      return sshEnvironment.prefetchRemoteRuntime(version).pipe(
+        Effect.catchCause((cause) =>
+          Cause.hasInterruptsOnly(cause)
+            ? Effect.void
+            : logUpdaterWarning("Installing the update on SSH hosts failed unexpectedly.", {
+                version,
+                cause: describeUpdateErrorCause(Cause.squash(cause)),
+              }),
+        ),
+        Effect.ensuring(Deferred.succeed(done, undefined)),
+        Effect.forkIn(serviceScope),
+        Effect.asVoid,
+      );
+    });
+  const awaitRemotePrefetch = (version: string | null) =>
+    Effect.suspend(() => {
+      const done = version === null ? undefined : remotePrefetches.get(version);
+      return done === undefined
+        ? Effect.void
+        : Deferred.await(done).pipe(
+            Effect.timeoutOption(REMOTE_PREFETCH_INSTALL_WAIT),
+            Effect.asVoid,
+          );
+    });
   const updateStateRef = yield* Ref.make<DesktopUpdateState>(
     createInitialDesktopUpdateState(
       environment.appVersion,
@@ -747,6 +785,7 @@ export const make = Effect.gen(function* () {
         return { accepted: true, completed: false };
       }
       yield* setState(reduceDesktopUpdateStateOnDownloadStart(state));
+      if (state.availableVersion !== null) yield* prefetchRemoteRuntime(state.availableVersion);
       yield* electronUpdater.setDisableDifferentialDownload(
         isArm64HostRunningIntelBuild(environment.runtimeInfo),
       );
@@ -995,7 +1034,10 @@ export const make = Effect.gen(function* () {
                   instance.stop({ timeout: DesktopBackendManager.BACKEND_QUIT_STOP_TIMEOUT }),
                 { concurrency: "unbounded" },
               ),
-              sshEnvironment.closeAllTunnels,
+              // Quitting ends a host's install of the release that is still running.
+              awaitRemotePrefetch(downloadedVersion).pipe(
+                Effect.andThen(sshEnvironment.closeAllTunnels),
+              ),
             ],
             { concurrency: "unbounded" },
           );
@@ -1346,6 +1388,8 @@ export const make = Effect.gen(function* () {
             return;
           }
           yield* Ref.set(downloadedFileRef, Option.fromNullishOr(info.downloadedFile));
+          // Before the state offers the install, so the install finds it to wait for.
+          yield* prefetchRemoteRuntime(info.version);
           yield* setState(reduceDesktopUpdateStateOnDownloadComplete(state, info.version));
           yield* logUpdaterInfo("update downloaded", { version: info.version });
         }),

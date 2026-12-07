@@ -10,12 +10,14 @@ import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
 import { Scheduler } from "../../scheduling/Scheduler.ts";
+import { EventSinkV2 } from "../EventSink.ts";
 import * as Orchestrator from "../Orchestrator.ts";
 import { dependencySatisfiedReason, indexThread, make } from "./ForkThreadReactor.ts";
 
@@ -93,12 +95,15 @@ describe("dependencySatisfiedReason", () => {
 const harness = (input: {
   readonly shells: ReadonlyArray<OrchestrationV2AppThread>;
   readonly expectedDispatches: number;
+  readonly snapshot?: Effect.Effect<never>;
 }) =>
   Effect.gen(function* () {
     const events = yield* Queue.unbounded<OrchestrationV2DomainEvent>();
     const dispatched = yield* Ref.make<Array<OrchestrationV2ServerCommand>>([]);
     const done = yield* Deferred.make<void>();
     const sweeps = yield* Ref.make<ReadonlyArray<Effect.Effect<void>>>([]);
+    const registered = yield* Deferred.make<void>();
+    const streamedAfter = yield* Deferred.make<number | undefined>();
     const orchestrator = Layer.mock(Orchestrator.OrchestratorV2)({
       dispatch: (command) =>
         Ref.updateAndGet(dispatched, (all) => [...all, command]).pipe(
@@ -109,8 +114,21 @@ const harness = (input: {
           ),
           Effect.as({} as never),
         ),
-      getShellSnapshot: () => Effect.succeed({ threads: input.shells } as never),
-      streamDomainEvents: Stream.fromQueue(events),
+      getShellSnapshot: () =>
+        input.snapshot ?? Effect.succeed({ threads: input.shells, snapshotSequence: 41 } as never),
+    });
+    const eventSink = Layer.mock(EventSinkV2)({
+      latestSequence: () => Effect.succeed(0),
+      stream: (options) =>
+        Stream.unwrap(
+          Deferred.succeed(streamedAfter, options?.afterSequence).pipe(
+            Effect.as(
+              Stream.fromQueue(events).pipe(
+                Stream.map((event) => ({ sequence: 0, event }) as never),
+              ),
+            ),
+          ),
+        ),
     });
     const scheduler = Layer.succeed(Scheduler, {
       register: <E, R>(_name: string, run: Effect.Effect<void, E, R>) =>
@@ -118,15 +136,37 @@ const harness = (input: {
           Ref.update(sweeps, (all) => [
             ...all,
             run.pipe(Effect.provideContext(context), Effect.ignore),
-          ]),
+          ]).pipe(Effect.andThen(Deferred.succeed(registered, undefined))),
         ),
     });
-    const reactor = yield* make.pipe(Effect.provide(orchestrator));
+    const reactor = yield* make.pipe(Effect.provide(Layer.merge(orchestrator, eventSink)));
     yield* reactor.start().pipe(Effect.provide(scheduler));
-    return { events, dispatched, done, sweeps };
+    return { events, dispatched, done, sweeps, registered, streamedAfter };
   });
 
 describe("ForkThreadReactor", () => {
+  it.effect("starts without waiting for the thread snapshot", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { registered } = yield* harness({
+          shells: [],
+          expectedDispatches: 0,
+          snapshot: Effect.never,
+        });
+        assert.isTrue(Option.isNone(yield* Deferred.poll(registered)));
+      }),
+    ),
+  );
+
+  it.effect("follows events from the snapshot's sequence so none are missed while it loads", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { streamedAfter } = yield* harness({ shells: [], expectedDispatches: 0 });
+        assert.strictEqual(yield* Deferred.await(streamedAfter), 41);
+      }),
+    ),
+  );
+
   it.effect("satisfies the links waiting on a thread whose run finished", () =>
     Effect.scoped(
       Effect.gen(function* () {
@@ -191,7 +231,7 @@ describe("ForkThreadReactor", () => {
     Effect.scoped(
       Effect.gen(function* () {
         yield* TestClock.setTime(Date.parse("2026-10-05T12:00:00.000Z"));
-        const { dispatched, sweeps } = yield* harness({
+        const { dispatched, sweeps, registered } = yield* harness({
           shells: [
             thread("due", {
               snoozeReminder: "Due",
@@ -206,6 +246,7 @@ describe("ForkThreadReactor", () => {
           ],
           expectedDispatches: 1,
         });
+        yield* Deferred.await(registered);
         const [sweep] = yield* Ref.get(sweeps);
         assert.isDefined(sweep);
         yield* sweep!;

@@ -35,6 +35,7 @@ import {
 } from "@lathe/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Deferred from "effect/Deferred";
 import * as Fiber from "effect/Fiber";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -2394,6 +2395,38 @@ const threadWorktreePathsIncludeArchivedOnRequest = Effect.gen(function* () {
     { threadId: ThreadId.make("thread:active"), worktreePath: "/worktrees/active" },
     { threadId: ThreadId.make("thread:archived"), worktreePath: "/worktrees/archived" },
   ]);
+  // Storage cleanup reads these on every pass, from indexes alone.
+  const traced = traceSqlStatements();
+  assert.lengthOf(yield* store.getThreadWorktreePaths().pipe(Effect.withTracer(traced.tracer)), 1);
+  assert.lengthOf(
+    yield* store
+      .getThreadWorktreePaths({ includeArchived: true })
+      .pipe(Effect.withTracer(traced.tracer)),
+    2,
+  );
+  for (const statement of traced.statements) {
+    const plan = yield* queryPlan(statement);
+    assert.isTrue(plan.some((detail) => detail.includes("lathe_threads_live_worktree_path_idx")));
+    assert.isTrue(plan.some((detail) => detail.includes("lathe_threads_malformed_payload_idx")));
+    assert.isFalse(plan.some((detail) => /^SCAN \S+$/.test(detail)));
+  }
+  // Removal trusts this list, so a malformed payload fails the read instead of dropping its worktree.
+  const sql = yield* SqlClient.SqlClient;
+  const local = yield* sql<{ readonly payload_json: string }>`
+    SELECT payload_json FROM orchestration_v2_projection_threads WHERE thread_id = 'thread:local'
+  `;
+  yield* sql`
+    UPDATE orchestration_v2_projection_threads SET payload_json = '{broken'
+    WHERE thread_id = 'thread:local'
+  `;
+  assert.isTrue(Exit.isFailure(yield* Effect.exit(store.getThreadWorktreePaths())));
+  assert.isTrue(
+    Exit.isFailure(yield* Effect.exit(store.getThreadWorktreePaths({ includeArchived: true }))),
+  );
+  yield* sql`
+    UPDATE orchestration_v2_projection_threads SET payload_json = ${local[0]!.payload_json}
+    WHERE thread_id = 'thread:local'
+  `;
   assert.deepEqual(
     yield* store.getThreadLinkMetadata([
       deleted.id,
@@ -9753,7 +9786,18 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
           (row) => row.id === threadId,
         ),
       );
-      assert.strictEqual(yield* store.getLimitRecoveryWakeAt(now), DateTime.toEpochMillis(reset));
+      const wakeTrace = traceSqlStatements();
+      assert.strictEqual(
+        yield* store.getLimitRecoveryWakeAt(now).pipe(Effect.withTracer(wakeTrace.tracer)),
+        DateTime.toEpochMillis(reset),
+      );
+      // The worker sweeps this on every tick, so it reads only opted-in threads.
+      assert.deepEqual(
+        (yield* queryPlan(wakeTrace.statements[0])).map((detail) =>
+          detail.includes("lathe_threads_limit_auto_resume_idx"),
+        ),
+        [true],
+      );
       assert.isNull(yield* store.getLimitRecoveryWakeAt(reset));
       const due = (yield* store.getLimitRecoveryCandidates({
         ...recoveryOptions,

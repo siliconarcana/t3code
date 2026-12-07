@@ -17,6 +17,7 @@ import * as Stream from "effect/Stream";
 import { SCAN_CACHE_FILE_NAME } from "./usage/usageScanCache.ts";
 import { TestClock } from "effect/testing";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as Statement from "effect/sql/Statement";
 import * as Sqlite from "./persistence/Sqlite.ts";
 import { checkpointRefForScopeOrdinal } from "./orchestration-v2/CheckpointService.ts";
 import {
@@ -829,6 +830,43 @@ describe("checkpoint ref cleanup", () => {
         yield* sql`UPDATE orchestration_v2_projection_threads SET deleted_at = 'deleted' WHERE thread_id = 'child'`;
         yield* service.runNow;
         expect(yield* listRefs()).toEqual([]);
+      }).pipe(Effect.provide(Sqlite.layerMemory)),
+    ),
+  );
+
+  it.live("lists referenced worktrees from the worktree path index alone", () =>
+    runCleanupTest(
+      Effect.gen(function* () {
+        const statements: Array<ReturnType<Statement.Statement<unknown>["compile"]>> = [];
+        // The sweep runs on the service's worker fiber, which keeps the context it was built in.
+        const { service, sql, addThread, setSettings } = yield* checkpointCleanupFixture().pipe(
+          Effect.provideService(Statement.CurrentTransformer, (statement) => {
+            statements.push(statement.compile());
+            return Effect.succeed(statement);
+          }),
+        );
+        setSettings({
+          storageCleanup: { ...DEFAULT_SERVER_SETTINGS.storageCleanup, worktreeOnDelete: true },
+        });
+        yield* addThread("active");
+        yield* service.runNow;
+        const [query, params] = statements.find(
+          ([text]) => text.includes("SELECT DISTINCT") && text.includes('AS "worktreePath"'),
+        )!;
+        const plan = yield* sql.unsafe<{ readonly detail: string }>(
+          `EXPLAIN QUERY PLAN ${query}`,
+          params,
+        );
+        const details = plan.map((row) => row.detail);
+        expect(
+          details.some((detail) =>
+            detail.includes("COVERING INDEX orchestration_v2_projection_threads_worktree_path_idx"),
+          ),
+        ).toBe(true);
+        expect(
+          details.some((detail) => detail.includes("lathe_threads_malformed_payload_idx")),
+        ).toBe(true);
+        expect(details.some((detail) => /^SCAN \S+$/.test(detail))).toBe(false);
       }).pipe(Effect.provide(Sqlite.layerMemory)),
     ),
   );

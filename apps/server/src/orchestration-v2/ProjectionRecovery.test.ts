@@ -478,6 +478,21 @@ it.effect("selects unfinished recovery work without reading settled thread histo
       },
     });
 
+    const steered = yield* createThread("steered");
+    for (const [threadId, payload] of [
+      [steered, JSON.stringify({ inputIntent: "steer" })],
+      [yield* createThread("steer-queued"), JSON.stringify({ inputIntent: "queued_turn" })],
+      [yield* createThread("steer-broken"), "{broken"],
+    ] as const) {
+      const runId = yield* createRun(threadId, "completed");
+      yield* sql`
+        INSERT INTO orchestration_v2_projection_turn_items
+          (turn_item_id, thread_id, run_id, ordinal, type, status, updated_at, payload_json)
+        VALUES (${`item:${threadId}:steer`}, ${threadId}, ${runId}, 1, 'user_message', 'pending',
+          ${DateTime.formatIso(now)}, ${payload})
+      `;
+    }
+
     yield* sql`
       UPDATE orchestration_v2_projection_runs SET payload_json = '{broken'
       WHERE thread_id = ${ThreadId.make("thread:recovery:settled-599")}
@@ -487,14 +502,42 @@ it.effect("selects unfinished recovery work without reading settled thread histo
       WHERE thread_id = ${queued} AND ordinal = 1
     `;
     assert.deepEqual(yield* projections.getRecoveryThreadIds("queued-runs"), [queued]);
-    for (const [kind, expected, index] of [
+    const partialIndexes = new Set(
+      (yield* sql<{ name: string }>`
+        SELECT name FROM sqlite_master WHERE type = 'index' AND sql LIKE '%WHERE%'
+      `).map((row) => row.name),
+    );
+    for (const [kind, expected, indexes] of [
       [
         "runtime",
         [queued, archived, blocked, background, outboxOnly, requestOnly],
-        "nodes_live_idx",
+        [
+          "nodes_live_idx",
+          "runs_recovery_idx",
+          "lathe_provider_sessions_live_idx",
+          "lathe_provider_sessions_error_extensions_idx",
+          "lathe_provider_threads_active_idx",
+          "provider_threads_pending_tasks_idx",
+          "lathe_subagents_native_live_idx",
+        ],
       ],
-      ["delegated-completions", [delivery], "runs_delegated_delivery_idx"],
-      ["subagent-results", [], "threads_subagent_result_idx"],
+      [
+        "restart-continuations",
+        [],
+        [
+          "lathe_provider_threads_active_idx",
+          "provider_threads_pending_tasks_idx",
+          "turn_items_recovery_idx",
+          "runs_recovery_idx",
+        ],
+      ],
+      [
+        "unread-steers",
+        [steered],
+        ["turn_items_thread_type_idx (thread_id=? AND type=? AND status=?)"],
+      ],
+      ["delegated-completions", [delivery], ["runs_delegated_delivery_idx"]],
+      ["subagent-results", [], ["threads_subagent_result_idx"]],
     ] as const) {
       const statements: Array<ReturnType<Statement.Statement<unknown>["compile"]>> = [];
       const observe: Statement.Transformer = (statement) => {
@@ -511,11 +554,28 @@ it.effect("selects unfinished recovery work without reading settled thread histo
       );
       const [query, params] = statements[0]!;
       const plan = yield* sql.unsafe<{ detail: string }>(`EXPLAIN QUERY PLAN ${query}`, params);
-      assert.isTrue(
-        plan.some((row) => row.detail.includes(index)),
-        JSON.stringify(plan),
-      );
+      for (const index of indexes) {
+        assert.isTrue(
+          plan.some((row) => row.detail.includes(index)),
+          `${kind} misses ${index}:\n${plan.map((row) => row.detail).join("\n")}`,
+        );
+      }
+      // A scan is fine only over a partial index, a materialized subquery, or the thread ID key.
+      const fullScans = plan.filter((row) => {
+        const scan = /^SCAN (\w+)(?: USING (?:COVERING )?INDEX (\S+))?$/.exec(row.detail);
+        return (
+          scan !== null &&
+          scan[1] !== "pending_provider_threads" &&
+          !row.detail.endsWith(
+            "USING COVERING INDEX sqlite_autoindex_orchestration_v2_projection_threads_1",
+          ) &&
+          (scan[2] === undefined || !partialIndexes.has(scan[2]))
+        );
+      });
+      assert.deepEqual(fullScans, [], kind);
     }
+    // The steer rows hold only the field the query reads.
+    yield* sql`DELETE FROM orchestration_v2_projection_turn_items WHERE turn_item_id LIKE '%:steer'`;
     const recoveryState = yield* projections.getRuntimeRecoveryProjection(queued);
     assert.deepEqual(
       recoveryState.runs.map((run) => run.id),

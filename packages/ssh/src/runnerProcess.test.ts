@@ -14,6 +14,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import * as NodeNet from "node:net";
 
 import { remoteStateKey } from "./command.ts";
+import { stripLaunchPhaseLines } from "./launchProgress.ts";
 import {
   buildRemoteLaunchScript,
   buildRemotePairingScript,
@@ -463,7 +464,7 @@ if (behavior.start === "hold") {
       const launch = Effect.gen(function* () {
         const result = yield* launchScript({});
         assert.equal(result.exitCode, 0, result.stderr);
-        return decodeLaunchResult(result.stdout.trim());
+        return decodeLaunchResult(stripLaunchPhaseLines(result.stdout).trim());
       });
 
       const setBehavior = (behavior: { start?: "exit" | "hold"; stop?: "ignore-first" }) =>

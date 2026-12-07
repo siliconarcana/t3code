@@ -1631,9 +1631,13 @@ describe("ssh environment output", () => {
     username: "julius",
     port: 2222,
   } as const;
-  const encode = (text: string) => Stream.make(new TextEncoder().encode(text));
+  const encode = (text: string | ReadonlyArray<string>) =>
+    Stream.fromIterable(
+      (typeof text === "string" ? [text] : text).map((chunk) => new TextEncoder().encode(chunk)),
+    );
   const makeExitedProcess = (input: {
-    readonly stdout?: string;
+    /** Several strings arrive as separate chunks. */
+    readonly stdout?: string | ReadonlyArray<string>;
     readonly stderr?: string;
     readonly exitCode?: number;
   }) =>
@@ -1879,6 +1883,73 @@ describe("ssh environment output", () => {
     );
   });
 
+  it.effect("shows each launch step as it happens, across split chunks", () => {
+    const { chunks, provide } = observed();
+    return Effect.gen(function* () {
+      const manager = yield* SshTunnel.SshEnvironmentManager;
+      const bootstrap = yield* provide(manager.ensureEnvironment(target));
+
+      assert.equal(bootstrap.remotePort, 3773);
+      const launchLines = chunks.filter(
+        (chunk) => chunk.source === "launch" && chunk.stream === "stdout",
+      );
+      assert.equal(
+        launchLines.map((chunk) => chunk.text).join(""),
+        [
+          "Downloading Lathe 1.2.4",
+          "Stopping the previous server",
+          "Starting the server",
+          "Waiting for the server to be ready",
+          '{"remotePort":3773,"serverKind":"managed","action":"restarted-runner-changed"}',
+          "Remote server restarted on port 3773: runner changed",
+          "",
+        ].join("\n"),
+      );
+      assert.isFalse(chunks.some((chunk) => chunk.text.includes("LATHE_PHASE")));
+    }).pipe(
+      Effect.provide(
+        managerLayer({
+          launch: () =>
+            makeExitedProcess({
+              stdout: [
+                "LATHE_PHASE downl",
+                "oad 1.2.4\nLATHE_PHASE stop\nLATHE_PHASE start\nLATHE_PHASE rea",
+                'dy\nLATHE_PHASE unknown\n{"remotePort":3773,"serverKind":"managed",',
+                '"action":"restarted-runner-changed"}\n',
+              ],
+            }),
+        }),
+      ),
+    );
+  });
+
+  it.effect.each([
+    [
+      "its stderr",
+      "Remote Lathe server exited before it became ready.\n",
+      "Remote Lathe server exited before it became ready.",
+    ],
+    ["the exit status", "", "SSH command failed for julius@devbox (exit 1)."],
+  ] as const)("fails a launch with %s, never its progress", ([, stderr, message]) =>
+    Effect.gen(function* () {
+      const manager = yield* SshTunnel.SshEnvironmentManager;
+      const error = yield* Effect.flip(manager.ensureEnvironment(target));
+
+      assert.equal(error.message, message);
+    }).pipe(
+      Effect.provide(
+        managerLayer({
+          launch: () =>
+            makeExitedProcess({
+              stdout: "LATHE_PHASE start\nLATHE_PHASE ready\n",
+              stderr,
+              exitCode: 1,
+            }),
+        }),
+      ),
+    ),
+  );
+
   it.effect("summarizes a failed ensure once, with the phases that ran and the error", () => {
     const logs = captureLogs();
     return Effect.gen(function* () {
@@ -2024,6 +2095,68 @@ describe("archive runner script", () => {
       assert.equal(result.exitCode, 0, result.stderr);
       assert.equal(result.stdout.trim(), `t3 v${archiveVersion}`);
       assert.isFalse(yield* fs.exists(`${home}/.lathe/runtime/versions/${archiveVersion}/lathe`));
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  // Every other use of the runner, such as the serve command, stays silent.
+  it.effect.skipIf(windowsHost)(
+    "reports its download and unpacking only to a launch that asks",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "lathe-archive-runner-" });
+        const releaseBaseUrl = yield* makeMirror(root);
+        const runner = `${root}/run-lathe.sh`;
+        yield* fs.writeFileString(
+          runner,
+          SshTunnel.buildRemoteLatheRunnerScript({ archiveVersion, releaseBaseUrl }),
+        );
+        const home = `${root}/home`;
+        yield* fs.makeDirectory(home, { recursive: true });
+
+        const result = yield* runScript(home, [
+          "-c",
+          'LATHE_PROGRESS=1 sh "$0" --version 3>&1 >/dev/null',
+          runner,
+        ]);
+        assert.equal(result.exitCode, 0, result.stderr);
+        assert.equal(
+          result.stdout,
+          `LATHE_PHASE download ${archiveVersion}\nLATHE_PHASE unpack ${archiveVersion}\n`,
+        );
+      }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  // The launch compares run-lathe.sh's bytes to decide whether to replace the running server.
+  it.effect.skipIf(windowsHost)("prefetches a release without replacing the launch's runner", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "lathe-archive-runner-" });
+      const releaseBaseUrl = yield* makeMirror(root);
+      const home = `${root}/home`;
+      const stateDir = `${home}/.lathe/ssh-launch/test-state`;
+      yield* fs.makeDirectory(stateDir, { recursive: true });
+      yield* fs.writeFileString(`${stateDir}/run-lathe.sh`, "the running server's runner\n");
+      const prefetch = `${root}/prefetch.sh`;
+      yield* fs.writeFileString(
+        prefetch,
+        SshTunnel.buildRemotePrefetchScript("test-state", { archiveVersion, releaseBaseUrl }),
+      );
+
+      const result = yield* runScript(home, [prefetch]);
+      assert.equal(result.exitCode, 0, result.stderr);
+      assert.equal(result.stdout, "");
+      assert.equal(
+        yield* fs.readFileString(
+          `${home}/.lathe/runtime/versions/${archiveVersion}/.install-complete`,
+        ),
+        `${archiveVersion}\n`,
+      );
+      assert.equal(
+        yield* fs.readFileString(`${stateDir}/run-lathe.sh`),
+        "the running server's runner\n",
+      );
+      assert.deepEqual(yield* fs.readDirectory(stateDir), ["run-lathe.sh"]);
     }).pipe(Effect.provide(NodeServices.layer)),
   );
 
@@ -2561,6 +2694,7 @@ const canBind = (port) =>
         .pipe(Effect.map((raw) => (JSON.parse(raw) as { serverVersion: string }).serverVersion));
       // Launched servers outlive the script, so stop each PID it recorded.
       const launchedPids = new Set<number>();
+      const launchOutputs: Array<string> = [];
       yield* Effect.addFinalizer(() =>
         readManagedPid.pipe(
           Effect.map((pid) => [...launchedPids, pid]),
@@ -2578,11 +2712,12 @@ const canBind = (port) =>
           yield* fs.writeFileString(launch, SshTunnel.buildRemoteLaunchScript({ archiveVersion }));
           const result = yield* runScript(home, [launch, "test-state"]);
           assert.equal(result.exitCode, 0, result.stderr);
+          launchOutputs.push(result.stdout);
           const pid = yield* readManagedPid;
           launchedPids.add(pid);
           return pid;
         });
-      return { connect, readManagedPid, readServerVersion };
+      return { connect, readManagedPid, readServerVersion, launchOutputs };
     });
 
   it.live.skipIf(windowsHost)(
@@ -2628,13 +2763,25 @@ const canBind = (port) =>
 
   it.live.skipIf(windowsHost)("a newer client still replaces an older managed server", () =>
     Effect.gen(function* () {
-      const { connect, readServerVersion } = yield* prepareLaunch(["0.1.5", "0.1.6"]);
+      const { connect, readServerVersion, launchOutputs } = yield* prepareLaunch([
+        "0.1.5",
+        "0.1.6",
+      ]);
       const olderPid = yield* connect("0.1.5");
 
       const newerPid = yield* connect("0.1.6");
       assert.notEqual(newerPid, olderPid);
       assert.isFalse(isAlive(olderPid));
       assert.equal(yield* readServerVersion, "0.1.6");
+      // Each step the panel shows comes before the JSON answer, in the order it ran.
+      const phases = (launchOutputs.at(-1) ?? "")
+        .split("\n")
+        .filter((line) => line.startsWith("LATHE_PHASE "));
+      assert.deepEqual(
+        phases.filter((line) => line !== "LATHE_PHASE ready"),
+        ["LATHE_PHASE stop", "LATHE_PHASE start"],
+      );
+      assert.match(launchOutputs.at(-1) ?? "", /\n\{"remotePort":\d+,[^\n]*\}\n$/u);
     }).pipe(Effect.provide(NodeServices.layer)),
   );
 });
@@ -2730,6 +2877,7 @@ describe("SSH launch during desktop update", () => {
       assert.equal(result.now, 8_000);
       assert.isFalse(result.events.some((event) => event.startsWith("start ")));
       assert.isAtLeast(result.events.filter((event) => event.startsWith("runtime ")).length, 2);
+      assert.deepEqual(result.phases, ["update-wait"]);
     }),
   );
 
@@ -2770,6 +2918,8 @@ describe("SSH launch during desktop update", () => {
         assert.deepInclude(result.output, { remotePort: 4888, serverKind: "external" });
         assert.equal(result.now, 5_000);
         assert.isFalse(result.events.some((event) => event.startsWith("start ")));
+        // The archive runtime is already installed, so nothing reports a download.
+        assert.deepEqual(result.phases, ["owner-wait"]);
       }),
   );
 
@@ -2781,6 +2931,9 @@ describe("SSH launch during desktop update", () => {
       });
       assert.equal(result.status, 1);
       assert.include(result.stderr, "no second server was started");
+      // stderr becomes the connection's error message, so progress stays on stdout.
+      assert.notInclude(result.stderr, "LATHE_PHASE");
+      assert.deepEqual(result.phases, ["owner-wait"]);
       assert.equal(result.now, 60_000);
       assert.isFalse(result.events.some((event) => event.startsWith("start ")));
     }),
@@ -2791,6 +2944,7 @@ describe("SSH launch during desktop update", () => {
       const result = runLauncher(yield* captureLauncher, {});
       assert.deepInclude(result.output, { remotePort: 5999, serverKind: "managed" });
       assert.equal(result.now, 0);
+      assert.deepEqual(result.phases, ["start"]);
       assert.equal(result.events.filter((event) => event.startsWith("start ")).length, 1);
       assert.equal(result.events.filter((event) => event.startsWith("marker ")).length, 1);
       assert.equal(result.events.filter((event) => event.startsWith("runtime ")).length, 1);

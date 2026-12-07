@@ -23,6 +23,7 @@ import * as Stream from "effect/Stream";
 
 import { Scheduler } from "../../scheduling/Scheduler.ts";
 import { forkParked } from "../../serverActivation.ts";
+import { EventSinkV2 } from "../EventSink.ts";
 import * as Orchestrator from "../Orchestrator.ts";
 
 interface IndexedThread {
@@ -118,6 +119,8 @@ class ForkThreadReactor extends Context.Service<
 
 export const make = Effect.gen(function* () {
   const orchestrator = yield* Orchestrator.OrchestratorV2;
+  // Internal workers read the sink directly: its unbounded stream never drops them under load.
+  const eventSink = yield* EventSinkV2;
   const index = yield* Ref.make(new Map<ThreadId, IndexedThread>());
 
   const dispatch = (command: Parameters<Orchestrator.OrchestratorV2["Service"]["dispatch"]>[0]) =>
@@ -227,30 +230,41 @@ export const make = Effect.gen(function* () {
     if (reason !== null) yield* satisfyWaiters(event.threadId, reason);
   });
 
+  const load = Effect.gen(function* () {
+    const scheduler = yield* Scheduler;
+    const snapshot = yield* orchestrator.getShellSnapshot().pipe(
+      Effect.map((value) => ({ threads: value.threads, sequence: value.snapshotSequence })),
+      Effect.catch(() =>
+        eventSink.latestSequence().pipe(Effect.map((sequence) => ({ threads: [], sequence }))),
+      ),
+    );
+    yield* Ref.set(
+      index,
+      new Map(
+        snapshot.threads.flatMap((shell) => {
+          const entry = indexThread(shell);
+          return entry === null ? [] : [[shell.id, entry] as const];
+        }),
+      ),
+    );
+    yield* scheduler.register("fork-snooze-reminders", deliverDueReminders);
+    yield* Stream.runForEach(
+      eventSink
+        .stream({ afterSequence: snapshot.sequence })
+        .pipe(Stream.map((stored) => stored.event)),
+      processEvent,
+    );
+  }).pipe(
+    Effect.catchCause((cause) =>
+      Effect.logWarning("fork thread reactor event stream failed", { cause }),
+    ),
+  );
+
+  // Reading every thread shell takes seconds on a large database, so the index loads after
+  // startup instead of holding it. Events replay from the snapshot's sequence, so none are lost.
   const start: ForkThreadReactor["Service"]["start"] = Effect.fn("ForkThreadReactor.start")(
     function* () {
-      const scheduler = yield* Scheduler;
-      const snapshot = yield* orchestrator.getShellSnapshot().pipe(
-        Effect.map((value) => value.threads),
-        Effect.orElseSucceed(() => []),
-      );
-      yield* Ref.set(
-        index,
-        new Map(
-          snapshot.flatMap((shell) => {
-            const entry = indexThread(shell);
-            return entry === null ? [] : [[shell.id, entry] as const];
-          }),
-        ),
-      );
-      yield* scheduler.register("fork-snooze-reminders", deliverDueReminders);
-      yield* forkParked(
-        Stream.runForEach(orchestrator.streamDomainEvents, processEvent).pipe(
-          Effect.catchCause((cause) =>
-            Effect.logWarning("fork thread reactor event stream failed", { cause }),
-          ),
-        ),
-      );
+      yield* forkParked(load);
     },
   );
 

@@ -32,6 +32,8 @@ export interface UpdatesHarnessOptions {
   readonly downloadUpdate?: Effect.Effect<void, ElectronUpdater.ElectronUpdaterDownloadUpdateError>;
   readonly quitAndInstall?: Effect.Effect<void, ElectronUpdater.ElectronUpdaterQuitAndInstallError>;
   readonly stopBackend?: Effect.Effect<void>;
+  /** Runs after the release's install on connected SSH hosts is recorded. */
+  readonly prefetchRemoteRuntime?: Effect.Effect<void>;
   readonly startBackend?: Effect.Effect<void>;
   readonly backendDesiredRunning?: boolean;
   readonly backendInstances?: ReadonlyArray<DesktopBackendPool.DesktopBackendInstance>;
@@ -61,6 +63,7 @@ export function makeHarness(options: UpdatesHarnessOptions = {}) {
   const listeners = new Map<string, Set<(...args: readonly unknown[]) => void>>();
   const sentStates: DesktopUpdateState[] = [];
   const installSteps: string[] = [];
+  const prefetchedVersions: string[] = [];
 
   const addListener = (eventName: string, listener: (...args: readonly unknown[]) => void) => {
     const eventListeners = listeners.get(eventName) ?? new Set();
@@ -157,6 +160,10 @@ export function makeHarness(options: UpdatesHarnessOptions = {}) {
     closeAllTunnels: Effect.sync(() => {
       installSteps.push("closeSshTunnels");
     }),
+    prefetchRemoteRuntime: (version) =>
+      Effect.sync(() => {
+        prefetchedVersions.push(version);
+      }).pipe(Effect.andThen(options.prefetchRemoteRuntime ?? Effect.void)),
   });
 
   let backendDesiredRunning = options.backendDesiredRunning ?? true;
@@ -340,6 +347,8 @@ export function makeHarness(options: UpdatesHarnessOptions = {}) {
     checkCount: () => checkCount,
     quitAndInstalls: () => quitAndInstallCount,
     installSteps,
+    /** Each release the app asked connected SSH hosts to install. */
+    prefetchedVersions,
     updateRestartMarkers,
     updateInProgressMarker: () =>
       [...updateMarkerContents].find(([path]) => path.endsWith("/desktop-update-in-progress"))?.[1],

@@ -62,6 +62,7 @@ import {
   SshPasswordPromptError,
   SshReadinessError,
 } from "./errors.ts";
+import { makeLaunchPhaseTranslator, stripLaunchPhaseLines } from "./launchProgress.ts";
 import { SshOutputObserver } from "./output.ts";
 
 const DEFAULT_REMOTE_PORT = FORK_IDENTITY.defaultPort;
@@ -386,6 +387,14 @@ export interface SshEnvironmentManagerShape {
   ) => Effect.Effect<void, SshEnvironmentEffectError, SshEnvironmentEffectContext>;
   /** Closes every tunnel, as the manager's scope finalizer does. */
   readonly closeAllTunnels: Effect.Effect<void>;
+  /**
+   * Installs `archiveVersion`'s runtime on every host with a live tunnel, through the master that
+   * tunnel's connect left open, so the launch after a desktop update finds it ready. Never prompts
+   * or dials a host without a master, and only logs failures. A dev runner installs nothing.
+   */
+  readonly prefetchRemoteRuntime: (
+    archiveVersion: string,
+  ) => Effect.Effect<void, never, SshEnvironmentEffectContext>;
 }
 
 /** What the launch script did with the remote server, reported as its `action`. */
@@ -708,6 +717,13 @@ fi
 # Self-contained release archive: no Node, npm, or compiler on the remote.
 # Unpacked into the pinned-runtime layout so \`t3 service install\` reuses it.
 LATHE_RELEASE_BASE_URL=@@LATHE_RELEASE_BASE_URL@@
+# The launch asks for install progress on fd 3 (see LATHE_PHASE in launchProgress.ts);
+# every other use of the runner stays silent.
+lathe_progress() {
+  if [ "\${LATHE_PROGRESS:-}" = 1 ]; then
+    printf 'LATHE_PHASE %s %s\\n' "$1" "$LATHE_ARCHIVE_VERSION" 2>/dev/null >&3 || true
+  fi
+}
 LATHE_RUNTIME_DIR="${FORK_HOME_SHELL}/runtime/versions/$LATHE_ARCHIVE_VERSION"
 lathe_runtime_ready() {
   [ -x "${forkCliExecutableShell("$LATHE_RUNTIME_DIR")}" ] && [ "$(cat "$LATHE_RUNTIME_DIR/.install-complete" 2>/dev/null)" = "$LATHE_ARCHIVE_VERSION" ]
@@ -738,6 +754,7 @@ if ! lathe_runtime_ready; then
       printf 'Another t3 %s installation has held %s for too long.\\n' "$LATHE_ARCHIVE_VERSION" "$LATHE_LOCK" >&2
       exit 1
     fi
+    if [ "$LATHE_LOCK_WAITED" -eq 0 ]; then lathe_progress install-wait; fi
     sleep 1
     LATHE_LOCK_WAITED=$((LATHE_LOCK_WAITED + 1))
   done
@@ -766,6 +783,7 @@ if ! lathe_runtime_ready; then
       exit 1
     }
   }
+  lathe_progress download
   lathe_fetch "$LATHE_RELEASE_BASE_URL/v$LATHE_ARCHIVE_VERSION/SHA256SUMS" "$LATHE_STAGING/SHA256SUMS" @@LATHE_ARCHIVE_CHECKSUMS_SECONDS@@
   LATHE_ARCHIVE="${forkCliArchiveShell("$LATHE_STAGING/SHA256SUMS", "$LATHE_ARCHIVE_VERSION-$LATHE_PLATFORM_KEY.tar.gz")}"
   lathe_fetch "$LATHE_RELEASE_BASE_URL/v$LATHE_ARCHIVE_VERSION/$LATHE_ARCHIVE" "$LATHE_STAGING/$LATHE_ARCHIVE" @@LATHE_ARCHIVE_DOWNLOAD_SECONDS@@
@@ -778,6 +796,7 @@ if ! lathe_runtime_ready; then
   if [ -z "$LATHE_EXPECTED" ] || [ "$LATHE_ACTUAL" != "$LATHE_EXPECTED" ]; then
     printf 'Checksum mismatch for %s.\\n' "$LATHE_ARCHIVE" >&2; exit 1
   fi
+  lathe_progress unpack
   if ! LATHE_TAR_ERROR="$(tar -xzf "$LATHE_STAGING/$LATHE_ARCHIVE" -C "$LATHE_STAGING" --strip-components=1 2>&1)"; then
     # Some tars (BusyBox) gunzip internally, so gzip is only blamed once extraction fails.
     if command -v gzip >/dev/null 2>&1; then printf '%s\\n' "$LATHE_TAR_ERROR" >&2
@@ -865,6 +884,10 @@ trap cleanup_launch EXIT
 # A dropped SSH session signals the launch (PIPE on its next write); exit so
 # the lock is released.
 trap 'exit 1' HUP INT PIPE TERM
+# Progress for the output panel, on stdout only: see launchProgress.ts.
+lathe_phase() {
+  printf 'LATHE_PHASE %s\\n' "$1"
+}
 cat >"$RUNNER_NEXT" <<'SH'
 @@LATHE_RUNNER_SCRIPT@@
 SH
@@ -874,7 +897,7 @@ if [ "$LATHE_ARCHIVE_MODE" = "1" ]; then
   # The archive ships the helpers below inside the executable; the remote
   # needs no Node at all. Resolving the runner once here also downloads the
   # archive before the port and readiness probes rely on it.
-  "$RUNNER_NEXT" --version >/dev/null
+  LATHE_PROGRESS=1 "$RUNNER_NEXT" --version 3>&1 >/dev/null
 elif ! ensure_remote_node_path; then
   if ! command -v node >/dev/null 2>&1; then
     printf 'Remote host is missing node on PATH. Install Node or configure a supported version manager for non-interactive shells.\\n' >&2
@@ -920,6 +943,7 @@ while ! (set -C; printf '%s\\n' "$$" >"$LAUNCH_LOCK") 2>/dev/null; do
     fi
     exit 1
   fi
+  if [ "$LAUNCH_LOCK_WAITED" -eq 0 ]; then lathe_phase lock; fi
   sleep 1
   LAUNCH_LOCK_WAITED=$((LAUNCH_LOCK_WAITED + 1))
 done
@@ -961,11 +985,16 @@ NODE
 wait_server_ready() {
   READY_PID="$1"
   READY_LEFT_MS="$2"
+  READY_REPORTED=0
   while [ "$READY_LEFT_MS" -gt 0 ]; do
     READY_SLICE_MS=@@LATHE_READY_SLICE_MS@@
     [ "$READY_LEFT_MS" -lt "$READY_SLICE_MS" ] && READY_SLICE_MS="$READY_LEFT_MS"
     wait_ready "$READY_SLICE_MS" && return 0
     server_running "$READY_PID" || return 2
+    if [ "$READY_REPORTED" -eq 0 ]; then
+      lathe_phase ready
+      READY_REPORTED=1
+    fi
     READY_LEFT_MS=$((READY_LEFT_MS - READY_SLICE_MS))
   done
   return 1
@@ -1122,6 +1151,7 @@ elif [ -n "$DEFAULT_REMOTE_PORT" ]; then
     if [ "$REMOTE_MANAGED" = "managed" ]; then
       LAUNCH_ACTION="adopted-external"
       if managed_server_running "$REMOTE_PID"; then
+        lathe_phase stop
         kill "$REMOTE_PID" 2>/dev/null || true
         wait_for_pid_exit "$REMOTE_PID"
         LAUNCH_ACTION="replaced-by-external"
@@ -1192,6 +1222,7 @@ elif [ -n "$REMOTE_PORT" ] && managed_server_running "$REMOTE_PID"; then
   # Reconnect owns the local tunnel, not the lifetime of an already running
   # server. A changed runner is the update path and replaces an older server.
   if [ "$RUNNER_CHANGED" -eq 1 ] && [ "$FOREIGN_LAUNCHER" -eq 0 ] && ! keeps_running_server; then
+    lathe_phase stop
     kill "$REMOTE_PID" 2>/dev/null || true
     wait_for_pid_exit "$REMOTE_PID" "$RESTART_WAIT_SECONDS"
     if server_running "$REMOTE_PID"; then
@@ -1205,6 +1236,7 @@ elif [ -n "$REMOTE_PORT" ] && managed_server_running "$REMOTE_PID"; then
     REMOTE_PORT=""
     REMOTE_MANAGED=""
   elif managed_server_stopping; then
+    lathe_phase stop
     wait_for_pid_exit "$REMOTE_PID"
     if managed_server_running "$REMOTE_PID"; then
       printf 'The previous remote Lathe server (PID %s) is still shutting down. Retry once it has exited.\\n' "$REMOTE_PID" >&2
@@ -1269,6 +1301,7 @@ if [ -z "$REMOTE_PORT" ]; then
     REMOTE_PID=""
     REMOTE_PORT=""
     REMOTE_MANAGED=""
+    if [ "$UPDATE_WAITED" -eq 0 ]; then lathe_phase update-wait; fi
     sleep 1
     UPDATE_WAITED=$((UPDATE_WAITED + 1))
   done
@@ -1296,6 +1329,7 @@ while [ -z "$REMOTE_PORT" ] && ! managed_server_running "$(cat "$PID_FILE" 2>/de
     printf 'A Lathe server or boot service holds %s but did not become ready, so no second server was started. Retry once it has started.\\n' "$DEFAULT_SERVER_HOME" >&2
     exit 1
   fi
+  if [ "$OWNER_WAITED" -eq 0 ]; then lathe_phase owner-wait; fi
   sleep 1
   OWNER_WAITED=$((OWNER_WAITED + 1))
 done
@@ -1309,6 +1343,7 @@ if [ -z "$REMOTE_PORT" ]; then
     fi
     exit 1
   fi
+  lathe_phase start
   # Start this launch's log empty. Unlink rather than truncate: a process from an
   # earlier launch can still hold the old log open and keep writing to it.
   rm -f "$LOG_FILE"
@@ -1390,6 +1425,25 @@ if [ ! -f "$RUNNER_FILE" ] || ! cmp -s "$RUNNER_NEXT" "$RUNNER_FILE"; then
 fi
 PAIRING_BASE_DIR="$DEFAULT_SERVER_HOME"
 "$RUNNER_FILE" auth pairing create --base-dir "$PAIRING_BASE_DIR" --json
+`;
+
+// Installs a release's runtime ahead of the launch that will use it. The runner
+// goes to a file of its own: the launch compares run-lathe.sh's bytes to decide
+// whether to replace the running server. The runner's install lock makes a
+// launch that arrives meanwhile wait for this install and reuse it.
+const REMOTE_PREFETCH_SCRIPT = `set -eu
+STATE_DIR="${FORK_HOME_SHELL}/ssh-launch/@@LATHE_STATE_KEY@@"
+RUNNER_PREFETCH="$STATE_DIR/run-lathe.prefetch.$$"
+@@LATHE_ENSURE_LATHE_HOME_SCRIPT@@
+mkdir -p "$STATE_DIR"
+chmod 700 "$STATE_DIR"
+trap 'rm -f "$RUNNER_PREFETCH"' EXIT
+trap 'exit 1' HUP INT PIPE TERM
+cat >"$RUNNER_PREFETCH" <<'SH'
+@@LATHE_RUNNER_SCRIPT@@
+SH
+chmod 700 "$RUNNER_PREFETCH"
+"$RUNNER_PREFETCH" --version >/dev/null
 `;
 
 const REMOTE_STOP_SCRIPT = `set -eu
@@ -1529,6 +1583,17 @@ export function buildRemotePairingScript(
   });
 }
 
+export function buildRemotePrefetchScript(
+  stateKey: string,
+  input: RemoteLatheRunnerOptions,
+): string {
+  return applyScriptPlaceholders(REMOTE_PREFETCH_SCRIPT, {
+    LATHE_STATE_KEY: stateKey,
+    LATHE_ENSURE_LATHE_HOME_SCRIPT: REMOTE_ENSURE_LATHE_HOME_SCRIPT,
+    LATHE_RUNNER_SCRIPT: stripTrailingNewlines(buildRemoteLatheRunnerScript(input)),
+  });
+}
+
 // Launcher IDs are interpolated into remote shell commands, so only hex passes.
 const validLauncherId = (launcherId: string | null | undefined) =>
   typeof launcherId === "string" && /^[0-9a-f]{32}$/u.test(launcherId) ? launcherId : null;
@@ -1583,6 +1648,10 @@ export const launchOrReuseRemoteServer = Effect.fn("ssh/tunnel.launchOrReuseRemo
       ...sshRunnerLogFields(runner),
       stateKey,
     });
+    const observer = yield* SshOutputObserver;
+    const phases = makeLaunchPhaseTranslator();
+    const reportLaunchStdout = (text: string) =>
+      text === "" ? Effect.void : observer({ source: "launch", stream: "stdout", text });
     const result = yield* runSshCommand(target, {
       remoteCommandArgs: remoteLoginShellArgs(launchArgs),
       stdin: buildRemoteLaunchScript(runner),
@@ -1596,19 +1665,28 @@ export const launchOrReuseRemoteServer = Effect.fn("ssh/tunnel.launchOrReuseRemo
       ...(input?.batchMode === undefined ? {} : { batchMode: input.batchMode }),
       ...(input?.interactiveAuth === undefined ? {} : { interactiveAuth: input.interactiveAuth }),
       ...(input === undefined ? {} : { multiplex: input.multiplex }),
-    });
-    if (!getLastNonEmptyOutputLine(result.stdout)) {
+    }).pipe(
+      // The panel shows each progress line as what the launch is doing now.
+      Effect.provideService(SshOutputObserver, (chunk) =>
+        chunk.source === "launch" && chunk.stream === "stdout"
+          ? reportLaunchStdout(phases.push(chunk.text))
+          : observer(chunk),
+      ),
+      Effect.ensuring(Effect.suspend(() => reportLaunchStdout(phases.flush()))),
+    );
+    const stdout = stripLaunchPhaseLines(result.stdout);
+    if (!getLastNonEmptyOutputLine(stdout)) {
       return yield* new SshLaunchError({
         message: "SSH launch did not return a remote port.",
-        stdout: result.stdout,
+        stdout,
       });
     }
-    const parsed = yield* decodeRemoteLaunchOutput(result.stdout).pipe(
+    const parsed = yield* decodeRemoteLaunchOutput(stdout).pipe(
       Effect.mapError(
         (cause) =>
           new SshLaunchError({
             message: "SSH launch returned unparseable output.",
-            stdout: result.stdout,
+            stdout,
             cause,
           }),
       ),
@@ -1616,7 +1694,7 @@ export const launchOrReuseRemoteServer = Effect.fn("ssh/tunnel.launchOrReuseRemo
     if (!Number.isInteger(parsed.remotePort)) {
       return yield* new SshLaunchError({
         message: `SSH launch returned an invalid remote port: ${String(parsed.remotePort)}.`,
-        stdout: result.stdout,
+        stdout,
       });
     }
     const launchAction = parsed.action ?? null;
@@ -1632,7 +1710,6 @@ export const launchOrReuseRemoteServer = Effect.fn("ssh/tunnel.launchOrReuseRemo
       stateKey,
     });
     if (launchAction !== null) {
-      const observer = yield* SshOutputObserver;
       yield* observer({
         source: "launch",
         stream: "stdout",
@@ -2929,11 +3006,65 @@ const makeSshEnvironmentManager = Effect.fn("ssh/tunnel.SshEnvironmentManager.ma
     });
   });
 
+  const prefetchOverTunnel = Effect.fn("ssh/tunnel.prefetchOverTunnel")(function* (
+    entry: SshTunnelEntry,
+    runner: RemoteLatheRunnerOptions,
+  ) {
+    const fields = {
+      ...sshTargetLogFields(entry.target),
+      archiveVersion: runner.archiveVersion ?? null,
+    };
+    const socketPath = yield* controlMasters.reuse(entry.key, entry.target);
+    if (socketPath === null) {
+      yield* Effect.logDebug("ssh.remoteRuntime.prefetch.skipped", {
+        ...fields,
+        reason: "no-control-master",
+      });
+      return;
+    }
+    yield* Effect.logInfo("ssh.remoteRuntime.prefetch.start", fields);
+    yield* runSshCommand(entry.target, {
+      remoteCommandArgs: remoteLoginShellArgs(),
+      stdin: buildRemotePrefetchScript(yield* remoteStateKey(entry.target), runner),
+      // The same install lock wait, downloads and unpacking as an archive launch.
+      timeoutMs: REMOTE_ARCHIVE_LAUNCH_TIMEOUT_MS,
+      batchMode: "yes",
+      multiplex: { mode: "client", socketPath },
+      purpose: "prefetch",
+    }).pipe(
+      Effect.andThen(Effect.logInfo("ssh.remoteRuntime.prefetch.succeeded", fields)),
+      Effect.catch((cause) =>
+        Effect.logWarning("ssh.remoteRuntime.prefetch.failed", { ...fields, cause }),
+      ),
+    );
+  });
+
+  const prefetchRemoteRuntime = Effect.fn("ssh/tunnel.prefetchRemoteRuntime")(function* (
+    archiveVersion: string,
+  ) {
+    const current =
+      options.resolveCliRunner === undefined ? undefined : yield* options.resolveCliRunner;
+    if (isNodeScriptRunner(current)) return;
+    if (!EXACT_ARCHIVE_VERSION.test(archiveVersion)) {
+      yield* Effect.logWarning("ssh.remoteRuntime.prefetch.skipped", {
+        archiveVersion,
+        reason: "invalid-version",
+      });
+      return;
+    }
+    const runner = { ...current, archiveVersion };
+    yield* Effect.forEach([...tunnels.values()], (entry) => prefetchOverTunnel(entry, runner), {
+      concurrency: "unbounded",
+      discard: true,
+    });
+  });
+
   return SshEnvironmentManager.of({
     ensureEnvironment,
     finishTunnelClaim,
     disconnectEnvironment,
     closeAllTunnels,
+    prefetchRemoteRuntime,
   });
 });
 

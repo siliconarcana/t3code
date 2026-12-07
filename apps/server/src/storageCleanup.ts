@@ -561,10 +561,20 @@ const make = Effect.gen(function* () {
     scratchRoot: string | null,
     trigger: StorageCleanupReport["trigger"],
   ) {
+    // Fork: orchestration_v2_projection_threads_worktree_path_idx's expression, so this reads
+    // the index alone instead of every thread's payload.
     const rows = yield* sql<{ worktreePath: string }>`
-      SELECT DISTINCT json_extract(payload_json, '$.worktreePath') AS "worktreePath"
+      SELECT DISTINCT
+        CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.worktreePath') END
+          AS "worktreePath"
       FROM orchestration_v2_projection_threads
-      WHERE json_extract(payload_json, '$.worktreePath') IS NOT NULL
+      WHERE CASE WHEN json_valid(payload_json)
+        THEN json_extract(payload_json, '$.worktreePath') END IS NOT NULL
+      UNION
+      -- A malformed payload fails the sweep, as before the index, rather than orphan its worktree.
+      SELECT json_extract(payload_json, '$.worktreePath')
+      FROM orchestration_v2_projection_threads
+      WHERE json_valid(payload_json) = 0
     `.pipe(NodeSqliteClient.readOnly);
     const referenced = new Set<string>();
     for (const row of rows) {
