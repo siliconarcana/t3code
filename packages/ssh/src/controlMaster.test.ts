@@ -15,7 +15,7 @@ import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import { TestClock } from "effect/testing";
 import { HttpClient, HttpClientResponse } from "effect/http";
-import { ChildProcessSpawner, CommandLine } from "effect/process";
+import { ChildProcess, ChildProcessSpawner, CommandLine } from "effect/process";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
@@ -116,6 +116,8 @@ const makeHarness = (input: {
     readonly kind: string;
     readonly args: ReadonlyArray<string>;
     readonly env: Record<string, CommandLine.Word | undefined>;
+    /** What the command was given to read; decode it with `readStdin`. */
+    readonly stdin: ChildProcess.CommandInput | ChildProcess.StdinConfig | undefined;
   }> = [];
   const secretFilesSeen: Array<{ readonly path: string; readonly contents: string }> = [];
   const secretFilesWritten: Array<string> = [];
@@ -196,7 +198,8 @@ const makeHarness = (input: {
       const args = command._tag === "StandardCommand" ? command.args.map(String) : [];
       const env = command._tag === "StandardCommand" ? (command.options.env ?? {}) : {};
       const kind = kindOf(args);
-      spawned.push({ kind, args, env });
+      const stdin = command._tag === "StandardCommand" ? command.options.stdin : undefined;
+      spawned.push({ kind, args, env, stdin });
       if (kind !== "resolve") events.push(kind);
       spawnWaiters.get(kind)?.();
       switch (kind) {
@@ -362,6 +365,11 @@ const makeHarness = (input: {
     nextSpawn,
   };
 };
+
+const readStdin = (input: ChildProcess.CommandInput | ChildProcess.StdinConfig | undefined) =>
+  typeof input === "object" && "stream" in input && Stream.isStream(input.stream)
+    ? input.stream.pipe(Stream.decodeText(), Stream.mkString)
+    : Effect.succeed("");
 
 function controlPathOf(args: ReadonlyArray<string>): string | undefined {
   return args.find((arg) => arg.startsWith("ControlPath="))?.slice("ControlPath=".length);
@@ -669,6 +677,40 @@ describe("owned control master", () => {
       ]);
       assert.isFalse(NodeFS.existsSync(socket ?? ""));
     }).pipe(Effect.provide(harness.layer()), Effect.scoped);
+  });
+
+  it.effect("installs an update's release through each open master", () => {
+    const harness = makeHarness({});
+    return Effect.gen(function* () {
+      const manager = yield* SshTunnel.SshEnvironmentManager;
+      yield* manager.ensureEnvironment(target);
+      harness.events.length = 0;
+      yield* manager.prefetchRemoteRuntime("1.2.4");
+
+      assert.deepEqual(harness.events, ["probe", "script"]);
+      const socket = controlPathOf(harness.argsOf("master")[0]?.args ?? []);
+      const [prefetch] = harness.argsOf("script");
+      assert.deepEqual(optionValues(prefetch?.args ?? [], "ControlPath"), [
+        `ControlPath=${socket}`,
+      ]);
+      assert.deepEqual(optionValues(prefetch?.args ?? [], "BatchMode"), ["BatchMode=yes"]);
+      const script = yield* readStdin(prefetch?.stdin);
+      assert.include(script, "LATHE_ARCHIVE_VERSION='1.2.4'");
+      assert.include(script, '"$RUNNER_PREFETCH" --version >/dev/null');
+    }).pipe(Effect.provide(harness.layer()), Effect.scoped);
+  });
+
+  // A prefetch is never worth a password prompt or a fresh connection.
+  it.effect("prefetches nothing on a host without an open master", () => {
+    const harness = makeHarness({});
+    return Effect.gen(function* () {
+      const manager = yield* SshTunnel.SshEnvironmentManager;
+      yield* manager.ensureEnvironment(target);
+      harness.events.length = 0;
+      yield* manager.prefetchRemoteRuntime("1.2.4");
+
+      assert.deepEqual(harness.events, []);
+    }).pipe(Effect.provide(harness.layer({ directory: null })), Effect.scoped);
   });
 
   it.effect("stops owned masters when the manager shuts down", () => {

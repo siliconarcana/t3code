@@ -475,7 +475,9 @@ export const layerProduction = Layer.mergeAll(
   layerThreadWorktreeRestore,
   EffectOutbox.layerPruneWorker.pipe(Layer.provide(EffectOutbox.layer)),
   // Fork: thread dependencies and snooze reminders.
-  ForkThreadReactor.workerLive.pipe(Layer.provide(layerOrchestratorProvided)),
+  ForkThreadReactor.workerLive.pipe(
+    Layer.provide(Layer.merge(layerOrchestratorProvided, layerEventSink)),
+  ),
 ).pipe(
   Layer.provide(ResourceCleanupService.layer.pipe(Layer.provide(layerScheduledTaskProvided))),
   Layer.provideMerge(layerProjectService),

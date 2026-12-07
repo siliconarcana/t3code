@@ -839,6 +839,27 @@ it.layer(layerTest)("LegacyV1ThreadImporter", (it) => {
         ORDER BY sequence
       `;
       assert.deepStrictEqual(eventsAfterRestart, eventsBeforeRetry);
+
+      // Every boot runs this check: it reads the repair index, not every imported payload.
+      const statements: Array<ReturnType<Statement.Statement<unknown>["compile"]>> = [];
+      yield* importer.reconcileShells.pipe(
+        Effect.provideService(Statement.CurrentTransformer, (statement) => {
+          statements.push(statement.compile());
+          return Effect.succeed(statement);
+        }),
+      );
+      const [repairQuery, repairParams] = statements.find(([text]) =>
+        text.includes("FROM orchestration_v2_legacy_imports AS legacy_import"),
+      )!;
+      const plan = (yield* sql.unsafe<{ readonly detail: string }>(
+        `EXPLAIN QUERY PLAN ${repairQuery}`,
+        repairParams,
+      )).map((row) => row.detail);
+      assert.isTrue(
+        plan.some((detail) => detail.includes("lathe_threads_legacy_repair_idx")),
+        plan.join("\n"),
+      );
+      assert.notInclude(plan, "SCAN projection");
     }),
   );
 });

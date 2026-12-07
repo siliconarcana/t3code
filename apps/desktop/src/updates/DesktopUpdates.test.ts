@@ -911,6 +911,71 @@ describe("DesktopUpdates", () => {
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
   });
 
+  it.effect("installs a release on connected SSH hosts once, as its download starts", () => {
+    const harness = makeHarness({
+      checkForUpdates: Effect.sync(() => {
+        harness.emit("update-available", { version: "1.2.4" });
+      }),
+    });
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        yield* updates.check("poll");
+        yield* flushCallbacks;
+        yield* updates.download;
+        yield* flushCallbacks;
+        assert.deepEqual(harness.prefetchedVersions, ["1.2.4"]);
+
+        harness.emit("update-downloaded", { version: "1.2.4" });
+        yield* flushCallbacks;
+        assert.equal((yield* updates.getState).downloadedVersion, "1.2.4");
+        assert.deepEqual(harness.prefetchedVersions, ["1.2.4"]);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect.each(["finishes", "hangs"] as const)(
+    "waits a bounded time for connected SSH hosts to install the release when it %s",
+    (outcome) => {
+      const hostsInstalled = Deferred.makeUnsafe<void>();
+      const harness = makeHarness({
+        prefetchRemoteRuntime: Deferred.await(hostsInstalled).pipe(
+          Effect.andThen(Effect.sync(() => harness.installSteps.push("hostsInstalled"))),
+        ),
+      });
+
+      return Effect.scoped(
+        Effect.gen(function* () {
+          const updates = yield* DesktopUpdates.DesktopUpdates;
+          yield* updates.configure;
+          // A download from an earlier run starts the hosts' install only once it is reported.
+          harness.emit("update-downloaded", { version: "1.2.4" });
+          yield* flushCallbacks;
+
+          const install = yield* Effect.forkChild(updates.install);
+          yield* TestClock.adjust("4 seconds");
+          assert.deepEqual(harness.installSteps, []);
+
+          if (outcome === "finishes") {
+            yield* Deferred.succeed(hostsInstalled, undefined);
+          } else {
+            yield* TestClock.adjust("1 second");
+          }
+          assert.isTrue((yield* Fiber.join(install)).accepted);
+          assert.deepEqual(
+            harness.installSteps,
+            outcome === "finishes"
+              ? ["hostsInstalled", "closeSshTunnels", "quitAndInstall"]
+              : ["closeSshTunnels", "quitAndInstall"],
+          );
+          assert.deepEqual(harness.prefetchedVersions, ["1.2.4"]);
+        }),
+      ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+    },
+  );
+
   it.effect("flags an install that did not apply and keeps the flag through checks", () => {
     const harness = makeHarness({
       installRecord: JSON.stringify({ fromVersion: "1.2.3", targetVersion: "1.2.4" }),

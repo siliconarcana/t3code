@@ -76,6 +76,8 @@ export class DesktopSshEnvironment extends Context.Service<
       target: DesktopSshEnvironmentTarget,
     ) => Effect.Effect<void, DesktopSshEnvironmentOperationError>;
     readonly closeAllTunnels: Effect.Effect<void>;
+    /** Best effort: installs that release on each connected host; failures are only logged. */
+    readonly prefetchRemoteRuntime: (archiveVersion: string) => Effect.Effect<void>;
   }
 >()("@lathe/desktop/ssh/DesktopSshEnvironment") {}
 
@@ -221,6 +223,13 @@ export const make = Effect.gen(function* () {
       Effect.provide(runtimeContext),
     ),
     closeAllTunnels: manager.closeAllTunnels,
+    prefetchRemoteRuntime: Effect.fn("desktop.ssh.prefetchRemoteRuntime")(
+      function* (archiveVersion) {
+        return yield* manager.prefetchRemoteRuntime(archiveVersion);
+      },
+      Effect.provideService(SshAuth.SshPasswordPrompt, passwordPrompt),
+      Effect.provide(runtimeContext),
+    ),
   });
 });
 

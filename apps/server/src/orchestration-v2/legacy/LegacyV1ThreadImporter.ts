@@ -473,15 +473,19 @@ const make = Effect.gen(function* () {
         ON thread.thread_id = legacy_import.thread_id
       INNER JOIN orchestration_v2_projection_threads AS projection
         ON projection.thread_id = legacy_import.thread_id
-      WHERE json_type(projection.payload_json, '$.pinnedAt') IS NULL
-         OR json_type(projection.payload_json, '$.pinOrderKey') IS NULL
-         OR json_type(projection.payload_json, '$.snoozedUntil') IS NULL
-         OR json_type(projection.payload_json, '$.snoozedAt') IS NULL
-         OR json_type(projection.payload_json, '$.unsettledAt') IS NULL
-         OR json_type(projection.payload_json, '$.linkedPullRequest') IS NULL
-         OR json_type(projection.payload_json, '$.pullRequests') IS NULL
-         OR json_type(projection.payload_json, '$.branchPullRequest') IS NULL
-         OR json_type(projection.payload_json, '$.activeOrderKey') IS NULL
+      -- Fork: lathe_threads_legacy_repair_idx's predicate, so a boot reads only threads that still
+      -- miss a field instead of every imported payload. Add a field there too, or this scans again.
+      WHERE CASE WHEN json_valid(projection.payload_json) THEN
+        json_type(projection.payload_json, '$.pinnedAt') IS NULL
+        OR json_type(projection.payload_json, '$.pinOrderKey') IS NULL
+        OR json_type(projection.payload_json, '$.snoozedUntil') IS NULL
+        OR json_type(projection.payload_json, '$.snoozedAt') IS NULL
+        OR json_type(projection.payload_json, '$.unsettledAt') IS NULL
+        OR json_type(projection.payload_json, '$.linkedPullRequest') IS NULL
+        OR json_type(projection.payload_json, '$.pullRequests') IS NULL
+        OR json_type(projection.payload_json, '$.branchPullRequest') IS NULL
+        OR json_type(projection.payload_json, '$.activeOrderKey') IS NULL
+        ELSE 0 END
       ORDER BY thread.created_at ASC, thread.thread_id ASC
     `.pipe(NodeSqliteClient.readOnly);
     let repairedThreadCount = 0;

@@ -5374,8 +5374,11 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             SELECT json_extract(payload_json, '$.limitRecovery.resetAt') AS reset_at,
               json_extract(payload_json, '$.snoozedUntil') AS snoozed_until
             FROM orchestration_v2_projection_threads
+            -- Fork: lathe_threads_limit_auto_resume_idx's predicate, so only opted-in threads are read.
             WHERE deleted_at IS NULL
-              AND json_extract(payload_json, '$.limitRecovery.autoResume') = 1
+              AND CASE WHEN json_valid(payload_json)
+                THEN json_extract(payload_json, '$.limitRecovery.autoResume') = 1
+                ELSE 0 END
           )
         `;
         const wakes = [rows[0]?.reset_ms, rows[0]?.snooze_ms].filter(
@@ -5407,14 +5410,21 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                   )
               `;
             case "unread-steers":
+              // Fork: one seek per thread on (thread_id, type, status) reads only pending
+              // messages. The default plan loads every user message row to check its status.
               return sql`
-                SELECT item.thread_id FROM orchestration_v2_projection_turn_items AS item
-                JOIN orchestration_v2_projection_runs AS run ON run.run_id = item.run_id
-                WHERE item.type = 'user_message' AND item.status = 'pending'
-                  AND run.status IN ('completed', 'interrupted', 'failed', 'cancelled')
-                  AND CASE WHEN json_valid(item.payload_json)
-                    THEN json_extract(item.payload_json, '$.inputIntent') IN ('steer', 'promoted_queued_to_steer')
-                    ELSE 0 END
+                SELECT candidate.thread_id FROM orchestration_v2_projection_threads AS candidate
+                WHERE EXISTS (
+                  SELECT 1 FROM orchestration_v2_projection_turn_items AS item
+                    INDEXED BY orchestration_v2_projection_turn_items_thread_type_idx
+                  JOIN orchestration_v2_projection_runs AS run ON run.run_id = item.run_id
+                  WHERE item.thread_id = candidate.thread_id
+                    AND item.type = 'user_message' AND item.status = 'pending'
+                    AND run.status IN ('completed', 'interrupted', 'failed', 'cancelled')
+                    AND CASE WHEN json_valid(item.payload_json)
+                      THEN json_extract(item.payload_json, '$.inputIntent') IN ('steer', 'promoted_queued_to_steer')
+                      ELSE 0 END
+                )
               `;
             case "delegated-completions":
               return sql`
@@ -5472,41 +5482,59 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                 )
                 -- A live session alone continues nothing: restartContinuationRun
                 -- also needs an active provider thread or open background work.
+                -- Fork: each arm below spells one index's predicate; an OR or a
+                -- covering index would scan the whole table instead.
                 WHERE thread_id IN (
                   SELECT thread_id FROM orchestration_v2_projection_provider_threads
                   WHERE status = 'active'
-                    OR CASE WHEN json_valid(payload_json)
-                      THEN json_array_length(payload_json, '$.pendingBackgroundTasks') > 0
-                      ELSE 0 END
+                  UNION
+                  SELECT thread_id FROM orchestration_v2_projection_provider_threads
+                    INDEXED BY orchestration_v2_projection_provider_threads_pending_tasks_idx
+                  WHERE CASE WHEN json_valid(payload_json)
+                    THEN json_array_length(payload_json, '$.pendingBackgroundTasks') > 0
+                    ELSE 0 END
                   UNION
                   SELECT thread_id FROM orchestration_v2_projection_turn_items
+                    INDEXED BY orchestration_v2_projection_turn_items_recovery_idx
                   WHERE type IN ('command_execution', 'dynamic_tool', 'subagent')
                     AND status IN ('pending', 'running', 'waiting')
                 )
                 UNION
                 SELECT thread_id FROM orchestration_v2_projection_runs
-                WHERE status = 'starting'
+                WHERE status IN ('queued', 'preparing', 'starting', 'running', 'waiting')
+                  AND status = 'starting'
                   AND CASE WHEN json_valid(payload_json)
                     THEN json_extract(payload_json, '$.restartContinuationOfRunId') IS NOT NULL
                     ELSE 0 END
               `;
             case "runtime":
               return sql`
+                -- Fork: every arm spells an index's predicate exactly (the runs arms
+                -- repeat runs_recovery_idx's list), and ORs are split into arms, so
+                -- no arm scans a whole table.
+                -- INDEXED BY: some SQLite versions scan the primary key to order the UNION.
+                -- Pin only upstream indexes: a fork index is missing before fork migrations run.
                 WITH pending_provider_threads AS MATERIALIZED (
                   SELECT provider_thread_id, thread_id, owner_node_id
                   FROM orchestration_v2_projection_provider_threads
                   WHERE status = 'active'
-                    OR CASE WHEN json_valid(payload_json)
-                      THEN json_array_length(payload_json, '$.pendingBackgroundTasks') > 0
-                      ELSE 0 END
+                  UNION
+                  SELECT provider_thread_id, thread_id, owner_node_id
+                  FROM orchestration_v2_projection_provider_threads
+                    INDEXED BY orchestration_v2_projection_provider_threads_pending_tasks_idx
+                  WHERE CASE WHEN json_valid(payload_json)
+                    THEN json_array_length(payload_json, '$.pendingBackgroundTasks') > 0
+                    ELSE 0 END
                 )
                 SELECT thread_id FROM orchestration_v2_projection_runs
-                WHERE status IN ('preparing', 'starting', 'running', 'waiting')
+                WHERE status IN ('queued', 'preparing', 'starting', 'running', 'waiting')
+                  AND status <> 'queued'
                 UNION
                 -- A held queue already went through recovery; rereading it on
                 -- every boot costs a projection read per held thread.
                 SELECT thread_id FROM orchestration_v2_projection_runs
-                WHERE status = 'queued'
+                WHERE status IN ('queued', 'preparing', 'starting', 'running', 'waiting')
+                  AND status = 'queued'
                   AND CASE WHEN json_valid(payload_json)
                     THEN json_extract(payload_json, '$.queueHeld') IS NOT 1
                     ELSE 1 END
@@ -5527,9 +5555,20 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                 )
                 FROM orchestration_v2_projection_provider_sessions AS sessions
                 WHERE sessions.status NOT IN ('stopped', 'error')
-                  OR (sessions.status = 'error' AND CASE WHEN json_valid(sessions.payload_json)
-                    THEN json_array_length(sessions.payload_json, '$.extensionStatuses') > 0
-                    ELSE 0 END)
+                UNION
+                SELECT (
+                  SELECT bindings.thread_id
+                  FROM orchestration_v2_projection_provider_session_bindings AS bindings
+                  JOIN orchestration_v2_projection_threads AS threads
+                    ON threads.thread_id = bindings.thread_id
+                  WHERE bindings.provider_session_id = sessions.provider_session_id
+                    AND threads.deleted_at IS NULL
+                  ORDER BY bindings.thread_id LIMIT 1
+                )
+                FROM orchestration_v2_projection_provider_sessions AS sessions
+                WHERE sessions.status = 'error' AND CASE WHEN json_valid(sessions.payload_json)
+                  THEN json_array_length(sessions.payload_json, '$.extensionStatuses') > 0
+                  ELSE 0 END
                 UNION
                 -- A detach drops the binding but keeps the session's status.
                 SELECT sessions.thread_id
@@ -9722,11 +9761,22 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
 
     const getThreadWorktreePaths: ProjectionStoreV2Shape["getThreadWorktreePaths"] = (options) =>
       sql<{ readonly thread_id: string; readonly worktree_path: string }>`
-        SELECT thread_id, json_extract(payload_json, '$.worktreePath') AS worktree_path
+        SELECT thread_id,
+          CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.worktreePath') END
+            AS worktree_path
         FROM orchestration_v2_projection_threads
+        -- Fork: lathe_threads_live_worktree_path_idx's predicate, which covers this read.
         WHERE deleted_at IS NULL
           ${options?.includeArchived === true ? sql`` : sql`AND archived_at IS NULL`}
-          AND json_extract(payload_json, '$.worktreePath') IS NOT NULL
+          AND CASE WHEN json_valid(payload_json)
+            THEN json_extract(payload_json, '$.worktreePath') END IS NOT NULL
+        UNION ALL
+        -- Fork: a malformed payload fails this read, as before the index, so worktree cleanup
+        -- never takes its worktree for unreferenced.
+        SELECT thread_id, json_extract(payload_json, '$.worktreePath') AS worktree_path
+        FROM orchestration_v2_projection_threads
+        WHERE json_valid(payload_json) = 0 AND deleted_at IS NULL
+          ${options?.includeArchived === true ? sql`` : sql`AND archived_at IS NULL`}
       `.pipe(
         Effect.map((rows) =>
           rows.map((row) => ({

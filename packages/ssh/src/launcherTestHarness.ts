@@ -241,10 +241,17 @@ ${script}`,
       throw new Error(
         `launcher failed: ${result.error ?? result.status}\n${result.stderr}\n${result.stdout}\n${NodeFS.readFileSync(NodePath.join(home, "events"), "utf8")}`,
       );
+    const stdoutLines = result.stdout.trim().split("\n");
+    const isPhase = (line: string) => line.startsWith("LATHE_PHASE ");
     return {
       status: result.status,
       stderr: result.stderr,
-      output: result.status === 0 ? JSON.parse(result.stdout.trim()) : undefined,
+      output:
+        result.status === 0
+          ? JSON.parse(stdoutLines.filter((line) => !isPhase(line)).join("\n"))
+          : undefined,
+      /** Each progress line the launch printed, without its prefix. */
+      phases: stdoutLines.filter(isPhase).map((line) => line.slice("LATHE_PHASE ".length)),
       events: NodeFS.readFileSync(NodePath.join(home, "events"), "utf8").trim().split("\n"),
       now: Number(NodeFS.readFileSync(NodePath.join(home, "clock"), "utf8")),
       markerExists: NodeFS.existsSync(markerPath),

@@ -13,6 +13,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { buildSshChildEnvironment, type SshAuthOptions } from "./auth.ts";
 import { SshCommandError, SshInvalidTargetError } from "./errors.ts";
+import { stripLaunchPhaseLines } from "./launchProgress.ts";
 import { SshOutputObserver, type SshOutputSource } from "./output.ts";
 
 const DEFAULT_SSH_COMMAND_TIMEOUT_MS = 60_000;
@@ -288,7 +289,7 @@ function normalizeSshErrorMessage(input: {
     return cleanedStderr;
   }
 
-  const cleanedStdout = input.stdout?.trim() ?? "";
+  const cleanedStdout = stripLaunchPhaseLines(input.stdout ?? "").trim();
   return cleanedStdout.length > 0 ? cleanedStdout : input.fallbackMessage;
 }
 
