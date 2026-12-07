@@ -460,19 +460,13 @@ const layerPlatformServices = DocumentText.layer.pipe(
 
 const layerPersistence = Layer.empty.pipe(Layer.provideMerge(SqlitePersistence.layerConfig));
 
-// Fork: the server's own fetches, pulls, and pushes use the GitHub account selected for the
-// repository (GitHubAccountSelector) instead of gh's active account.
-const layerGitVcsDriver = GitVcsDriver.layer.pipe(
-  Layer.provide(GitHubAccountSelector.gitRemoteCredentialsLayer),
-);
-
 const layerVcsDriverRegistry = VcsDriverRegistry.layer.pipe(Layer.provide(VcsProjectConfig.layer));
 
 const layerSourceControlProviderRegistry = SourceControlProviderRegistry.layer.pipe(
   Layer.provideMerge(SourceControlBuiltInDrivers.layer),
   // Fork: per-repository GitHub account selection, also read by the asset route.
   Layer.provideMerge(GitHubAccountSelector.layerLive),
-  Layer.provideMerge(layerGitVcsDriver),
+  Layer.provideMerge(GitVcsDriver.layer),
   Layer.provideMerge(layerVcsDriverRegistry),
 );
 
@@ -521,14 +515,14 @@ const layerGitManager = GitManager.layer.pipe(
   Layer.provide(layerPullRequestService.pipe(Layer.provide(RuntimeLayer.layerProjectService))),
   Layer.provideMerge(RuntimeLayer.layerProjectSetupScriptRunner),
   Layer.provideMerge(WorktreeSetupTracker.layer),
-  Layer.provideMerge(layerGitVcsDriver),
+  Layer.provideMerge(GitVcsDriver.layer),
   Layer.provideMerge(layerSourceControlProviderRegistry),
   Layer.provideMerge(TextGeneration.layer.pipe(Layer.provide(layerSourceControlProviderRegistry))),
 );
 
 const layerGit = Layer.empty.pipe(
   Layer.provideMerge(layerGitManager),
-  Layer.provideMerge(layerGitVcsDriver),
+  Layer.provideMerge(GitVcsDriver.layer),
 );
 
 const layerGitWorkflow = GitWorkflowService.layer.pipe(
@@ -537,7 +531,7 @@ const layerGitWorkflow = GitWorkflowService.layer.pipe(
 );
 
 const layerSourceControlRepositoryService = SourceControlRepositoryService.layer.pipe(
-  Layer.provideMerge(layerGitVcsDriver),
+  Layer.provideMerge(GitVcsDriver.layer),
   Layer.provideMerge(layerSourceControlProviderRegistry),
 );
 
@@ -547,12 +541,12 @@ const layerProjectCloneTracker = ProjectCloneTracker.layer.pipe(
 
 const layerKnownWorkspaces = KnownWorkspaces.layer.pipe(
   Layer.provide(ProjectStore.layer),
-  Layer.provide(layerGitVcsDriver),
+  Layer.provide(GitVcsDriver.layer),
 );
 
 const layerReview = ReviewService.layer.pipe(
   Layer.provideMerge(layerKnownWorkspaces),
-  Layer.provideMerge(layerGitVcsDriver),
+  Layer.provideMerge(GitVcsDriver.layer),
   Layer.provideMerge(layerVcsDriverRegistry),
 );
 
@@ -989,6 +983,10 @@ const layerRuntimeDependencies = layerRuntimeCoreDependencies.pipe(
   // GitVcsDriver.layer is memoized and some of its build sites live outside this file, so the
   // fetch interval goes in context here, before the first build captures it.
   Layer.provideMerge(VcsAutomaticFetchInterval.layer.pipe(Layer.provide(layerServerSettings))),
+  // Fork: the same goes for the git credential of the repository's selected GitHub account.
+  Layer.provideMerge(
+    GitHubAccountSelector.gitRemoteCredentialsLayer.pipe(Layer.provide(layerServerSettings)),
+  ),
   // Fork: background generation usage, read by text generation and the usage scan.
   Layer.provideMerge(
     BackgroundGenerationUsage.layer.pipe(Layer.provide(SqlitePersistence.layerConfig)),

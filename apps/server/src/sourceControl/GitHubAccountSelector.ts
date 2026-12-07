@@ -251,7 +251,7 @@ export const layerLive = layer.pipe(
  * The git driver's remote credential bound to the selected account, so the server's own fetches,
  * pulls, and pushes follow the same rules as its gh calls instead of gh's active account.
  */
-export const gitRemoteCredentialsLayer = Layer.effect(
+export const layerGitRemoteCredentials = Layer.effect(
   GitVcsDriver.GitRemoteCredentials,
   Effect.gen(function* () {
     const accounts = yield* GitHubAccountSelector;
@@ -264,7 +264,13 @@ export const gitRemoteCredentialsLayer = Layer.effect(
           ),
         );
   }),
-).pipe(Layer.provide(layerLive));
+);
+
+/**
+ * Provide this in context ahead of every `GitVcsDriver.layer` build, never at one build site:
+ * the driver memoizes by reference, so whichever site builds it first fixes the credential for all.
+ */
+export const gitRemoteCredentialsLayer = layerGitRemoteCredentials.pipe(Layer.provide(layerLive));
 
 /** No account selection at all: every call keeps gh's active account. For contexts without settings. */
 export const layerUnselected = Layer.succeed(
