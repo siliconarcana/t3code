@@ -5486,7 +5486,6 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                 -- covering index would scan the whole table instead.
                 WHERE thread_id IN (
                   SELECT thread_id FROM orchestration_v2_projection_provider_threads
-                    INDEXED BY lathe_provider_threads_active_idx
                   WHERE status = 'active'
                   UNION
                   SELECT thread_id FROM orchestration_v2_projection_provider_threads
@@ -5514,10 +5513,10 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                 -- repeat runs_recovery_idx's list), and ORs are split into arms, so
                 -- no arm scans a whole table.
                 -- INDEXED BY: some SQLite versions scan the primary key to order the UNION.
+                -- Pin only upstream indexes: a fork index is missing before fork migrations run.
                 WITH pending_provider_threads AS MATERIALIZED (
                   SELECT provider_thread_id, thread_id, owner_node_id
                   FROM orchestration_v2_projection_provider_threads
-                    INDEXED BY lathe_provider_threads_active_idx
                   WHERE status = 'active'
                   UNION
                   SELECT provider_thread_id, thread_id, owner_node_id
