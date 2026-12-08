@@ -111,6 +111,32 @@ describe("Antigravity process environment", () => {
     });
   });
 
+  it("routes agy's own Google traffic through the gateway bridge when one is running", () => {
+    const spawn = buildAntigravityAcpSpawnInput({
+      installation: { executablePath: "/usr/bin/agy" },
+      profile,
+      cwd: "/project",
+      baseEnv: { PATH: "/usr/bin", NO_PROXY: "corp.internal", HTTPS_PROXY: "http://corp:3128" },
+      cloudCodeEndpoint: "http://127.0.0.1:40000",
+      httpsProxy: "http://127.0.0.1:40000",
+    });
+    expect(spawn.env).toMatchObject({
+      HTTPS_PROXY: "http://127.0.0.1:40000",
+      https_proxy: "http://127.0.0.1:40000",
+      NO_PROXY: "corp.internal,127.0.0.1,localhost",
+      no_proxy: "corp.internal,127.0.0.1,localhost",
+    });
+    expect(spawn.args).toContain("http://127.0.0.1:40000");
+
+    const direct = buildAntigravityAcpSpawnInput({
+      installation: { executablePath: "/usr/bin/agy" },
+      profile,
+      cwd: "/project",
+      baseEnv: { PATH: "/usr/bin" },
+    });
+    expect(direct.env?.HTTPS_PROXY).toBeUndefined();
+  });
+
   it("passes only the configured method's credential and keeps the GCP pair out of the environment", () => {
     const baseEnv = { PATH: "/usr/bin", GOOGLE_API_KEY: "ambient-key" };
     const spawnFor = (auth: AntigravityAuthConfig) =>

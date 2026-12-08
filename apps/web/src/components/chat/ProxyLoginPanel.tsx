@@ -8,14 +8,15 @@ import { Input } from "../ui/input";
 import {
   EMAIL_CODE_ADVICE,
   looksLikeEmailCode,
+  pasteLoginGuide,
   type ProxyAccountView,
 } from "./ProxyUsagePill.logic";
 
 /**
  * Logs one of the gateway's accounts in again, inside the pill's ledger. The gateway runs the
- * OAuth flow; this panel starts it, shows what the user must do (paste an Anthropic consent code
- * or approve a Codex device code on OpenAI's site) and follows the login as the server publishes
- * it, so the panel reads the same on every client.
+ * OAuth flow; this panel starts it, shows what the user must do (paste an Anthropic or Google
+ * consent code, or approve a Codex device code on OpenAI's site) and follows the login as the
+ * server publishes it, so the panel reads the same on every client.
  */
 export function ProxyLoginPanel({
   environmentId,
@@ -36,6 +37,7 @@ export function ProxyLoginPanel({
   const [code, setCode] = useState("");
   const [copied, setCopied] = useState(false);
   const login = account.login;
+  const guide = pasteLoginGuide(account.driver);
 
   const send = async (
     input: { action: "start" } | { action: "cancel" } | { action: "submit"; code: string },
@@ -63,7 +65,7 @@ export function ProxyLoginPanel({
     if (!trimmed || busy) return;
     // The easy mistake: Claude's emailed sign-in code pasted here. Catch it
     // before it travels; the gateway refuses it as well.
-    if (looksLikeEmailCode(trimmed)) {
+    if (guide.screensEmailCodes && looksLikeEmailCode(trimmed)) {
       setFailure(EMAIL_CODE_ADVICE);
       setCode("");
       return;
@@ -165,18 +167,15 @@ export function ProxyLoginPanel({
   return (
     <div className="flex flex-col gap-2">
       <ol className="list-decimal space-y-0.5 pl-4 text-muted-foreground">
-        <li>
-          Open the consent page and sign in as <span className="text-foreground">{account.id}</span>
-          . If Claude emails you a sign-in code, enter it on Claude&apos;s page, not here.
-        </li>
-        <li>Click Authorize.</li>
-        <li>Claude then shows a long code with a # in it. Paste that here.</li>
+        {guide.steps.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
       </ol>
       <div className="flex flex-wrap items-center gap-2">
         <Input
           size="sm"
           font="mono"
-          placeholder="code#state"
+          placeholder={guide.placeholder}
           autoComplete="off"
           spellCheck={false}
           aria-label="Login code"

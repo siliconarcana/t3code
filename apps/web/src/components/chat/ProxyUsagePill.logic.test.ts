@@ -5,6 +5,7 @@ import {
   deriveProxyPill,
   formatCountdownSeconds,
   looksLikeEmailCode,
+  pasteLoginGuide,
   resetCreditSlots,
   resetCreditsView,
   resetRedeemKey,
@@ -308,6 +309,19 @@ describe("account logins", () => {
     expect(looksLikeEmailCode(" 2510-63 ")).toBe(true);
     expect(looksLikeEmailCode("abcDEF123#xyz")).toBe(false);
     expect(looksLikeEmailCode("12")).toBe(false);
+  });
+
+  it("guides a pasted login by the account's provider", () => {
+    const claude = pasteLoginGuide("claudeAgent");
+    expect(claude.placeholder).toBe("code#state");
+    expect(claude.screensEmailCodes).toBe(true);
+    expect(claude.steps.join(" ")).toMatch(/# in it/);
+
+    const google = pasteLoginGuide("antigravity");
+    expect(google.placeholder).toMatch(/antigravity\.google\/oauth-callback/);
+    expect(google.screensEmailCodes).toBe(false);
+    expect(google.steps.join(" ")).toMatch(/Google/);
+    expect(google.steps.join(" ")).not.toMatch(/Claude|#/);
   });
 
   it("shows a device code to approve, then the outcome", () => {

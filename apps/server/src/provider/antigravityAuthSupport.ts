@@ -585,8 +585,27 @@ export function buildAntigravityAcpSpawnInput(input: {
   readonly baseEnv?: NodeJS.ProcessEnv;
   readonly auth?: AntigravityAuthConfig;
   readonly cloudCodeEndpoint?: string;
+  /** The gateway bridge, which keeps agy's placeholder token away from Google. */
+  readonly httpsProxy?: string;
 }): AcpSessionRuntime.AcpSpawnInput {
   const endpoint = input.cloudCodeEndpoint?.trim() || input.auth?.cloudCodeEndpoint?.trim() || "";
+  const baseEnv = input.baseEnv ?? process.env;
+  const environment = antigravityEnvironment(
+    input.profile,
+    baseEnv,
+    input.auth ?? ANTIGRAVITY_PERSONAL_AUTH,
+  );
+  if (input.httpsProxy) {
+    const noProxy = [baseEnv.NO_PROXY ?? baseEnv.no_proxy, "127.0.0.1,localhost"]
+      .filter(Boolean)
+      .join(",");
+    Object.assign(environment, {
+      HTTPS_PROXY: input.httpsProxy,
+      https_proxy: input.httpsProxy,
+      NO_PROXY: noProxy,
+      no_proxy: noProxy,
+    });
+  }
   return {
     command: input.installation.executablePath,
     args: [
@@ -599,11 +618,7 @@ export function buildAntigravityAcpSpawnInput(input: {
       ...(endpoint ? ["--cloud_code_endpoint", endpoint] : []),
     ],
     cwd: input.cwd,
-    env: antigravityEnvironment(
-      input.profile,
-      input.baseEnv ?? process.env,
-      input.auth ?? ANTIGRAVITY_PERSONAL_AUTH,
-    ),
+    env: environment,
     extendEnv: false,
   };
 }
