@@ -398,6 +398,7 @@ export const AntigravityDriver: ProviderDriver<
         ),
       );
       let resolvedEndpoint = auth.cloudCodeEndpoint?.trim() || undefined;
+      let httpsProxy: string | undefined;
       if (resolvedEndpoint && auth.authCommand?.trim()) {
         const bridge = yield* acquireAntigravityIrisBridge({
           upstreamEndpoint: resolvedEndpoint,
@@ -415,6 +416,7 @@ export const AntigravityDriver: ProviderDriver<
           ),
         );
         resolvedEndpoint = bridge.endpoint;
+        httpsProxy = bridge.endpoint;
       }
       return {
         executable,
@@ -425,6 +427,7 @@ export const AntigravityDriver: ProviderDriver<
           baseEnv,
           auth,
           ...(resolvedEndpoint ? { cloudCodeEndpoint: resolvedEndpoint } : {}),
+          ...(httpsProxy ? { httpsProxy } : {}),
         }),
       };
     });

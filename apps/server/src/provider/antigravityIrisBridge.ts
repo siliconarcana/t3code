@@ -4,7 +4,7 @@ import * as NodeChildProcess from "node:child_process";
 import * as NodeHttp from "node:http";
 // @effect-diagnostics-next-line nodeBuiltinImport:off
 import * as NodeHttps from "node:https";
-import type * as NodeNet from "node:net";
+import * as NodeNet from "node:net";
 
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
@@ -26,6 +26,17 @@ export class AntigravityIrisBridgeError extends Schema.TaggedError<
     return this.detail;
   }
 }
+
+/**
+ * Google hosts that answer agy's placeholder token with 401. agy reacts by refreshing it at
+ * Google, which fails, and its token source then refuses every request, CCPA ones included.
+ * A refused tunnel is a transport error, which agy tolerates.
+ */
+const REFUSED_TUNNEL_HOSTS = new Set([
+  "oauth2.googleapis.com",
+  "www.googleapis.com",
+  "aicode.googleapis.com",
+]);
 
 const TOKEN_REFRESH_MARGIN_MS = 60_000;
 const DEFAULT_TOKEN_TTL_MS = 4 * 60_000;
@@ -144,9 +155,27 @@ function copySafeHeaders(
   return out;
 }
 
+function tunnel(req: NodeHttp.IncomingMessage, client: NodeNet.Socket, head: Buffer): void {
+  const target = URL.parse(`http://${req.url ?? ""}`);
+  if (!target || REFUSED_TUNNEL_HOSTS.has(target.hostname)) {
+    client.end("HTTP/1.1 403 Forbidden\r\n\r\n");
+    return;
+  }
+  const host = target.hostname.replace(/^\[|\]$/g, "");
+  const upstream = NodeNet.connect(Number(target.port) || 443, host, () => {
+    client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+    if (head.byteLength > 0) upstream.write(head);
+    upstream.pipe(client);
+    client.pipe(upstream);
+  });
+  upstream.on("error", () => client.destroy());
+  client.on("error", () => upstream.destroy());
+}
+
 /**
  * Starts a scoped loopback HTTP bridge on `127.0.0.1:0` that forwards Antigravity CCPA requests
  * to `upstreamEndpoint`, injecting and auto-refreshing the bearer token printed by `authCommand`.
+ * It is also agy's `HTTPS_PROXY`, tunnelling its other traffic except `REFUSED_TUNNEL_HOSTS`.
  */
 export const acquireAntigravityIrisBridge = Effect.fn("acquireAntigravityIrisBridge")(
   function* (input: {
@@ -263,6 +292,7 @@ export const acquireAntigravityIrisBridge = Effect.fn("acquireAntigravityIrisBri
                 })();
               });
             });
+            srv.on("connect", tunnel);
             srv.on("error", reject);
             srv.listen(0, "127.0.0.1", () => resolve(srv));
           }),

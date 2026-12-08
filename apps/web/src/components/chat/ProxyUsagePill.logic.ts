@@ -158,6 +158,38 @@ export function looksLikeEmailCode(value: string): boolean {
   return digits >= 4 && digits <= 10;
 }
 
+export interface PasteLoginGuide {
+  readonly steps: readonly string[];
+  readonly placeholder: string;
+  /** Claude emails a numeric sign-in code that users paste here by mistake. */
+  readonly screensEmailCodes: boolean;
+}
+
+const CLAUDE_PASTE_GUIDE: PasteLoginGuide = {
+  steps: [
+    "Open the consent page and sign in as this account. If Claude emails you a sign-in code, enter it on Claude's page, not here.",
+    "Click Authorize.",
+    "Claude then shows a long code with a # in it. Paste that here.",
+  ],
+  placeholder: "code#state",
+  screensEmailCodes: true,
+};
+
+const GOOGLE_PASTE_GUIDE: PasteLoginGuide = {
+  steps: [
+    "Open the consent page and sign in to Google as this account.",
+    "Allow access for Antigravity.",
+    "Google then opens an Antigravity page. Paste that page's full address, or the code it shows, here.",
+  ],
+  placeholder: "https://antigravity.google/oauth-callback?code=…",
+  screensEmailCodes: false,
+};
+
+/** What the paste step asks of the user, by the provider the gateway's account belongs to. */
+export function pasteLoginGuide(driver: string): PasteLoginGuide {
+  return driver === "antigravity" ? GOOGLE_PASTE_GUIDE : CLAUDE_PASTE_GUIDE;
+}
+
 function loginView(login: UsageLimitSourceAccountLogin): ProxyLoginView {
   const step: ProxyLoginView["step"] =
     login.state === "awaiting_code"
