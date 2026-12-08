@@ -16,6 +16,7 @@ import { isInSideChatPane } from "~/lib/sideChatPane";
 import { ComposerBanner } from "./ComposerBanner";
 import { QuestionLeadIn } from "./QuestionLeadIn";
 import ChatMarkdown from "../ChatMarkdown";
+import { OptionPreview } from "./OptionPreview";
 
 interface PendingUserInputPanelProps {
   pendingUserInputs: PendingUserInput[];
@@ -336,13 +337,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
                       {content}
                     </button>
                     {option.preview ? (
-                      <ChatMarkdown
-                        text={option.preview}
-                        cwd={cwd}
-                        threadRef={threadRef}
-                        lineBreaks
-                        className="ps-9 pe-2 pb-1.5 text-xs text-foreground/70 sm:ps-8"
-                      />
+                      <OptionPreview preview={option.preview} cwd={cwd} threadRef={threadRef} />
                     ) : null}
                   </div>
                 );

@@ -531,6 +531,10 @@
       "types": "./src/state/threadExecution.ts",
       "default": "./src/state/threadExecution.ts"
     },
+    "./state/option-preview": {
+      "types": "./src/state/optionPreview.ts",
+      "default": "./src/state/optionPreview.ts"
+    },
     "./state/pending-user-input": {
       "types": "./src/state/pendingUserInput.ts",
       "default": "./src/state/pendingUserInput.ts"
