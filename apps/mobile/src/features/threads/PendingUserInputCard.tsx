@@ -37,6 +37,7 @@ import {
   type PendingUserInputDraftAnswer,
 } from "@lathe/client-runtime/state/pending-user-input";
 import type { PendingUserInput } from "../../lib/threadActivity";
+import { OptionPreview } from "./OptionPreview";
 
 export interface PendingUserInputCardProps {
   readonly environmentId: EnvironmentId;
@@ -354,13 +355,18 @@ export function PendingUserInputCard(props: PendingUserInputCardProps) {
                       </Pressable>
                       {option.preview ? (
                         <View className="px-3.5">
-                          <QuestionText
-                            markdown={option.preview}
-                            environmentId={props.environmentId}
-                            threadId={props.threadId}
-                            workspaceRoot={props.workspaceRoot}
-                            setDirection={setDirection}
-                            preserveSoftBreaks
+                          <OptionPreview
+                            preview={option.preview}
+                            renderMarkdown={(markdown) => (
+                              <QuestionText
+                                markdown={markdown}
+                                environmentId={props.environmentId}
+                                threadId={props.threadId}
+                                workspaceRoot={props.workspaceRoot}
+                                setDirection={setDirection}
+                                preserveSoftBreaks
+                              />
+                            )}
                           />
                         </View>
                       ) : null}

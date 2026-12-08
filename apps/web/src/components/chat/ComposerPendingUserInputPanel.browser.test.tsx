@@ -176,3 +176,43 @@ it("holding a digit key toggles its option once", async () => {
   expect(onToggleOption.mock.calls).toEqual([["question", "Incremental"]]);
   expect(consumed).toEqual([true, true, true]);
 });
+
+const renderPreview = (preview: string) =>
+  render(
+    <ComposerPendingUserInputPanel
+      {...panel(vi.fn()).props}
+      pendingUserInputs={[
+        {
+          ...prompt,
+          questions: [
+            {
+              ...prompt.questions[0]!,
+              options: [{ label: "forks/", description: "Next to apps/", preview }],
+            },
+          ],
+        },
+      ]}
+    />,
+  );
+
+it("draws a text directory tree in an option preview as a tree with its notes", async () => {
+  await using screen = await renderPreview(
+    "teeming/\n├── apps/      our deployables\n└── forks/\n    └── alloy/",
+  );
+
+  const tree = screen.getByText("teeming", { exact: true });
+  await expect.element(tree).toBeVisible();
+  await expect.element(screen.getByText("our deployables", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("alloy", { exact: true })).toBeVisible();
+  expect(tree.element().closest("[data-option-preview-tree]")?.textContent).not.toContain("├");
+});
+
+it("keeps the spacing of an option preview that is not a tree", async () => {
+  const mockup = "+--------+\n| Save   |\n+--------+";
+  await using screen = await renderPreview(mockup);
+
+  const block = screen.getByText("| Save", { exact: false });
+  await expect.element(block).toBeVisible();
+  expect(block.element().textContent).toBe(mockup);
+  expect(getComputedStyle(block.element()).whiteSpace).toMatch(/^pre/);
+});
