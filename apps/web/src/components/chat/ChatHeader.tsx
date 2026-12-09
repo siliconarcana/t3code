@@ -43,6 +43,7 @@ import {
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import { ProxyUsagePill } from "./ProxyUsagePill";
+import { WaitingOnYouControl } from "./WaitingOnYou";
 // Fork: roadmap.
 import { RoadmapCardControl } from "../roadmap/RoadmapCard";
 import { ThreadContinuationBreadcrumbs } from "./ThreadContinuationBreadcrumbs";
@@ -425,6 +426,7 @@ export const ChatHeader = memo(function ChatHeader({
         ) : null}
       </WorkspaceBreadcrumb>
       {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}
+      <WaitingOnYouControl origin={isServerThread ? activeThreadRef : null} />
       <ProxyUsagePill environmentId={activeThreadEnvironmentId} />
       {/* Fork: roadmap. */}
       {isServerThread && activeProject !== null ? (

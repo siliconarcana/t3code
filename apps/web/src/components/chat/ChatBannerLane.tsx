@@ -11,6 +11,7 @@ import {
   ProviderStatusBanner,
 } from "./ProviderStatusBanner";
 import { dismissThreadErrorBannerForSession, ThreadErrorBanner } from "./ThreadErrorBanner";
+import { WaitingQueueBar } from "./WaitingOnYou";
 
 /**
  * The banners pinned above the timeline. The dismiss handlers are built here from plain
@@ -43,6 +44,7 @@ export function ChatBannerLane(props: {
   } = props;
   return (
     <div className="chat-banner-lane pointer-events-none absolute top-0 z-30 flex flex-col">
+      <WaitingQueueBar threadRef={{ environmentId: props.environmentId, threadId }} />
       <ProviderStatusBanner
         environmentId={props.environmentId}
         status={providerStatus}

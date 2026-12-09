@@ -515,6 +515,10 @@
       "types": "./src/state/threadInbox.ts",
       "default": "./src/state/threadInbox.ts"
     },
+    "./state/waiting-on-you": {
+      "types": "./src/state/waitingOnYou.ts",
+      "default": "./src/state/waitingOnYou.ts"
+    },
     "./state/thread-relationships": {
       "types": "./src/state/threadRelationships.ts",
       "default": "./src/state/threadRelationships.ts"
