@@ -13,6 +13,8 @@ Configure the default for new threads in **Settings → Threads → New threads 
 
 Permission modes never stop an agent from asking clarifying questions. Subagent approval requests appear in the parent conversation with the subagent's name so you can approve without switching threads.
 
+When any thread is waiting on you for an approval, an answer, a guest message or a plan to implement, a hand button with a count appears in the chat header. Choose a thread from its list to open it with the request in view. After you answer, Lathe opens the next waiting thread, and after the last one it returns you to the thread you started from. **Skip** leaves a thread for later, and opening another thread yourself stops the walk.
+
 ## Git push hooks below Full access
 
 When an agent below **Full access** opens a PR using Lathe's built-in pull request tool and the push would execute local Git hooks (`pre-push`, `reference-transaction`, or `hook.<name>.command`), Lathe prompts you every time—naming the branch and hook files/commands—before pushing.

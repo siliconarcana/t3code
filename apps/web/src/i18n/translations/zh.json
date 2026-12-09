@@ -21300,5 +21300,22 @@
   "93505312117ad645": "隐藏进度指示",
   "aa3b2970381c4e9e": "Running",
   "fae1244a3af0c0e2": "Failed",
-  "e5ca0218fa573ecb": "Finished"
+  "e5ca0218fa573ecb": "Finished",
+  "688fefe633059e3b": "Approvals",
+  "53d3524cf6ccd734": "Guest requests",
+  "fea6fc74213c741a": "Plans ready",
+  "efaf8b561247d789": ["Waiting on you: ", ["count"]],
+  "164ffdc943b898d9": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " of ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " waiting on you"
+  ],
+  "025538a612b475ea": "Skip"
 }
