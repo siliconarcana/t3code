@@ -776,6 +776,7 @@ const ATOMIC_SETTINGS_KEYS: ReadonlySet<string> = new Set([
   "stewardModelSelection",
   "textGenerationModelSelection",
   "fallbackModelSelection",
+  "hostPressureDiagnosisModelSelection",
   "pullRequestMergeMethod",
   "gitHubAccountRules",
   // Empty by default, these hold one whole value, which a managed policy can default.

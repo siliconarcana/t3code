@@ -22954,5 +22954,27 @@
     },
     " waiting on you"
   ],
-  "025538a612b475ea": "Skip"
+  "025538a612b475ea": "Skip",
+  "4f6e2a176a8447b1": ["Indisponible sur ", ["environment"]],
+  "0246bb3a6fa8f173": "Indisponible dans cet environnement",
+  "caf49df0872da330": "Alertes de ressources",
+  "b4f668f77f5866c5": "Fournisseur, modèle et effort utilisés lors du lancement d'un fil d'investigation depuis une alerte de ressources. Par défaut suit le modèle par défaut de cet environnement.",
+  "cd8dfb1d09317309": "Réinitialiser le modèle d'investigation des alertes par défaut",
+  "a3ac82721d42915f": "Modèle d'investigation des alertes",
+  "baac73df2b3ea4b7": "Par défaut",
+  "c534fb32ce75f365": "Modèle d'investigation des alertes non enregistré",
+  "f67b443c1c320afd": "Prompt envoyé au nouveau fil lors de l'investigation d'une alerte de ressources. Les détails en direct (machine, type de pression, espace disque et agents les plus lourds) sont ajoutés automatiquement.",
+  "49ab5e040eb4df48": "Nécessite l'autorisation d'exécuter des fils dans tous les environnements sélectionnés.",
+  "b4b5794e43cf603d": "Réinitialiser le prompt d'investigation des alertes par défaut",
+  "29032a08d08f7870": "Prompt d'investigation des alertes",
+  "bf2781270ccf120e": "Mixte. Saisissez un prompt à appliquer à tous les environnements sélectionnés.",
+  "b207aaee1fa743d8": "Connectez un environnement pour choisir un modèle.",
+  "1d0e73699664d204": "surcharge alerte ressources pression diagnostiquer investiguer modèle fournisseur effort cpu mémoire disque",
+  "e38d38694375585c": "surcharge alerte ressources pression diagnostiquer investiguer prompt instructions modèle cpu mémoire disque",
+  "6b907186dd513c0c": ["Investiguer ", ["name"]],
+  "d767248f5efc3505": "Démarrage...",
+  "6b0492c654d763a8": "Investiguer",
+  "c86cbdf8889a91b9": "Configurer",
+  "8e2f452786d01b5a": "Impossible de démarrer l'investigation",
+  "b26b6a12ac3ca891": ["Aucun agent de code activé n'est disponible sur ", ["machine"], "."]
 }

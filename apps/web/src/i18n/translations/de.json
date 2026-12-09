@@ -22907,5 +22907,27 @@
     },
     " waiting on you"
   ],
-  "025538a612b475ea": "Skip"
+  "025538a612b475ea": "Skip",
+  "4f6e2a176a8447b1": ["Nicht verfügbar auf ", ["environment"]],
+  "0246bb3a6fa8f173": "In dieser Umgebung nicht verfügbar",
+  "caf49df0872da330": "Ressourcenwarnungen",
+  "b4f668f77f5866c5": "Anbieter, Modell und Aufwand für Untersuchungs-Threads aus einer Ressourcenwarnung. Standard übernimmt das Standardmodell dieser Umgebung.",
+  "cd8dfb1d09317309": "Modell für Warnungsuntersuchungen auf Standard zurücksetzen",
+  "a3ac82721d42915f": "Modell für Warnungsuntersuchungen",
+  "baac73df2b3ea4b7": "Standard",
+  "c534fb32ce75f365": "Modell für Warnungsuntersuchungen nicht gespeichert",
+  "f67b443c1c320afd": "Prompt für den neuen Thread beim Untersuchen einer Ressourcenwarnung. Aktuelle Warnungsdetails (Rechner, Art der Belastung, freier Speicherplatz und größte Agenten) werden automatisch angehängt.",
+  "49ab5e040eb4df48": "Erfordert die Berechtigung, Threads in allen ausgewählten Umgebungen auszuführen.",
+  "b4b5794e43cf603d": "Prompt für Warnungsuntersuchungen auf Standard zurücksetzen",
+  "29032a08d08f7870": "Prompt für Warnungsuntersuchungen",
+  "bf2781270ccf120e": "Gemischt. Gib einen Prompt ein, der für alle ausgewählten Umgebungen gilt.",
+  "b207aaee1fa743d8": "Verbinde eine Umgebung, um ein Modell auszuwählen.",
+  "1d0e73699664d204": "überlastung warnung ressourcen druck diagnose untersuchen modell anbieter aufwand cpu arbeitsspeicher festplatte",
+  "e38d38694375585c": "überlastung warnung ressourcen druck diagnose untersuchen prompt anweisungen vorlage cpu arbeitsspeicher festplatte",
+  "6b907186dd513c0c": [["name"], " untersuchen"],
+  "d767248f5efc3505": "Wird gestartet...",
+  "6b0492c654d763a8": "Untersuchen",
+  "c86cbdf8889a91b9": "Konfigurieren",
+  "8e2f452786d01b5a": "Untersuchung konnte nicht gestartet werden",
+  "b26b6a12ac3ca891": ["Auf ", ["machine"], " ist kein aktivierter Coding-Agent verfügbar."]
 }

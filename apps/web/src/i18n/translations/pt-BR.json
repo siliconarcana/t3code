@@ -22858,5 +22858,27 @@
     },
     " waiting on you"
   ],
-  "025538a612b475ea": "Skip"
+  "025538a612b475ea": "Skip",
+  "4f6e2a176a8447b1": ["Indisponível em ", ["environment"]],
+  "0246bb3a6fa8f173": "Indisponível neste ambiente",
+  "caf49df0872da330": "Alertas de recursos",
+  "b4f668f77f5866c5": "Provedor, modelo e esforço usados ao iniciar uma thread de investigação a partir de um alerta de recursos. Padrão segue o modelo padrão deste ambiente.",
+  "cd8dfb1d09317309": "Redefinir modelo de investigação de alertas para o padrão",
+  "a3ac82721d42915f": "Modelo de investigação de alertas",
+  "baac73df2b3ea4b7": "Padrão",
+  "c534fb32ce75f365": "Modelo de investigação de alertas não salvo",
+  "f67b443c1c320afd": "Prompt enviado à nova thread ao investigar um alerta de recursos. Os detalhes ao vivo do alerta (máquina, tipo de pressão, espaço em disco e agentes mais pesados) são anexados automaticamente.",
+  "49ab5e040eb4df48": "Requer permissão para operar threads em todos os ambientes selecionados.",
+  "b4b5794e43cf603d": "Redefinir prompt de investigação de alertas para o padrão",
+  "29032a08d08f7870": "Prompt de investigação de alertas",
+  "bf2781270ccf120e": "Misto. Insira um prompt para aplicar a todos os ambientes selecionados.",
+  "b207aaee1fa743d8": "Conecte um ambiente para escolher um modelo.",
+  "1d0e73699664d204": "sobrecarga alerta recursos pressão diagnosticar investigar modelo provedor esforço cpu memória disco",
+  "e38d38694375585c": "sobrecarga alerta recursos pressão diagnosticar investigar prompt instruções modelo cpu memória disco",
+  "6b907186dd513c0c": ["Investigar ", ["name"]],
+  "d767248f5efc3505": "Iniciando...",
+  "6b0492c654d763a8": "Investigar",
+  "c86cbdf8889a91b9": "Configurar",
+  "8e2f452786d01b5a": "Não foi possível iniciar a investigação",
+  "b26b6a12ac3ca891": ["Nenhum agente de código habilitado está disponível em ", ["machine"], "."]
 }

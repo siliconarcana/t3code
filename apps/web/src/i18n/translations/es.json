@@ -22846,5 +22846,27 @@
     },
     " waiting on you"
   ],
-  "025538a612b475ea": "Skip"
+  "025538a612b475ea": "Skip",
+  "4f6e2a176a8447b1": ["No disponible en ", ["environment"]],
+  "0246bb3a6fa8f173": "No disponible en este entorno",
+  "caf49df0872da330": "Alertas de recursos",
+  "b4f668f77f5866c5": "Proveedor, modelo y esfuerzo usados al iniciar un hilo de investigación desde una alerta de recursos. Predeterminado usa el modelo predeterminado de este entorno.",
+  "cd8dfb1d09317309": "Restablecer el modelo de investigación de alertas al valor predeterminado",
+  "a3ac82721d42915f": "Modelo de investigación de alertas",
+  "baac73df2b3ea4b7": "Predeterminado",
+  "c534fb32ce75f365": "No se guardó el modelo de investigación de alertas",
+  "f67b443c1c320afd": "Prompt enviado al nuevo hilo al investigar una alerta de recursos. Los detalles en vivo de la alerta (equipo, tipo de presión, espacio en disco y agentes más pesados) se añaden automáticamente.",
+  "49ab5e040eb4df48": "Requiere permiso para operar hilos en todos los entornos seleccionados.",
+  "b4b5794e43cf603d": "Restablecer el prompt de investigación de alertas al valor predeterminado",
+  "29032a08d08f7870": "Prompt de investigación de alertas",
+  "bf2781270ccf120e": "Mixto. Introduce un prompt para aplicarlo a todos los entornos seleccionados.",
+  "b207aaee1fa743d8": "Conecta un entorno para elegir un modelo.",
+  "1d0e73699664d204": "sobrecarga alerta recursos presión diagnosticar investigar modelo proveedor esfuerzo cpu memoria disco",
+  "e38d38694375585c": "sobrecarga alerta recursos presión diagnosticar investigar prompt instrucciones plantilla cpu memoria disco",
+  "6b907186dd513c0c": ["Investigar ", ["name"]],
+  "d767248f5efc3505": "Iniciando...",
+  "6b0492c654d763a8": "Investigar",
+  "c86cbdf8889a91b9": "Configurar",
+  "8e2f452786d01b5a": "No se pudo iniciar la investigación",
+  "b26b6a12ac3ca891": ["No hay ningún agente de código habilitado disponible en ", ["machine"], "."]
 }

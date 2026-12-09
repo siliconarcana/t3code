@@ -22692,5 +22692,27 @@
     },
     " waiting on you"
   ],
-  "025538a612b475ea": "Skip"
+  "025538a612b475ea": "Skip",
+  "4f6e2a176a8447b1": ["Inte tillgänglig på ", ["environment"]],
+  "0246bb3a6fa8f173": "Inte tillgänglig i den här miljön",
+  "caf49df0872da330": "Resursvarningar",
+  "b4f668f77f5866c5": "Leverantör, modell och ansträngning som används när en utredningstråd startas från en resursvarning. Standard följer miljöns standardmodell.",
+  "cd8dfb1d09317309": "Återställ modell för varningsutredning till standard",
+  "a3ac82721d42915f": "Modell för varningsutredning",
+  "baac73df2b3ea4b7": "Standard",
+  "c534fb32ce75f365": "Modellen för varningsutredning sparades inte",
+  "f67b443c1c320afd": "Prompt som skickas till den nya tråden när du utreder en resursvarning. Aktuella varningsdetaljer (dator, belastningstyp, ledigt diskutrymme och tyngsta agenter) bifogas automatiskt.",
+  "49ab5e040eb4df48": "Kräver behörighet att köra trådar i alla valda miljöer.",
+  "b4b5794e43cf603d": "Återställ prompt för varningsutredning till standard",
+  "29032a08d08f7870": "Prompt för varningsutredning",
+  "bf2781270ccf120e": "Blandat. Ange en prompt som ska gälla alla valda miljöer.",
+  "b207aaee1fa743d8": "Anslut en miljö för att välja en modell.",
+  "1d0e73699664d204": "överbelastning varning resurs tryck diagnostisera utred modell leverantör ansträngning cpu minne disk",
+  "e38d38694375585c": "överbelastning varning resurs tryck diagnostisera utred prompt instruktioner mall cpu minne disk",
+  "6b907186dd513c0c": ["Utred ", ["name"]],
+  "d767248f5efc3505": "Startar...",
+  "6b0492c654d763a8": "Utred",
+  "c86cbdf8889a91b9": "Konfigurera",
+  "8e2f452786d01b5a": "Kunde inte starta utredningen",
+  "b26b6a12ac3ca891": ["Ingen aktiverad kodningsagent är tillgänglig på ", ["machine"], "."]
 }

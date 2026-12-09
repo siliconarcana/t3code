@@ -1,4 +1,5 @@
-import { DEFAULT_SERVER_SETTINGS, type ServerSettingsPatch } from "@lathe/contracts";
+import { DEFAULT_SERVER_SETTINGS, ProjectId, type ServerSettingsPatch } from "@lathe/contracts";
+import { droppedMobileSettingsKeys } from "./useSettingsWriter";
 import { AsyncResult } from "effect/reactivity";
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -100,6 +101,9 @@ vi.mock("./components/SettingsEnvironmentFilterHeader", () => ({
   }),
 }));
 vi.mock("./components/DatabaseStorageNotice", () => ({ DatabaseStorageNotice: () => null }));
+vi.mock("./components/HostPressureDiagnosisSettings", () => ({
+  HostPressureDiagnosisSettings: () => null,
+}));
 vi.mock("./components/SettingsSection", () => ({ SettingsSection: Children }));
 vi.mock("../../components/ui/ListChoiceRow", () => ({ ListChoiceRow: () => null }));
 vi.mock("./components/SettingsSwitchRow", () => ({
@@ -240,5 +244,30 @@ describe("SettingsServerControlsRouteScreen", () => {
       (button) => button.textContent === "Auto-settle merged threads",
     )!;
     expect(autoSettle.disabled).toBe(true);
+  });
+
+  it("alerts when an older server drops a newly patched setting key", async () => {
+    mocks.updateSettings.mockResolvedValueOnce(AsyncResult.success(DEFAULT_SERVER_SETTINGS));
+    act(() => root.render(<SettingsWorktreesRouteScreen />));
+
+    await act(async () => {
+      mocks.branchNaming.onChange({ branchNameInstructions: "Use issue IDs." });
+    });
+
+    expect(mocks.alert).toHaveBeenCalledWith(
+      "Could not save settings",
+      "Local: Update Lathe on this environment to save this setting.",
+    );
+  });
+
+  it("does not report clearing an already-absent project override as dropped", () => {
+    const projectId = ProjectId.make("project-1");
+    expect(
+      droppedMobileSettingsKeys(
+        { projectSettingsOverrides: { [projectId]: null } },
+        DEFAULT_SERVER_SETTINGS,
+        DEFAULT_SERVER_SETTINGS,
+      ),
+    ).toEqual([]);
   });
 });

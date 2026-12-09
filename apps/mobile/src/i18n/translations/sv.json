@@ -12957,5 +12957,31 @@
   "6f753f62eed88a9d": "Visa mätare",
   "aa3b2970381c4e9e": "Running",
   "fae1244a3af0c0e2": "Failed",
-  "e5ca0218fa573ecb": "Finished"
+  "e5ca0218fa573ecb": "Finished",
+  "6b907186dd513c0c": ["Utred ", ["name"]],
+  "ef504ed071f69a44": "Startar...",
+  "8191a8fb7cc02b4e": "Utred",
+  "8e2f452786d01b5a": "Kunde inte starta utredningen",
+  "b26b6a12ac3ca891": ["Ingen aktiverad kodningsagent är tillgänglig på ", ["machine"], "."],
+  "c07c9ef0ab4fde48": "resursvarningar",
+  "a483c0048d6f9d1d": "överbelastning",
+  "98aa6d7f57c02619": "utred",
+  "3737135e29c90c1e": [
+    ["environment"],
+    ": Uppdatera Lathe i den här miljön för att spara inställningen."
+  ],
+  "baac73df2b3ea4b7": "Standard",
+  "caf49df0872da330": "Resursvarningar",
+  "17dedcaa64bf31f9": "Välj en miljö för att välja en modell.",
+  "1581a815ac7792a2": "Leverantör, modell och ansträngning för att utreda resursvarningar.",
+  "b02ac33f6cf210ee": "Följ den här miljöns standardmodell.",
+  "0246bb3a6fa8f173": "Inte tillgänglig i den här miljön",
+  "49ab5e040eb4df48": "Kräver behörighet att köra trådar i alla valda miljöer.",
+  "dcc6fee8938c9365": "Aktuella varningsdetaljer bifogas automatiskt när en utredning startas.",
+  "29032a08d08f7870": "Prompt för varningsutredning",
+  "de5d9df7c442d3b1": "Blandat. Ange en prompt för alla valda miljöer.",
+  "d54b6d24f7d6925f": "Modell för varningsutredning",
+  "ba7a382e02504826": "Återställ till standard på alla valda",
+  "0f2104c5dd50a524": "Prompt för varningsutredning",
+  "6d49999f19231b80": "Återställ"
 }

@@ -18,6 +18,7 @@ import {
   globalIdleCompaction,
   idleCompactionPatch,
   requiredScopesForProjectMutation,
+  requiredScopesForServerSettingsPatch,
   resolveIdleCompaction,
   resolveProjectProviderInstanceEnabled,
   resolveProviderInstanceEnabled,
@@ -777,6 +778,18 @@ describe("requiredScopesForProjectMutation", () => {
         scripts: [],
       }),
     ).toEqual(["orchestration:operate", "settings:write"]);
+  });
+  it("adds orchestration:operate when changing or resetting the diagnosis prompt", () => {
+    expect(
+      requiredScopesForServerSettingsPatch({ hostPressureDiagnosisPrompt: "Inspect CPU." }),
+    ).toEqual(["settings:write", "orchestration:operate"]);
+    expect(requiredScopesForServerSettingsPatch({ hostPressureDiagnosisPrompt: "" })).toEqual([
+      "settings:write",
+      "orchestration:operate",
+    ]);
+    expect(
+      requiredScopesForServerSettingsPatch({ hostPressureDiagnosisModelSelection: null }),
+    ).toEqual(["settings:write"]);
   });
 });
 

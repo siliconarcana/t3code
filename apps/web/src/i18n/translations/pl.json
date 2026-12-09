@@ -24461,5 +24461,31 @@
     },
     " waiting on you"
   ],
-  "025538a612b475ea": "Skip"
+  "025538a612b475ea": "Skip",
+  "4f6e2a176a8447b1": ["Niedostępne na ", ["environment"]],
+  "0246bb3a6fa8f173": "Niedostępne w tym środowisku",
+  "caf49df0872da330": "Ostrzeżenia o zasobach",
+  "b4f668f77f5866c5": "Dostawca, model i poziom wysiłku używane przy uruchamianiu wątku diagnostycznego z ostrzeżenia o zasobach. Domyślny używa domyślnego modelu tego środowiska.",
+  "cd8dfb1d09317309": "Przywróć domyślny model badania ostrzeżeń",
+  "a3ac82721d42915f": "Model badania ostrzeżeń",
+  "baac73df2b3ea4b7": "Domyślny",
+  "c534fb32ce75f365": "Nie zapisano modelu badania ostrzeżeń",
+  "f67b443c1c320afd": "Prompt wysyłany do nowego wątku podczas badania ostrzeżenia o zasobach. Bieżące szczegóły ostrzeżenia (maszyna, rodzaj obciążenia, wolne miejsce na dysku i najbardziej obciążający agenci) są dołączane automatycznie.",
+  "49ab5e040eb4df48": "Wymaga uprawnień do uruchamiania wątków we wszystkich wybranych środowiskach.",
+  "b4b5794e43cf603d": "Przywróć domyślny prompt badania ostrzeżeń",
+  "29032a08d08f7870": "Prompt badania ostrzeżeń",
+  "bf2781270ccf120e": "Różne wartości. Wpisz prompt, aby zastosować go do wszystkich wybranych środowisk.",
+  "b207aaee1fa743d8": "Połącz środowisko, aby wybrać model.",
+  "1d0e73699664d204": "przeciążenie ostrzeżenie zasoby obciążenie diagnoza zbadaj model dostawca wysiłek cpu pamięć dysk",
+  "e38d38694375585c": "przeciążenie ostrzeżenie zasoby obciążenie diagnoza zbadaj prompt instrukcje szablon cpu pamięć dysk",
+  "6b907186dd513c0c": ["Zbadaj ", ["name"]],
+  "d767248f5efc3505": "Uruchamianie...",
+  "6b0492c654d763a8": "Zbadaj",
+  "c86cbdf8889a91b9": "Konfiguruj",
+  "8e2f452786d01b5a": "Nie udało się rozpocząć badania",
+  "b26b6a12ac3ca891": [
+    "Na maszynie ",
+    ["machine"],
+    " nie ma dostępnego włączonego agenta kodującego."
+  ]
 }

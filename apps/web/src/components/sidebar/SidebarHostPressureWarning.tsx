@@ -17,8 +17,8 @@ import {
 } from "@lathe/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, plural, part } from "gt-react";
-import { TriangleAlertIcon, XIcon } from "lucide-react";
-import { memo } from "react";
+import { StethoscopeIcon, TriangleAlertIcon, XIcon } from "lucide-react";
+import { memo, useState } from "react";
 
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useNowMinute } from "../../hooks/useNowMinute";
@@ -27,6 +27,7 @@ import { useServerConfigs, useThreadShell } from "../../state/entities";
 import { environmentPresentations } from "../../state/presentation";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { useForceStopThread } from "../chat/useForceStopThread";
+import { useDiagnoseHostPressure } from "./useDiagnoseHostPressure";
 import { Button, InlineButton } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -44,7 +45,6 @@ const DISMISSALS_KEY = "lathe:host-pressure-dismissals";
 
 /** Only severe pressure earns a warning: a machine that is merely busy is working as intended. */
 export const SidebarHostPressureWarning = memo(function SidebarHostPressureWarning() {
-  const gt = useGT();
   const configs = useServerConfigs();
   const presentations = useAtomValue(environmentPresentations.presentationsAtom);
   const [dismissals, setDismissals] = useLocalStorage(DISMISSALS_KEY, [], HostPressureDismissals);
@@ -60,17 +60,31 @@ export const SidebarHostPressureWarning = memo(function SidebarHostPressureWarni
       ? [{ environmentId, label: config.environment.label, pressure, kinds }]
       : [];
   });
-  const only = strained.length === 1 ? strained[0]! : null;
   if (strained.length === 0) return null;
-  // One notice however many machines are strained, so the sidebar never fills with warnings.
-  const pillTitle =
-    only === null ? machinesTitle(gt, strained) : kindTitle(gt, only.kinds[0]!, only.label);
   // The click time, not the minute tick, so an hour is a full hour.
   const hide = (choice: HostPressureHide) =>
     setDismissals((current) => hideHostPressure(current, strained, choice, Date.now()));
+  return <SidebarHostPressurePopover strained={strained} onHide={hide} />;
+});
+
+function SidebarHostPressurePopover(props: {
+  readonly strained: ReadonlyArray<Strained>;
+  readonly onHide: (choice: HostPressureHide) => void;
+}) {
+  const gt = useGT();
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const { strained } = props;
+  const only = strained.length === 1 ? strained[0]! : null;
+  // One notice however many machines are strained, so the sidebar never fills with warnings.
+  const pillTitle =
+    only === null ? machinesTitle(gt, strained) : kindTitle(gt, only.kinds[0]!, only.label);
   const canHideUntilClear = canHideHostPressureUntilClear(strained);
+  const hide = (choice: HostPressureHide) => {
+    setPopoverOpen(false);
+    props.onHide(choice);
+  };
   return (
-    <Popover>
+    <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
       <div className="group/host-pressure relative mx-(--sidebar-row-content-inset) shrink-0">
         <SharedTooltipTrigger
           render={
@@ -105,7 +119,7 @@ export const SidebarHostPressureWarning = memo(function SidebarHostPressureWarni
       </div>
       <PopoverPopup side="top" align="start" padding="compact">
         {only === null ? (
-          <MachinesDetails strained={strained} />
+          <MachinesDetails strained={strained} onStarted={() => setPopoverOpen(false)} />
         ) : (
           <>
             <KindExplanations
@@ -114,6 +128,7 @@ export const SidebarHostPressureWarning = memo(function SidebarHostPressureWarni
               machineName={only.label}
             />
             <AgentList environmentId={only.environmentId} pressure={only.pressure} />
+            <HostPressureDiagnoseActions entry={only} onStarted={() => setPopoverOpen(false)} />
           </>
         )}
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/60 pt-2 text-xs">
@@ -135,7 +150,7 @@ export const SidebarHostPressureWarning = memo(function SidebarHostPressureWarni
       </PopoverPopup>
     </Popover>
   );
-});
+}
 
 /** Overload covers both CPU and storage stalls, which share one title. */
 const titleGroup = (kind: HostPressureKind) => (kind === "io" ? "cpu" : kind);
@@ -207,7 +222,10 @@ function KindExplanations(props: {
 }
 
 /** Each problem is explained once; each machine then lists its own problems and agents. */
-function MachinesDetails(props: { readonly strained: ReadonlyArray<Strained> }) {
+function MachinesDetails(props: {
+  readonly strained: ReadonlyArray<Strained>;
+  readonly onStarted: () => void;
+}) {
   const gt = useGT();
   const kinds = HOST_PRESSURE_KINDS.filter((kind) =>
     props.strained.some((entry) => entry.kinds.includes(kind)),
@@ -217,7 +235,10 @@ function MachinesDetails(props: { readonly strained: ReadonlyArray<Strained> }) 
       <KindExplanations kinds={kinds} pressure={null} machineName={null} />
       {props.strained.map((entry) => (
         <section key={entry.environmentId} className="mt-3 border-t border-border/60 pt-2">
-          <p className="truncate text-xs font-medium">{entry.label}</p>
+          <div className="flex items-center gap-2">
+            <p className="min-w-0 flex-1 truncate text-xs font-medium">{entry.label}</p>
+            <HostPressureDiagnoseButton entry={entry} onStarted={props.onStarted} />
+          </div>
           {kinds.length > 1 ? (
             <p className="mt-0.5 text-2xs text-muted-foreground">
               {[...new Set(entry.kinds.map((kind) => kindTitle(gt, kind, null)))].join(" · ")}
@@ -227,6 +248,78 @@ function MachinesDetails(props: { readonly strained: ReadonlyArray<Strained> }) 
         </section>
       ))}
     </>
+  );
+}
+
+function HostPressureDiagnoseButton(props: {
+  readonly entry: Strained;
+  readonly onStarted: () => void;
+}) {
+  const gt = useGT();
+  const { canDiagnose, starting, diagnose } = useDiagnoseHostPressure(props.entry.environmentId);
+  if (!canDiagnose) return null;
+  return (
+    <Button
+      variant="outline"
+      size="xs"
+      disabled={starting}
+      aria-label={gt`Investigate ${{ name: props.entry.label }}`}
+      onClick={() => {
+        void diagnose({
+          machineName: props.entry.label,
+          kinds: props.entry.kinds,
+          pressure: props.entry.pressure,
+        }).then((started) => {
+          if (started) props.onStarted();
+        });
+      }}
+    >
+      <StethoscopeIcon aria-hidden />
+      {starting ? <T>Starting...</T> : <T>Investigate</T>}
+    </Button>
+  );
+}
+
+function HostPressureDiagnoseActions(props: {
+  readonly entry: Strained;
+  readonly onStarted: () => void;
+}) {
+  const navigate = useNavigate();
+  const { canDiagnose, starting, diagnose } = useDiagnoseHostPressure(props.entry.environmentId);
+  if (!canDiagnose) return null;
+  return (
+    <div className="mt-2.5 flex items-center gap-3">
+      <Button
+        variant="outline"
+        size="xs"
+        disabled={starting}
+        onClick={() => {
+          void diagnose({
+            machineName: props.entry.label,
+            kinds: props.entry.kinds,
+            pressure: props.entry.pressure,
+          }).then((started) => {
+            if (started) props.onStarted();
+          });
+        }}
+      >
+        <StethoscopeIcon aria-hidden />
+        {starting ? <T>Starting...</T> : <T>Investigate</T>}
+      </Button>
+      <InlineButton
+        tone="muted"
+        onClick={() => {
+          props.onStarted();
+          void navigate({
+            to: "/settings/maintenance",
+            search: { machine: props.entry.environmentId },
+            hash: "host-pressure-diagnosis-model",
+          });
+        }}
+      >
+        <T>Configure</T>
+      </InlineButton>
+    </div>
   );
 }
 

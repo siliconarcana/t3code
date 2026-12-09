@@ -14128,5 +14128,35 @@
   "6f753f62eed88a9d": "Pokaż wskaźniki",
   "aa3b2970381c4e9e": "Running",
   "fae1244a3af0c0e2": "Failed",
-  "e5ca0218fa573ecb": "Finished"
+  "e5ca0218fa573ecb": "Finished",
+  "6b907186dd513c0c": ["Zbadaj ", ["name"]],
+  "ef504ed071f69a44": "Uruchamianie...",
+  "8191a8fb7cc02b4e": "Zbadaj",
+  "8e2f452786d01b5a": "Nie udało się rozpocząć badania",
+  "b26b6a12ac3ca891": [
+    "Na maszynie ",
+    ["machine"],
+    " nie ma dostępnego włączonego agenta kodującego."
+  ],
+  "c07c9ef0ab4fde48": "ostrzeżenia o zasobach",
+  "a483c0048d6f9d1d": "przeciążenie",
+  "98aa6d7f57c02619": "zbadaj",
+  "3737135e29c90c1e": [
+    ["environment"],
+    ": Zaktualizuj Lathe w tym środowisku, aby zapisać to ustawienie."
+  ],
+  "baac73df2b3ea4b7": "Domyślny",
+  "caf49df0872da330": "Ostrzeżenia o zasobach",
+  "17dedcaa64bf31f9": "Wybierz jedno środowisko, aby wybrać model.",
+  "1581a815ac7792a2": "Dostawca, model i wysiłek do badania ostrzeżeń o zasobach.",
+  "b02ac33f6cf210ee": "Używaj domyślnego modelu tego środowiska.",
+  "0246bb3a6fa8f173": "Niedostępne w tym środowisku",
+  "49ab5e040eb4df48": "Wymaga uprawnień do uruchamiania wątków we wszystkich wybranych środowiskach.",
+  "dcc6fee8938c9365": "Bieżące szczegóły ostrzeżenia są dołączane automatycznie przy uruchamianiu badania.",
+  "29032a08d08f7870": "Prompt badania ostrzeżeń",
+  "de5d9df7c442d3b1": "Różne wartości. Wpisz prompt dla wszystkich wybranych środowisk.",
+  "d54b6d24f7d6925f": "Model badania ostrzeżeń",
+  "ba7a382e02504826": "Przywróć domyślne dla wszystkich zaznaczonych",
+  "0f2104c5dd50a524": "Prompt badania ostrzeżeń",
+  "6d49999f19231b80": "Resetuj"
 }

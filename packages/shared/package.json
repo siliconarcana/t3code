@@ -774,6 +774,10 @@
     "./assistantInsights": {
       "types": "./src/assistantInsights.ts",
       "import": "./src/assistantInsights.ts"
+    },
+    "./hostPressureDiagnosis": {
+      "types": "./src/hostPressureDiagnosis.ts",
+      "import": "./src/hostPressureDiagnosis.ts"
     }
   },
   "scripts": {

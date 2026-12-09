@@ -176,6 +176,9 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`provider updates`,
     msg({ context: "settings search keyword" })`restart`,
     msg({ context: "settings search keyword" })`manage environments`,
+    msg({ context: "settings search keyword" })`resource warnings`,
+    msg({ context: "settings search keyword" })`overload`,
+    msg({ context: "settings search keyword" })`investigate`,
   ],
   SettingsAbout: [
     msg({ context: "settings search keyword" })`version`,

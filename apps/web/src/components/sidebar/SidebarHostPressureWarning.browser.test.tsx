@@ -1,4 +1,5 @@
 import { CALM_HOST_PRESSURE, EnvironmentId, type HostPressure, ThreadId } from "@lathe/contracts";
+import { useSyncExternalStore } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -10,8 +11,16 @@ import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 type Machine = { readonly environment: { readonly label: string }; hostPressure: HostPressure };
 const state = vi.hoisted(() => ({
   configs: new Map<string, Machine>(),
+  listeners: new Set<() => void>(),
   disconnected: new Set<string>(),
   presentationsAtom: Symbol("presentationsAtom"),
+  canDiagnose: false,
+  diagnoseCalls: [] as Array<{
+    readonly environmentId: string;
+    readonly machineName: string;
+    readonly kinds: ReadonlyArray<string>;
+    readonly pressure: HostPressure;
+  }>,
 }));
 vi.mock("../../state/presentation", () => ({
   environmentPresentations: { presentationsAtom: state.presentationsAtom },
@@ -32,7 +41,14 @@ vi.mock("@effect/atom-react", async (importOriginal) => {
   };
 });
 vi.mock("../../state/entities", () => ({
-  useServerConfigs: () => state.configs,
+  useServerConfigs: () =>
+    useSyncExternalStore(
+      (listener) => {
+        state.listeners.add(listener);
+        return () => state.listeners.delete(listener);
+      },
+      () => state.configs,
+    ),
   useThreadShell: () => null,
 }));
 vi.mock("../chat/useForceStopThread", () => ({
@@ -42,9 +58,29 @@ vi.mock("../chat/useForceStopThread", () => ({
     forceStopThread: async () => {},
   }),
 }));
+vi.mock("./useDiagnoseHostPressure", () => ({
+  useDiagnoseHostPressure: (environmentId: string) => ({
+    canDiagnose: state.canDiagnose,
+    starting: false,
+    diagnose: async (input: {
+      readonly machineName: string;
+      readonly kinds: ReadonlyArray<string>;
+      readonly pressure: HostPressure;
+    }) => {
+      state.diagnoseCalls.push({ environmentId, ...input });
+      return true;
+    },
+  }),
+}));
 
-function setup(machines: Record<string, Partial<HostPressure>>, disconnected: string[] = []) {
+function setup(
+  machines: Record<string, Partial<HostPressure>>,
+  disconnected: string[] = [],
+  options: { readonly canDiagnose?: boolean } = {},
+) {
   state.disconnected = new Set(disconnected);
+  state.canDiagnose = options.canDiagnose ?? false;
+  state.diagnoseCalls = [];
   state.configs = new Map(
     Object.entries(machines).map(([label, pressure]) => [
       EnvironmentId.make(label),
@@ -65,6 +101,7 @@ function setup(machines: Record<string, Partial<HostPressure>>, disconnected: st
       },
     ]),
   );
+  for (const listener of state.listeners) listener();
 }
 
 describe("SidebarHostPressureWarning", () => {
@@ -158,15 +195,50 @@ describe("SidebarHostPressureWarning", () => {
     await act(() => untilClear.click());
     expect(screen.container.textContent).toBe("");
 
-    setup({ cups: { cpu: "severe", severeSince: { cpu: 90_000 } } });
-    // The mocked configs are not reactive, so remount to read the new episode.
-    await screen.rerender(<SidebarHostPressureWarning key="returned" />);
+    await act(() => {
+      setup({ cups: { cpu: "severe", severeSince: { cpu: 90_000 } } });
+    });
     expect(screen.container.textContent).toBe("cups is overloaded");
+    expect(document.querySelector('[data-slot="popover-popup"]')).toBeNull();
   });
 
   it("leaves out a disconnected machine's last reading", async () => {
     setup({ cups: { memory: "severe" }, nucbox: { memory: "severe" } }, ["nucbox"]);
     await using screen = await render(<SidebarHostPressureWarning />);
     expect(screen.container.textContent).toBe("Memory is slowing agents on cups");
+  });
+
+  it("launches an investigation thread for the strained machine from the warning popover", async () => {
+    setup({ zeus: { cpu: "severe" } }, [], { canDiagnose: true });
+    await using screen = await render(<SidebarHostPressureWarning />);
+    await userEvent.click(screen.getByRole("button", { name: "zeus is overloaded" }));
+    const investigate = page.getByRole("button", { name: "Investigate" });
+    await expect.element(investigate).toBeVisible();
+    await userEvent.click(investigate);
+
+    await vi.waitFor(() => expect(state.diagnoseCalls).toHaveLength(1));
+    expect(state.diagnoseCalls[0]).toMatchObject({
+      environmentId: "zeus",
+      machineName: "zeus",
+      kinds: ["cpu"],
+    });
+  });
+
+  it("offers per-machine investigation buttons when multiple machines are strained", async () => {
+    setup({ cups: { memory: "severe" }, zeus: { disk: "severe", diskFreeBytes: 1_000_000 } }, [], {
+      canDiagnose: true,
+    });
+    await using screen = await render(<SidebarHostPressureWarning />);
+    await userEvent.click(screen.getByRole("button", { name: "2 machines need attention" }));
+    const investigateZeus = page.getByRole("button", { name: "Investigate zeus" });
+    await expect.element(investigateZeus).toBeVisible();
+    await userEvent.click(investigateZeus);
+
+    await vi.waitFor(() => expect(state.diagnoseCalls).toHaveLength(1));
+    expect(state.diagnoseCalls[0]).toMatchObject({
+      environmentId: "zeus",
+      machineName: "zeus",
+      kinds: ["disk"],
+    });
   });
 });
