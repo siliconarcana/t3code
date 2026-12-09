@@ -159,6 +159,7 @@ export interface PressureSample {
   /** Linux PSI avg60 percentages; a minute, so a build's burst is not an overload. */
   readonly cpuSome: number | null;
   readonly ioFull: number | null;
+  readonly agentsIoFull: number | null;
   /** One-minute load average per CPU, where PSI is missing. */
   readonly loadPerCpu: number | null;
   /** Share of CPU time idle since the previous sample. */
@@ -272,7 +273,10 @@ export function nextPressureLevels(
             sample.cpuIdle,
           )
         : previous.cpu;
-  const io = sample.ioFull === null ? previous.io : grade(previous.io, sample.ioFull, 10, 30);
+  // Host IO PSI rises whenever a job outside Lathe waits on another disk while the host is
+  // otherwise idle, so prefer the agents slice's own io.pressure when available.
+  const ioFull = sample.agentsIoFull ?? sample.ioFull;
+  const io = ioFull === null ? previous.io : grade(previous.io, ioFull, 10, 30);
   const disk =
     sample.diskFreeBytes === null || sample.diskTotalBytes === null
       ? previous.disk
@@ -449,8 +453,10 @@ const make = Effect.fn("makeHostResources")(function* () {
     const memoryPsi = linux ? yield* readFile("/proc/pressure/memory") : "";
     const cpuPsi = linux ? yield* readFile("/proc/pressure/cpu") : "";
     const ioPsi = linux ? yield* readFile("/proc/pressure/io") : "";
-    const agentsPsi =
+    const agentsMemoryPsi =
       agents === undefined ? "" : yield* readFile(`/sys/fs/cgroup${agents.slice}/memory.pressure`);
+    const agentsIoPsi =
+      agents === undefined ? "" : yield* readFile(`/sys/fs/cgroup${agents.slice}/io.pressure`);
     const meminfo = agents === undefined ? "" : yield* readFile("/proc/meminfo");
     const memoryAvailable = /^MemAvailable:\s+(\d+)\s+kB$/m.exec(meminfo)?.[1];
     const memoryTotal = /^MemTotal:\s+(\d+)\s+kB$/m.exec(meminfo)?.[1];
@@ -499,7 +505,7 @@ const make = Effect.fn("makeHostResources")(function* () {
     const sample: PressureSample = {
       memorySome: psiAverage(memoryPsi, "some", "avg10"),
       memoryFull: psiAverage(memoryPsi, "full", "avg10"),
-      agentsMemoryFull: psiAverage(agentsPsi, "full", "avg10"),
+      agentsMemoryFull: psiAverage(agentsMemoryPsi, "full", "avg10"),
       memoryAvailableShare:
         memoryAvailable === undefined || memoryTotal === undefined || Number(memoryTotal) === 0
           ? null
@@ -507,6 +513,7 @@ const make = Effect.fn("makeHostResources")(function* () {
       darwinMemoryLevel,
       cpuSome,
       ioFull: psiAverage(ioPsi, "full", "avg60"),
+      agentsIoFull: psiAverage(agentsIoPsi, "full", "avg60"),
       loadPerCpu,
       cpuIdle,
       diskFreeBytes: disk?.free ?? null,
@@ -521,7 +528,7 @@ const make = Effect.fn("makeHostResources")(function* () {
           ? counts.memory + 1
           : 0,
       cpu: cpuSome === null && (loadPerCpu === null || cpuIdle === null) ? counts.cpu + 1 : 0,
-      io: sample.ioFull === null ? counts.io + 1 : 0,
+      io: sample.ioFull === null && sample.agentsIoFull === null ? counts.io + 1 : 0,
       disk: disk === null ? counts.disk + 1 : 0,
     }));
     const graded = nextPressureLevels(previous, sample);
