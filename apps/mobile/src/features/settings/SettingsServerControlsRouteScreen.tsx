@@ -1,7 +1,7 @@
 import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react-native";
 import { useNavigation } from "@react-navigation/native";
 import { SettingsRow } from "./components/SettingsRow";
-import { AuthSettingsWriteScope } from "@lathe/contracts";
+import { AuthOrchestrationOperateScope, AuthSettingsWriteScope } from "@lathe/contracts";
 import { readEnvironmentScope, useEnvironmentsWithScope } from "../../state/session";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -30,6 +30,7 @@ import { SettingsScreen } from "./components/SettingsScreen";
 import { useSettingsEnvironmentMenu } from "./components/SettingsEnvironmentFilterHeader";
 import { BranchNamingSettings } from "./components/BranchNamingSettings";
 import { DatabaseStorageNotice } from "./components/DatabaseStorageNotice";
+import { HostPressureDiagnosisSettings } from "./components/HostPressureDiagnosisSettings";
 import { ListChoiceRow as SettingsChoiceRow } from "../../components/ui/ListChoiceRow";
 import { SettingsControlRow } from "./components/SettingsControlRow";
 import { SettingsSection } from "./components/SettingsSection";
@@ -227,6 +228,10 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
   const { selectedTargets, projectGroups, selectedProjectKey } = useSettingsEnvironmentFilter();
   const selectedProject = projectGroups.find((group) => group.key === selectedProjectKey);
   const writableEnvironments = useEnvironmentsWithScope(selectedTargets, AuthSettingsWriteScope);
+  const operableEnvironments = useEnvironmentsWithScope(
+    selectedTargets,
+    AuthOrchestrationOperateScope,
+  );
   const projectSelected = selectedProjectKey !== null;
   const targets = resolveMobileSettingsTargets(
     selectedTargets,
@@ -245,6 +250,9 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
   const canWriteSettings =
     targets.length > 0 &&
     targets.every((target) => writableEnvironments.has(target.environment.environmentId));
+  const canOperateThreads =
+    targets.length > 0 &&
+    targets.every((target) => operableEnvironments.has(target.environment.environmentId));
   const displayTargets = pendingWrites > 0 && pendingTargets !== null ? pendingTargets : targets;
   const hasConnectedSelection = targets.length > 0;
   const reference = displayTargets[0] ?? null;
@@ -300,8 +308,11 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
     }
     if (
       !hasConnectedSelection ||
-      !targets.every((target) =>
-        readEnvironmentScope(target.environment.environmentId, AuthSettingsWriteScope),
+      !targets.every(
+        (target) =>
+          readEnvironmentScope(target.environment.environmentId, AuthSettingsWriteScope) &&
+          (patch.hostPressureDiagnosisPrompt === undefined ||
+            readEnvironmentScope(target.environment.environmentId, AuthOrchestrationOperateScope)),
       )
     )
       return;
@@ -756,6 +767,22 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                     />
                   </View>
                 </SettingsSection>
+                {!projectSelected ? (
+                  <HostPressureDiagnosisSettings
+                    key={targetsKey}
+                    environmentIds={selectedTargets.map((target) => target.environmentId)}
+                    modelSelections={targets.map(
+                      (target) => target.settings.hostPressureDiagnosisModelSelection,
+                    )}
+                    prompt={uniform("hostPressureDiagnosisPrompt")}
+                    promptPermissionDenied={canWriteSettings && !canOperateThreads}
+                    disabled={{
+                      model: disabledFor("hostPressureDiagnosisModelSelection"),
+                      prompt: disabledFor("hostPressureDiagnosisPrompt") || !canOperateThreads,
+                    }}
+                    onChange={write}
+                  />
+                ) : null}
               </>
             ) : null}
           </>

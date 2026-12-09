@@ -78,6 +78,35 @@ describe("fallbackTextGenerationModelSelection", () => {
       applyServerSettingsPatch(settings, { fallbackModelSelection: null }).fallbackModelSelection,
     ).toBeNull();
   });
+
+  it("replaces and clears hostPressureDiagnosisModelSelection without carrying stale options", () => {
+    const nextSelection = { instanceId: ProviderInstanceId.make("antigravity"), model: "neon" };
+    const settings = applyServerSettingsPatch(
+      {
+        ...DEFAULT_SERVER_SETTINGS,
+        hostPressureDiagnosisModelSelection: {
+          ...nextSelection,
+          model: "old",
+          options: [{ id: "reasoningEffort", value: "high" }],
+        },
+      },
+      {
+        hostPressureDiagnosisModelSelection: nextSelection,
+        hostPressureDiagnosisPrompt: "Inspect processes first.",
+      },
+    );
+    expect(settings.hostPressureDiagnosisModelSelection).toEqual(nextSelection);
+    expect(settings.hostPressureDiagnosisPrompt).toBe("Inspect processes first.");
+    expect(
+      applyServerSettingsPatch(settings, {
+        hostPressureDiagnosisModelSelection: null,
+        hostPressureDiagnosisPrompt: "",
+      }),
+    ).toMatchObject({
+      hostPressureDiagnosisModelSelection: null,
+      hostPressureDiagnosisPrompt: "",
+    });
+  });
   it.each(["claude_work", "opencode"])("uses the configured driver's text model for %s", (id) => {
     const configured = ProviderInstanceId.make(id);
     const providerInstances = {

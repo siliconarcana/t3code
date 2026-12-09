@@ -13137,5 +13137,31 @@
   "6f753f62eed88a9d": "Afficher les indicateurs",
   "aa3b2970381c4e9e": "Running",
   "fae1244a3af0c0e2": "Failed",
-  "e5ca0218fa573ecb": "Finished"
+  "e5ca0218fa573ecb": "Finished",
+  "6b907186dd513c0c": ["Investiguer ", ["name"]],
+  "ef504ed071f69a44": "Démarrage...",
+  "8191a8fb7cc02b4e": "Investiguer",
+  "8e2f452786d01b5a": "Impossible de démarrer l'investigation",
+  "b26b6a12ac3ca891": ["Aucun agent de code activé n'est disponible sur ", ["machine"], "."],
+  "c07c9ef0ab4fde48": "alertes de ressources",
+  "a483c0048d6f9d1d": "surcharge",
+  "98aa6d7f57c02619": "investiguer",
+  "3737135e29c90c1e": [
+    ["environment"],
+    " : mettez à jour Lathe sur cet environnement pour enregistrer ce paramètre."
+  ],
+  "baac73df2b3ea4b7": "Par défaut",
+  "caf49df0872da330": "Alertes de ressources",
+  "17dedcaa64bf31f9": "Sélectionnez un environnement pour choisir un modèle.",
+  "1581a815ac7792a2": "Fournisseur, modèle et effort pour investiguer les alertes de ressources.",
+  "b02ac33f6cf210ee": "Suivre le modèle par défaut de cet environnement.",
+  "0246bb3a6fa8f173": "Indisponible dans cet environnement",
+  "49ab5e040eb4df48": "Nécessite l'autorisation d'exécuter des fils dans tous les environnements sélectionnés.",
+  "dcc6fee8938c9365": "Les détails en direct de l'alerte sont ajoutés automatiquement lors du lancement d'une investigation.",
+  "29032a08d08f7870": "Prompt d'investigation des alertes",
+  "de5d9df7c442d3b1": "Mixte. Saisissez un prompt pour tous les environnements sélectionnés.",
+  "d54b6d24f7d6925f": "Modèle d'investigation des alertes",
+  "ba7a382e02504826": "Réinitialiser par défaut sur tous les éléments sélectionnés",
+  "0f2104c5dd50a524": "Prompt d'investigation des alertes",
+  "6d49999f19231b80": "Réinitialiser"
 }

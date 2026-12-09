@@ -13129,5 +13129,31 @@
   "6f753f62eed88a9d": "Live-Anzeigen einblenden",
   "aa3b2970381c4e9e": "Running",
   "fae1244a3af0c0e2": "Failed",
-  "e5ca0218fa573ecb": "Finished"
+  "e5ca0218fa573ecb": "Finished",
+  "6b907186dd513c0c": [["name"], " untersuchen"],
+  "ef504ed071f69a44": "Wird gestartet...",
+  "8191a8fb7cc02b4e": "Untersuchen",
+  "8e2f452786d01b5a": "Untersuchung konnte nicht gestartet werden",
+  "b26b6a12ac3ca891": ["Auf ", ["machine"], " ist kein aktivierter Coding-Agent verfügbar."],
+  "c07c9ef0ab4fde48": "ressourcenwarnungen",
+  "a483c0048d6f9d1d": "überlastung",
+  "98aa6d7f57c02619": "untersuchen",
+  "3737135e29c90c1e": [
+    ["environment"],
+    ": Aktualisiere Lathe in dieser Umgebung, um diese Einstellung zu speichern."
+  ],
+  "baac73df2b3ea4b7": "Standard",
+  "caf49df0872da330": "Ressourcenwarnungen",
+  "17dedcaa64bf31f9": "Wähle eine Umgebung aus, um ein Modell zu wählen.",
+  "1581a815ac7792a2": "Anbieter, Modell und Aufwand zum Untersuchen von Ressourcenwarnungen.",
+  "b02ac33f6cf210ee": "Standardmodell dieser Umgebung verwenden.",
+  "0246bb3a6fa8f173": "In dieser Umgebung nicht verfügbar",
+  "49ab5e040eb4df48": "Erfordert die Berechtigung, Threads in allen ausgewählten Umgebungen auszuführen.",
+  "dcc6fee8938c9365": "Aktuelle Warnungsdetails werden beim Starten einer Untersuchung automatisch angehängt.",
+  "29032a08d08f7870": "Prompt für Warnungsuntersuchungen",
+  "de5d9df7c442d3b1": "Gemischt. Gib einen Prompt für alle ausgewählten Umgebungen ein.",
+  "d54b6d24f7d6925f": "Modell für Warnungsuntersuchungen",
+  "ba7a382e02504826": "Für alle ausgewählten auf Standard zurücksetzen",
+  "0f2104c5dd50a524": "Prompt für Warnungsuntersuchungen",
+  "6d49999f19231b80": "Zurücksetzen"
 }

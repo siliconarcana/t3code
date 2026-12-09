@@ -22554,5 +22554,27 @@
     },
     " waiting on you"
   ],
-  "025538a612b475ea": "Skip"
+  "025538a612b475ea": "Skip",
+  "4f6e2a176a8447b1": ["Unavailable on ", ["environment"]],
+  "0246bb3a6fa8f173": "Unavailable on this environment",
+  "caf49df0872da330": "Resource warnings",
+  "b4f668f77f5866c5": "Provider, model, and effort used when starting an investigation thread from a resource warning. Default follows this environment's default model.",
+  "cd8dfb1d09317309": "Reset warning investigation model to default",
+  "a3ac82721d42915f": "Warning investigation model",
+  "baac73df2b3ea4b7": "Default",
+  "c534fb32ce75f365": "Warning investigation model not saved",
+  "f67b443c1c320afd": "Prompt sent to the new thread when you investigate a resource warning. Live warning details (machine, pressure type, disk space, and heaviest agents) are appended automatically.",
+  "49ab5e040eb4df48": "Requires permission to operate threads on all selected environments.",
+  "b4b5794e43cf603d": "Reset warning investigation prompt to default",
+  "29032a08d08f7870": "Warning investigation prompt",
+  "bf2781270ccf120e": "Mixed. Enter a prompt to apply to all selected environments.",
+  "b207aaee1fa743d8": "Connect an environment to choose a model.",
+  "1d0e73699664d204": "overload warning resource pressure diagnose investigate model provider effort cpu memory disk",
+  "e38d38694375585c": "overload warning resource pressure diagnose investigate prompt instructions template cpu memory disk",
+  "6b907186dd513c0c": ["Investigate ", ["name"]],
+  "d767248f5efc3505": "Starting...",
+  "6b0492c654d763a8": "Investigate",
+  "c86cbdf8889a91b9": "Configure",
+  "8e2f452786d01b5a": "Could not start investigation",
+  "b26b6a12ac3ca891": ["No enabled coding agent is available on ", ["machine"], "."]
 }

@@ -417,6 +417,12 @@ export function makeManagedProviders(
       reviewGuideModelSelection: allowedSelection(settings, settings.reviewGuideModelSelection)
         ? settings.reviewGuideModelSelection
         : null,
+      hostPressureDiagnosisModelSelection: allowedSelection(
+        settings,
+        settings.hostPressureDiagnosisModelSelection,
+      )
+        ? settings.hostPressureDiagnosisModelSelection
+        : null,
     };
     cache.set(settings, result);
     return result;

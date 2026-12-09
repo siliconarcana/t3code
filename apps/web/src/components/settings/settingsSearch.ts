@@ -1212,6 +1212,28 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("OTel OTLP telemetry export endpoints logs traces metrics Grafana")],
   },
   {
+    id: "host-pressure-diagnosis-model",
+    title: msg("Warning investigation model"),
+    to: "/settings/maintenance",
+    scope: "environment-defaults",
+    searchTerms: [
+      msg(
+        "overload warning resource pressure diagnose investigate model provider effort cpu memory disk",
+      ),
+    ],
+  },
+  {
+    id: "host-pressure-diagnosis-prompt",
+    title: msg("Warning investigation prompt"),
+    to: "/settings/maintenance",
+    scope: "environment-defaults",
+    searchTerms: [
+      msg(
+        "overload warning resource pressure diagnose investigate prompt instructions template cpu memory disk",
+      ),
+    ],
+  },
+  {
     id: "diagnostics",
     title: msg("Diagnostics"),
     to: "/settings/maintenance",

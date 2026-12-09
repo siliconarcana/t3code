@@ -32,6 +32,7 @@ import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/prefer
 import { environmentPresentations } from "../../state/presentation";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { hostPressureAgentUsage } from "./hostPressureAgentUsage";
+import { useDiagnoseHostPressure } from "./useDiagnoseHostPressure";
 
 type GT = ReturnType<typeof useGT>;
 export type OpenThread = (target: {
@@ -256,7 +257,38 @@ function SingleMachineDetails(props: {
         </View>
       ))}
       <AgentRows entry={props.entry} onOpenThread={props.onOpenThread} />
+      <InvestigateAction entry={props.entry} onOpenThread={props.onOpenThread} />
     </>
+  );
+}
+
+function InvestigateAction(props: { readonly entry: Strained; readonly onOpenThread: OpenThread }) {
+  const gt = useGT();
+  const { canDiagnose, starting, diagnose } = useDiagnoseHostPressure(props.entry.environmentId);
+  if (!canDiagnose) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={gt`Investigate ${{ name: props.entry.label }}`}
+      disabled={starting}
+      hitSlop={8}
+      onPress={() => {
+        void diagnose({
+          machineName: props.entry.label,
+          kinds: props.entry.kinds,
+          pressure: props.entry.pressure,
+        }).then((threadId) => {
+          if (threadId !== null) {
+            props.onOpenThread({ environmentId: props.entry.environmentId, threadId });
+          }
+        });
+      }}
+      className={`self-start rounded-lg border border-border px-2.5 py-1 active:opacity-70 ${starting ? "opacity-50" : ""}`}
+    >
+      <AppText textRole="footnote" className="font-t3-medium text-foreground">
+        {starting ? gt`Starting...` : gt`Investigate`}
+      </AppText>
+    </Pressable>
   );
 }
 
@@ -285,15 +317,18 @@ function MachinesDetails(props: {
       ))}
       {props.strained.map((entry) => (
         <View key={entry.environmentId} className="gap-2 border-t border-border pt-2">
-          <View className="gap-0.5">
-            <AppText textRole="footnote" className="font-t3-medium text-foreground">
-              {entry.label}
-            </AppText>
-            {kinds.length > 1 ? (
-              <AppText textRole="caption" className="text-foreground-muted">
-                {[...new Set(entry.kinds.map((kind) => kindTitle(gt, kind, null)))].join(" · ")}
+          <View className="flex-row items-center justify-between gap-2">
+            <View className="min-w-0 flex-1 gap-0.5">
+              <AppText textRole="footnote" className="font-t3-medium text-foreground">
+                {entry.label}
               </AppText>
-            ) : null}
+              {kinds.length > 1 ? (
+                <AppText textRole="caption" className="text-foreground-muted">
+                  {[...new Set(entry.kinds.map((kind) => kindTitle(gt, kind, null)))].join(" · ")}
+                </AppText>
+              ) : null}
+            </View>
+            <InvestigateAction entry={entry} onOpenThread={props.onOpenThread} />
           </View>
           <AgentRows entry={entry} onOpenThread={props.onOpenThread} />
         </View>
