@@ -273,6 +273,7 @@ const quiet: HostResources.PressureSample = {
   darwinMemoryLevel: null,
   cpuSome: 0,
   ioFull: 0,
+  agentsIoFull: 0,
   loadPerCpu: null,
   cpuIdle: null,
   diskFreeBytes: 500 * GiB,
@@ -286,6 +287,7 @@ const unread: HostResources.PressureSample = {
   darwinMemoryLevel: null,
   cpuSome: null,
   ioFull: null,
+  agentsIoFull: null,
   loadPerCpu: null,
   cpuIdle: null,
   diskFreeBytes: null,
@@ -422,9 +424,15 @@ describe("pressure levels", () => {
       expected: {},
     },
     {
-      name: "storage stalling every task",
+      name: "storage stalling agents",
       previous: {},
-      sample: { ...quiet, ioFull: 12 },
+      sample: { ...quiet, agentsIoFull: 12 },
+      expected: { io: "elevated" },
+    },
+    {
+      name: "storage stalling every task without an agents slice",
+      previous: {},
+      sample: { ...unread, ioFull: 12 },
       expected: { io: "elevated" },
     },
     {
@@ -474,6 +482,14 @@ describe("pressure levels", () => {
     expect(HostResources.nextPressureLevels(levels({ cpu: "severe" }), capped).cpu).toBe("none");
   });
 
+  it("does not blame storage while only a job outside Lathe stalls on another disk", () => {
+    // Host IO PSI `full` rises whenever a background job on another pool waits on disk while the
+    // host is otherwise idle, even though agents are not stalling.
+    const outside = { ...quiet, ioFull: 50, agentsIoFull: 0 };
+    expect(HostResources.nextPressureLevels(levels({}), outside).io).toBe("none");
+    expect(HostResources.nextPressureLevels(levels({ io: "severe" }), outside).io).toBe("none");
+  });
+
   it("stops blaming memory once the agents recover while a job outside Lathe keeps stalling", () => {
     const outside = { ...quiet, memorySome: 35, memoryFull: 33, memoryAvailableShare: 0.18 };
     let current = HostResources.nextPressureLevels(levels({}), {
@@ -496,6 +512,9 @@ describe("HostResources pressure on Linux", () => {
       "/proc/pressure/cpu": ["some avg10=90.00 avg60=75.00\nfull avg10=0.00 avg60=0.00\n"],
       "/proc/pressure/io": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
       "/sys/fs/cgroup/agents/memory.pressure": ["some avg10=0.00\nfull avg10=0.00\n"],
+      "/sys/fs/cgroup/agents/io.pressure": [
+        "some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n",
+      ],
       [`/sys/fs/cgroup${scope}/memory.current`]: [`${900 * MiB}\n`],
       [`/sys/fs/cgroup${scope}/cpu.stat`]: ["usage_usec 0\n", "usage_usec 15000000\n"],
       ...overrides,
@@ -668,6 +687,47 @@ describe("HostResources pressure on Linux", () => {
           "/proc/pressure/memory": [""],
           "/proc/pressure/cpu": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
           "/sys/fs/cgroup/agents/memory.pressure": ["some avg10=90.00\nfull avg10=85.00\n"],
+        }),
+      ),
+    ),
+  );
+
+  it.effect(
+    "ignores host IO pressure from jobs outside Lathe while the agents slice stays calm",
+    () =>
+      Effect.gen(function* () {
+        setup();
+        const hostResources = yield* HostResources.HostResources;
+        const pressure = yield* hostResources.readPressure;
+        expect(pressure.io).toBe("none");
+      }).pipe(
+        Effect.provide(
+          pressured({
+            "/proc/pressure/cpu": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
+            "/proc/pressure/io": ["some avg10=55.00 avg60=52.00\nfull avg10=50.00 avg60=50.00\n"],
+            "/sys/fs/cgroup/agents/io.pressure": [
+              "some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n",
+            ],
+          }),
+        ),
+      ),
+  );
+
+  it.effect("keeps agent-slice IO pressure while host IO PSI is unreadable", () =>
+    Effect.gen(function* () {
+      setup();
+      const hostResources = yield* HostResources.HostResources;
+      let pressure = yield* hostResources.readPressure;
+      for (let sample = 0; sample < 7; sample++) pressure = yield* hostResources.readPressure;
+      expect(pressure.io).toBe("severe");
+    }).pipe(
+      Effect.provide(
+        pressured({
+          "/proc/pressure/cpu": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
+          "/proc/pressure/io": [""],
+          "/sys/fs/cgroup/agents/io.pressure": [
+            "some avg10=40.00 avg60=40.00\nfull avg10=35.00 avg60=35.00\n",
+          ],
         }),
       ),
     ),
