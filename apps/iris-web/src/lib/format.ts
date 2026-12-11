@@ -233,6 +233,42 @@ export function sortAccountsByAvailability(
   );
 }
 
+const DEFAULT_NAME_PREFIX: Record<ProviderId, string> = {
+  anthropic: "claude",
+  openai_codex: "codex",
+  antigravity: "antigravity",
+  openrouter: "openrouter",
+  openai_api: "openai",
+};
+
+// Splits a name around the last number before any "@", e.g. "claude-4@x" -> ["claude-", 4, "@x"].
+function splitNumberedName(name: string): [string, number, string] | undefined {
+  const at = name.indexOf("@");
+  const local = at === -1 ? name : name.slice(0, at);
+  const match = /^(.*?)(\d+)(\D*)$/u.exec(local);
+  if (!match) return undefined;
+  return [match[1]!, Number(match[2]), `${match[3]!}${at === -1 ? "" : name.slice(at)}`];
+}
+
+export function suggestAccountName(
+  accounts: ReadonlyArray<AccountStatus>,
+  provider: ProviderId,
+): string {
+  let template: [string, string] = [`${DEFAULT_NAME_PREFIX[provider]}-`, ""];
+  let next = 1;
+  for (const account of accounts) {
+    if (account.provider !== provider) continue;
+    const parts = splitNumberedName(account.name);
+    if (parts && parts[1] + 1 > next) {
+      template = [parts[0], parts[2]];
+      next = parts[1] + 1;
+    }
+  }
+  const taken = new Set(accounts.map((account) => account.name.toLowerCase()));
+  while (taken.has(`${template[0]}${next}${template[1]}`.toLowerCase())) next += 1;
+  return `${template[0]}${next}${template[1]}`;
+}
+
 export interface JoinedModelRoute {
   readonly route: Route;
   readonly fallback: Route | undefined;

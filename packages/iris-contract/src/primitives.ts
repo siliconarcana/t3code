@@ -11,3 +11,7 @@ export type ProviderId = typeof ProviderId.Type;
 
 export const AccountType = Schema.Literals(["oauth", "api_key"]);
 export type AccountType = typeof AccountType.Type;
+
+export function accountTypeForProvider(provider: ProviderId): AccountType {
+  return provider === "openrouter" || provider === "openai_api" ? "api_key" : "oauth";
+}

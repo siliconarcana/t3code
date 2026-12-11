@@ -5,7 +5,7 @@ import { AccountType, ProviderId } from "./primitives.ts";
 import { ReloginSessionView } from "./relogin.ts";
 import { IrisSettings } from "./settings.ts";
 
-export { AccountType, ProviderId } from "./primitives.ts";
+export { AccountType, accountTypeForProvider, ProviderId } from "./primitives.ts";
 
 export const AccountState = Schema.Literals([
   "live",
