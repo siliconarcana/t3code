@@ -2,6 +2,7 @@ import type { ExpoConfig } from "expo/config";
 
 import { BRAND_ASSET_PATHS } from "../../scripts/lib/brand-assets.ts";
 import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
+import { forkMobileConfig, forkMobileVariants } from "./forkMobileConfig.ts";
 
 type AppVariant = "development" | "preview" | "production";
 
@@ -71,9 +72,9 @@ const RELEASE_ASSETS = {
   androidNotificationColor: "#FFFFFF",
 } as const;
 
-const VARIANT_CONFIG = {
+const VARIANT_CONFIG = forkMobileVariants({
   development: {
-    appName: "T3 Code Dev",
+    appName: "Lathe Dev",
     scheme: "t3code-dev",
     iosBundleIdentifier: "com.t3tools.t3code.dev",
     androidPackage: "com.t3tools.t3code.dev",
@@ -81,7 +82,7 @@ const VARIANT_CONFIG = {
     assets: DEVELOPMENT_ASSETS,
   },
   preview: {
-    appName: "T3 Code Preview",
+    appName: "Lathe Preview",
     scheme: "t3code-preview",
     iosBundleIdentifier: "com.t3tools.t3code.preview",
     androidPackage: "com.t3tools.t3code.preview",
@@ -89,14 +90,14 @@ const VARIANT_CONFIG = {
     assets: PREVIEW_ASSETS,
   },
   production: {
-    appName: "T3 Code",
+    appName: "Lathe",
     scheme: "t3code",
     iosBundleIdentifier: "com.t3tools.t3code",
     androidPackage: "com.t3tools.t3code",
     relyingParty: "clerk.t3.codes",
     assets: RELEASE_ASSETS,
   },
-} as const;
+} as const);
 
 function resolveAppVariant(value: string | undefined): AppVariant {
   switch (value) {
@@ -142,7 +143,7 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
       {
         name: "SubscriptionUsage",
         displayName: "Subscription usage",
-        description: "Subscription quotas from your connected T3 Code environments.",
+        description: "Subscription quotas from your connected Lathe environments.",
         ios: {
           configuration: {
             title: "Subscription usage",
@@ -194,7 +195,7 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
       {
         name: "AgentActivity",
         displayName: "Agent Activity",
-        description: "Shows the current state of active T3 Code agents.",
+        description: "Shows the current state of active Lathe agents.",
         android: null,
         ios: {
           supportedFamilies: ["systemSmall", "systemMedium", "accessoryRectangular"],
@@ -277,11 +278,11 @@ const config: ExpoConfig = {
         NSAllowsArbitraryLoads: true,
       },
       NSLocalNetworkUsageDescription:
-        "Allow T3 Code to connect to T3 Code servers on your local network or tailnet.",
+        "Allow Lathe to connect to Lathe servers on your local network or tailnet.",
       // Built with the iOS 27 SDK, only view controllers can hide or style the status bar.
       UIViewControllerBasedStatusBarAppearance: true,
       NSPhotoLibraryAddUsageDescription:
-        "Allow T3 Code to save images and videos to your photo library.",
+        "Allow Lathe to save images and videos to your photo library.",
       // System picture in picture needs background audio to start and survive outside the app.
       UIBackgroundModes: ["audio"],
       ITSAppUsesNonExemptEncryption: false,
@@ -406,7 +407,7 @@ const config: ExpoConfig = {
     [
       "expo-audio",
       {
-        microphonePermission: "Allow T3 Code to use your microphone for voice input.",
+        microphonePermission: "Allow Lathe to use your microphone for voice input.",
         recordAudioAndroid: true,
         enableBackgroundPlayback: true,
         enableBackgroundRecording: false,
@@ -416,7 +417,7 @@ const config: ExpoConfig = {
       "expo-camera",
       {
         cameraPermission:
-          "Allow T3 Code to use your camera to scan pairing QR codes and take photos to attach.",
+          "Allow Lathe to use your camera to scan pairing QR codes and take photos to attach.",
         microphonePermission: false,
         barcodeScannerEnabled: true,
         recordAudioAndroid: false,
@@ -427,7 +428,7 @@ const config: ExpoConfig = {
       {
         photosPermission: false,
         // `false` makes this plugin add RECORD_AUDIO to blockedPermissions, breaking Android dictation.
-        microphonePermission: "Allow T3 Code to use your microphone for voice input.",
+        microphonePermission: "Allow Lathe to use your microphone for voice input.",
       },
     ],
     [
@@ -509,4 +510,4 @@ const config: ExpoConfig = {
   },
 };
 
-export default config;
+export default forkMobileConfig(config);

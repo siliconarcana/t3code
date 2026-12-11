@@ -2,6 +2,7 @@
   "apps/desktop/src/app/DesktopEditionIcon.test.ts",
   "apps/desktop/src/ssh/DesktopSshEnvironmentFork.test.ts",
   "apps/desktop/src/ssh/DesktopSshOutputLog.test.ts",
+  "apps/mobile/forkMobileConfig.test.ts",
   "apps/mobile/src/features/threads/ReadoutDock.test.tsx",
   "apps/server/src/fork/DocumentComments.test.ts",
   "apps/server/src/fork/readout/CommandReadouts.test.ts",

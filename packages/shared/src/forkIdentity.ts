@@ -80,6 +80,33 @@ export const FORK_IDENTITY = Object.freeze({
       wmClass: "lathe-dev",
     }),
   }),
+  /**
+   * The mobile app ships from James's Apple team and Expo account. Its schemes
+   * differ from the desktop's because iOS apps also install on Apple silicon Macs.
+   */
+  mobile: Object.freeze({
+    expoOwner: "jamesainslies-team",
+    expoSlug: "lathe",
+    easProjectId: "3d3c85b9-b856-41a8-8622-40774bca144a",
+    appleTeamId: "3U3UBDKJSF",
+    variants: Object.freeze({
+      production: Object.freeze({
+        appName: "Lathe",
+        scheme: "lathe-mobile",
+        appId: "us.ainslies.lathe",
+      }),
+      preview: Object.freeze({
+        appName: "Lathe Preview",
+        scheme: "lathe-mobile-preview",
+        appId: "us.ainslies.lathe.preview",
+      }),
+      development: Object.freeze({
+        appName: "Lathe Dev",
+        scheme: "lathe-mobile-dev",
+        appId: "us.ainslies.lathe.dev",
+      }),
+    }),
+  }),
 } as const);
 
 /** Widened shape shared by the production and development desktop identifiers. */
@@ -94,6 +121,13 @@ export const forkDesktopIds = (isDevelopment: boolean): ForkDesktopIds =>
 /** `@jamesainslie/lathe@<version or dist-tag>` for npm and npx invocations. */
 export const forkPackageSpec = (versionOrTag: string): string =>
   `${FORK_IDENTITY.npmPackageName}@${versionOrTag}`;
+
+/** Every URL scheme a fork mobile build may register, production first. */
+export const forkMobileSchemes = [
+  FORK_IDENTITY.mobile.variants.production.scheme,
+  FORK_IDENTITY.mobile.variants.development.scheme,
+  FORK_IDENTITY.mobile.variants.preview.scheme,
+] as const;
 
 /** Every URL scheme the fork desktop registers, production first. */
 export const forkDesktopSchemes = [

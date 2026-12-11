@@ -273,12 +273,12 @@
   "82bcca755b3375da": "O túnel de pré-visualização está desativado lá, então seus servidores locais só abrem no navegador transmitido.",
   "02149a5e94cf92b9": "Este dispositivo não consegue abrir páginas de localhost",
   "01e9eeba94f16e47": [["reason"], " Você ainda pode usar o navegador transmitido para esta aba."],
-  "80b1b0502bbf468b": ["Atualize o T3 Code em ", ["environment"]],
+  "80b1b0502bbf468b": ["Atualize o Lathe em ", ["environment"]],
   "75468727bc97f171": ["Sem conexão com ", ["environment"]],
   "ef0966762e0bc8a2": ["Não é possível acessar ", ["host"]],
   "096be6a2dc8453b0": [
     ["environment"],
-    " executa uma versão do T3 Code que não consegue abrir as páginas de localhost dele neste dispositivo. Atualize-o lá e tente novamente."
+    " executa uma versão do Lathe que não consegue abrir as páginas de localhost dele neste dispositivo. Atualize-o lá e tente novamente."
   ],
   "e0024a2eaf9b5531": [
     "As páginas do localhost de ",
@@ -339,7 +339,7 @@
     ["device"],
     " se conectou pelo ",
     ["product"],
-    ". Se não foi você, remova-o em Configurações → Acesso no T3 Code desse computador."
+    ". Se não foi você, remova-o em Configurações → Acesso no Lathe desse computador."
   ],
   "16af35a8176b0068": [
     [
@@ -352,13 +352,13 @@
     ],
     " pelo ",
     ["product"],
-    ". Se não foi você, remova-os em Configurações → Acesso no T3 Code desse computador."
+    ". Se não foi você, remova-os em Configurações → Acesso no Lathe desse computador."
   ],
   "d1eec66737f59423": [
     ["device"],
     " se conectou pelo ",
     ["product"],
-    ". Se não foi você, remova-o em Configurações → Acesso no T3 Code de cada computador."
+    ". Se não foi você, remova-o em Configurações → Acesso no Lathe de cada computador."
   ],
   "cc883b1cc2dc20e3": [
     [
@@ -371,7 +371,7 @@
     ],
     " pelo ",
     ["product"],
-    ". Se não foi você, remova-os em Configurações → Acesso no T3 Code de cada computador."
+    ". Se não foi você, remova-os em Configurações → Acesso no Lathe de cada computador."
   ],
   "1b724aa461039271": "Negar",
   "24cb27df6ff1c9fc": "Aprovar",
@@ -618,7 +618,7 @@
   "0963bf826f4ad0e4": [
     "Restam ",
     ["free"],
-    " onde o T3 Code guarda seus dados e worktrees. Os agentes falham quando ele enche. Remova os worktrees de que você não precisa mais."
+    " onde o Lathe guarda seus dados e worktrees. Os agentes falham quando ele enche. Remova os worktrees de que você não precisa mais."
   ],
   "79c1175191d93fb9": "O trabalho espera por uma CPU livre a maior parte do tempo, então agentes e builds ficam lentos.",
   "a6932d527b6e3772": "O trabalho espera por leituras e gravações no disco a maior parte do tempo, então os agentes ficam lentos.",
@@ -876,7 +876,7 @@
   "06f372b474ad4cc7": "Ambiente offline",
   "d499607681259951": "Reconecte para carregar as issues.",
   "9d4dd7d1d3c2c1bf": "Issues indisponíveis",
-  "7ee55b9f8c14931c": "Atualize o servidor do T3 Code do ambiente para navegar pelas issues.",
+  "7ee55b9f8c14931c": "Atualize o servidor do Lathe do ambiente para navegar pelas issues.",
   "a20baba0c6f9c47f": "Conectar um ambiente",
   "6302509a41c43566": "Adicione um ambiente em Configurações para navegar pelas issues dele.",
   "ee07a37a7d4fa36f": "Falha ao carregar a próxima página.",
@@ -2411,15 +2411,15 @@
   "27c4ea0622dd8d08": "Nenhum ambiente conectado ainda.",
   "20fb17df3ae85930": "Toque em + para adicionar um.",
   "30744965b7824336": "Desativado",
-  "835ae35fe909dfee": "Os agentes não enviam feedback para a equipe do T3.",
+  "835ae35fe909dfee": "Os agentes não enviam feedback para a equipe do Lathe.",
   "67b629d0f2dcabdb": "Quando eu pedir",
   "0c642bfe7530bfda": "Quando você pede, vê um breve relatório e o envia se aprovar.",
   "7649181bd2173f19": "Automático",
-  "d232289475b3cd64": "Os agentes também relatam por conta própria os problemas que encontram no T3 Code.",
+  "d232289475b3cd64": "Os agentes também relatam por conta própria os problemas que encontram no Lathe.",
   "7f4410b72f4ab572": ["Beta: ", ["feature"]],
   "eaa192350a5a77de": "Checkout rápido de worktree",
-  "4c761353412ba780": "No Mac, clona novos worktrees a partir de um checkout em cache na pasta T3 home em vez de gravar cada arquivo. Usa o checkout normal do Git quando não consegue. Desativar exclui o cache.",
-  "fc15ba6d7a466089": "Os relatórios vão para a equipe do T3. Um relatório que você pede é mostrado primeiro para você em um cartão, com um resumo dos turnos recentes. Ative \"Incluir a conversa\" nele para adicionar as mensagens dos turnos de que o relatório trata.",
+  "4c761353412ba780": "No Mac, clona novos worktrees a partir de um checkout em cache na pasta Lathe home em vez de gravar cada arquivo. Usa o checkout normal do Git quando não consegue. Desativar exclui o cache.",
+  "fc15ba6d7a466089": "Os relatórios vão para a equipe do Lathe. Um relatório que você pede é mostrado primeiro para você em um cartão, com um resumo dos turnos recentes. Ative \"Incluir a conversa\" nele para adicionar as mensagens dos turnos de que o relatório trata.",
   "e16a9dad2a2b646f": "Conecte um ambiente para experimentar os betas dele.",
   "115808deb6cce3ae": "Beta: Feedback dos agentes",
   "0679c5c182b11ff5": ["Beta: Feedback dos agentes · ", ["label"]],
@@ -2851,7 +2851,7 @@
   "ed2b58aa84b4ca1c": "Manter ativo enquanto os agentes trabalham",
   "6422aaf10e826a7a": "Impede que o computador entre em repouso enquanto os agentes trabalham. Fechar a tampa do notebook ainda o coloca em repouso.",
   "b35682794f0edef1": "Conexões",
-  "1afd0a56bbebc351": "Conta T3",
+  "1afd0a56bbebc351": "Conta Lathe",
   "d29aa6295b2ed960": "entrar",
   "15368ca423bc9cd5": "sair",
   "d84e696bb1658803": "login",
@@ -3446,8 +3446,8 @@
   "334d39ccc4da3883": "Inserir valores com segurança",
   "60bdf5a1798475b3": "Inserir com segurança",
   "11635de46626cc0f": "Recusar",
-  "e3254c1ec8eb8f84": "Feedback para a equipe do T3",
-  "5ee0369029c8e8c9": "Enviar este relatório para a equipe do T3?",
+  "e3254c1ec8eb8f84": "Feedback para a equipe do Lathe",
+  "5ee0369029c8e8c9": "Enviar este relatório para a equipe do Lathe?",
   "b8cf226928423636": "Isto é tudo o que sai da sua máquina. Nada é enviado até você tocar em Enviar.",
   "840a2c62208b6191": "Incluir a conversa",
   "3edaf4f782a485b3": "Somente quem pode executar agentes nesta máquina pode enviar ou recusar o relatório.",
@@ -3611,7 +3611,7 @@
   "08ace06c89b1257e": "Concluir login",
   "702686f194689cec": "Não perguntar novamente",
   "688280f8a1e75025": "Desativar",
-  "c5f6aa310d74c0a2": ["Desativar ", ["server"], " para os agentes no T3 Code"],
+  "c5f6aa310d74c0a2": ["Desativar ", ["server"], " para os agentes no Lathe"],
   "2f534072153fe558": "Desativado",
   "a10f79215faceff5": [["preview"], ", desativado"],
   "9fe86c1eda93d28b": ["Imagem indisponível. ", ["detail"]],
@@ -3632,7 +3632,7 @@
   "6d49600afc9dede2": "Nenhuma mensagem aguardando nesta fila.",
   "509a461bc24d0107": "Anexos",
   "7ac271fd763812bc": "Mensagem na fila",
-  "b7054b4c036e62ba": "Enviado pelo T3 Code",
+  "b7054b4c036e62ba": "Enviado pelo Lathe",
   "79dc8f0e03d92a29": "Editando",
   "a4a5a4c55a65e00d": ["Ações da mensagem da fila ", ["number"]],
   "30acc752519ca54c": "Enviar agora",
@@ -4453,10 +4453,10 @@
   "ece7c59acc26a52f": "Resolvendo deltas",
   "72ff7998c0bc5796": "Fazendo checkout dos arquivos",
   "f999afca00c8768e": "Travado",
-  "59c5fe7cd4fb1a64": [["organization"], " gerencia as atualizações do T3 Code."],
+  "59c5fe7cd4fb1a64": [["organization"], " gerencia as atualizações do Lathe."],
   "7447eed7dc069c7a": [
     ["organization"],
-    " gerencia as atualizações do T3 Code. Só é possível instalar versões estáveis."
+    " gerencia as atualizações do Lathe. Só é possível instalar versões estáveis."
   ],
   "78f24f0bffc911e5": [["organization"], " limita as threads a Supervisionado."],
   "3d01047596ba4f86": [["organization"], " limita as threads a Aceitar edições automaticamente."],
@@ -4495,7 +4495,7 @@
   "173fdc5b4643db9d": "Não instalado nesta máquina.",
   "844111bf06abda7b": "Precisa de acesso ao Keychain para ler os cookies.",
   "5200d1e06ba2b6af": "Não há chave de criptografia no seu Keychain. Entre nesse navegador uma vez e tente novamente.",
-  "0992093e87d1b5f3": "Dê ao T3 Code Acesso Total ao Disco em Ajustes do Sistema → Privacidade e Segurança e tente novamente.",
+  "0992093e87d1b5f3": "Dê ao Lathe Acesso Total ao Disco em Ajustes do Sistema → Privacidade e Segurança e tente novamente.",
   "0014fd338f658c7e": "Feche o navegador primeiro para que o banco de dados de cookies possa ser lido.",
   "a9c9b92f663fa340": "Não é possível importar deste navegador nesta plataforma.",
   "d8429a8868b599d8": "Não foi possível acessar o keyring do sistema. Verifique se o keyring da área de trabalho está em execução e desbloqueado e tente novamente.",
@@ -7120,22 +7120,22 @@
     "."
   ],
   "965368591050aaf0": [
-    "Este cliente exige um servidor mais recente. Atualize o T3 Code em ",
+    "Este cliente exige um servidor mais recente. Atualize o Lathe em ",
     ["host"],
     " para se conectar."
   ],
   "061db4286660c980": "Este dispositivo está offline",
   "7ada273df5553bca": "Este dispositivo ainda está carregando o login do T3 Connect",
   "bc1e9f13486ec3a5": [["host"], " está aguardando alguém aprovar este dispositivo"],
-  "ca714c280fd9fb42": [["host"], " usa uma versão antiga do T3 Code"],
+  "ca714c280fd9fb42": [["host"], " usa uma versão antiga do Lathe"],
   "1264a8595d7f54c0": "O relógio deste dispositivo está errado",
   "7f1fbbeca06af652": [["host"], " não está vinculado à sua conta do T3 Connect"],
   "a74cb03733de05dd": "O T3 Connect retornou um erro",
   "9cb566bb725d2984": ["O túnel de ", ["host"], " ainda está sendo configurado"],
   "57dea97fc7fb406f": ["O T3 Connect não está ativado em ", ["host"]],
   "ec84381209552a7a": ["O túnel de ", ["host"], " está offline"],
-  "27a31885be40ef82": ["O túnel funciona, mas o T3 Code em ", ["host"], " não respondeu"],
-  "c817f119311a99c6": ["O T3 Code em ", ["host"], " enviou uma resposta inesperada"],
+  "27a31885be40ef82": ["O túnel funciona, mas o Lathe em ", ["host"], " não respondeu"],
+  "c817f119311a99c6": ["O Lathe em ", ["host"], " enviou uma resposta inesperada"],
   "1eaee247ae41504e": ["O endereço do túnel de ", ["host"], " não foi resolvido"],
   "e10f24b8aaffb6cc": ["A conexão segura com o túnel de ", ["host"], " falhou"],
   "89afd6fd3f7e1da0": ["O túnel de ", ["host"], " recusou a conexão"],
@@ -7145,16 +7145,16 @@
   "c987a6d0235cc6c4": "Este dispositivo não consegue acessar o T3 Connect",
   "8f820ec6dbabefd2": ["Este dispositivo não consegue acessar o túnel de ", ["host"]],
   "5ec39810fe974f5c": ["O T3 Connect não conseguiu acessar o túnel de ", ["host"]],
-  "0bbe62c6cbd99400": ["O T3 Code em ", ["host"], " não aceitou este dispositivo"],
-  "e282b34d59b0880e": ["O T3 Code em ", ["host"], " não respondeu"],
+  "0bbe62c6cbd99400": ["O Lathe em ", ["host"], " não aceitou este dispositivo"],
+  "e282b34d59b0880e": ["O Lathe em ", ["host"], " não respondeu"],
   "b4d3022aeb9a996f": [
     "Em ",
     ["host"],
-    ", verifique Configurações > Compartilhamento e acesso ou execute `t3 connect status`."
+    ", verifique Configurações > Compartilhamento e acesso ou execute `lathe connect status`."
   ],
-  "d4eaf44adb2de0f8": "Conecte este dispositivo à internet. O T3 Code se reconecta sozinho.",
-  "08552abb63854e63": "Aguarde um momento. O T3 Code tenta novamente sozinho.",
-  "a9aca53a57b13707": "Se continuar aguardando, recarregue ou reinicie o T3 Code neste dispositivo.",
+  "d4eaf44adb2de0f8": "Conecte este dispositivo à internet. O Lathe se reconecta sozinho.",
+  "08552abb63854e63": "Aguarde um momento. O Lathe tenta novamente sozinho.",
+  "a9aca53a57b13707": "Se continuar aguardando, recarregue ou reinicie o Lathe neste dispositivo.",
   "d8acbd125d2486c5": [
     "Em um dispositivo já conectado a ",
     ["host"],
@@ -7168,13 +7168,13 @@
     ", abra Configurações > Compartilhamento e acesso e aprove este dispositivo."
   ],
   "047f083c39f5011d": [
-    "Ou execute `t3 auth connect-device approve ",
+    "Ou execute `lathe auth connect-device approve ",
     ["code"],
     "` em ",
     ["host"],
     "."
   ],
-  "33b1f175400de4f4": ["Atualize o T3 Code em ", ["host"], "."],
+  "33b1f175400de4f4": ["Atualize o Lathe em ", ["host"], "."],
   "1bac9f2b328d0f1a": [
     "Ative data e hora automáticas neste dispositivo e em ",
     ["host"],
@@ -7186,18 +7186,18 @@
     ["host"],
     ", abra Configurações > Compartilhamento e acesso e ative o T3 Connect."
   ],
-  "81684ca8d7ca6bbf": "Aguarde um minuto. O T3 Code tenta novamente sozinho.",
-  "e3140340f4f7ee79": "Aguarde alguns minutos. O T3 Code tenta novamente sozinho.",
+  "81684ca8d7ca6bbf": "Aguarde um minuto. O Lathe tenta novamente sozinho.",
+  "e3140340f4f7ee79": "Aguarde alguns minutos. O Lathe tenta novamente sozinho.",
   "e3f82d69d5f4af68": "Se continuar falhando, copie o diagnóstico e relate o problema.",
-  "7abc05cef8b3d900": ["Verifique se ", ["host"], " está ativo e com o T3 Code em execução."],
+  "7abc05cef8b3d900": ["Verifique se ", ["host"], " está ativo e com o Lathe em execução."],
   "39eb7a38b5f05efa": [
     "Uma VPN ou um exit node do Tailscale em ",
     ["host"],
     " pode bloquear o túnel (porta 7844). Desative-o ou libere o túnel."
   ],
-  "a56763037e1858b5": ["Abra ou reinicie o T3 Code em ", ["host"], "."],
+  "a56763037e1858b5": ["Abra ou reinicie o Lathe em ", ["host"], "."],
   "9bf7e48e6694d2cf": ["Verifique se ", ["host"], " está ativo e online."],
-  "0f893843a2967ab5": "Reinicie o T3 Code neste dispositivo.",
+  "0f893843a2967ab5": "Reinicie o Lathe neste dispositivo.",
   "a06bdd94d9a766d7": [
     "Se continuar falhando, remova ",
     ["host"],
@@ -7215,10 +7215,10 @@
     ["host"],
     "."
   ],
-  "7a99d95fa55ab3e0": ["Verifique se o T3 Code está em execução em ", ["host"], "."],
+  "7a99d95fa55ab3e0": ["Verifique se o Lathe está em execução em ", ["host"], "."],
   "908211dc25baaa25": "Tente novamente. Se continuar falhando, copie o diagnóstico.",
   "febd60fc49e52e52": ["Túnel de ", ["host"]],
-  "b96e86ff447bd2d4": ["T3 Code em ", ["host"]],
+  "b96e86ff447bd2d4": ["Lathe em ", ["host"]],
   "19525502f7f9d83d": "Causa",
   "142615b813f083e3": "Status HTTP",
   "5097e97ca9105f0b": "Tentativas",
@@ -7233,7 +7233,7 @@
   "f5ab5f07f6647836": ["O perfil de conexão ", ["connectionId"], " não está disponível."],
   "1b71a62f4551088c": ["A credencial de conexão ", ["connectionId"], " não está disponível."],
   "b0f95cc8f6067cc7": [
-    "Este endereço agora executa outra instalação do T3 Code (",
+    "Este endereço agora executa outra instalação do Lathe (",
     ["actual"],
     ", não ",
     ["expected"],
@@ -7260,7 +7260,7 @@
     ],
     ")."
   ],
-  "5cf3fd826bf6ae4b": ["O T3 Code em ", ["host"], " estava ocupado demais para responder."],
+  "5cf3fd826bf6ae4b": ["O Lathe em ", ["host"], " estava ocupado demais para responder."],
   "8abbb805af80b2a5": "Os detalhes de pareamento são inválidos.",
   "f0d1a3ad1f6a872f": [
     "Esse endereço leva a ",
@@ -7271,11 +7271,11 @@
   "78b74c9039fcde9a": "Só é possível editar ambientes bearer salvos.",
   "3aebd53b885b54da": "A credencial bearer salva não está disponível.",
   "4f2e3ea7099222cb": [
-    "Atualize o T3 Code em ",
+    "Atualize o Lathe em ",
     ["host"],
     " manualmente; ele não consegue se atualizar sozinho."
   ],
-  "6e884dc903f0719b": [["host"], " não voltou em uma versão compatível do T3 Code."],
+  "6e884dc903f0719b": [["host"], " não voltou em uma versão compatível do Lathe."],
   "967e098b5f1cd486": "Disponível",
   "e5178e2feb17b236": "Conectando...",
   "fc6c336587b4276a": "Aguardando aprovação no host",
@@ -7417,7 +7417,7 @@
   "95690dfe04bff138": ["O relay encontrou um erro interno (", ["reason"], ")."],
   "451052f59781a678": "O relay atingiu o tempo limite antes de concluir a solicitação (HTTP 504). Tente novamente em alguns minutos. Se continuar falhando, copie o ID de rastreamento ao relatar o problema.",
   "cd1b7f7fe4209f60": ["O relay retornou um HTTP ", ["status"], " inesperado."],
-  "3fbbc4e8f6c84545": "Ficou offline por um tempo, então o túnel do T3 Connect foi removido. Inicie o T3 Code naquele computador e atualize-o para a versão mais recente para reconectar.",
+  "3fbbc4e8f6c84545": "Ficou offline por um tempo, então o túnel do T3 Connect foi removido. Inicie o Lathe naquele computador e atualize-o para a versão mais recente para reconectar.",
   "2047a3b7ca77f365": "Não foi possível carregar a chave de prova DPoP do relay.",
   "9516251633488486": "A troca do token de acesso DPoP do relay atingiu o tempo limite.",
   "1860144bdea16f13": "A listagem de ambientes do relay atingiu o tempo limite.",
@@ -7549,7 +7549,7 @@
   "805d4132c9755233": "As versões não foram verificadas. Reconecte o host e verifique as versões.",
   "ee8f10f9673d9aa2": "Atualização pendente. As ferramentas necessárias serão instaladas automaticamente no próximo uso. O host precisa de acesso à rede; uma instalação antiga não é usada como alternativa.",
   "97ecf466ac79272d": "As ferramentas necessárias são instaladas automaticamente quando preciso. Verificar as versões não instala nem inicia nada.",
-  "bbbefa11fc9e7955": "O servidor T3 deste ambiente escolhe as versões das ferramentas de dispositivo para si e para seus hosts SSH. Atualize esse servidor para receber versões mais novas; atualizar só o navegador ou o app móvel não atualiza um servidor remoto.",
+  "bbbefa11fc9e7955": "O servidor Lathe deste ambiente escolhe as versões das ferramentas de dispositivo para si e para seus hosts SSH. Atualize esse servidor para receber versões mais novas; atualizar só o navegador ou o app móvel não atualiza um servidor remoto.",
   "eb6ece736b73c30b": "Não há um assinante DPoP disponível para autorizar a solicitação ao ambiente.",
   "1cc3606699b32265": "Não foi possível criar a prova de autorização da solicitação ao ambiente.",
   "b99d23b1147d1483": "Não há um serviço de autorização do relay disponível para a solicitação ao ambiente.",
@@ -7815,12 +7815,12 @@
   "94e485621988ab44": ["Caminho: ", ["path"]],
   "ff56417bdb195448": ["Ambiente: ", ["environment"]],
   "d4c2ae84e841347e": ["Isto remove ", ["count"], " entradas de projeto agrupadas."],
-  "ea3961c00fae83cd": "Essas threads e as threads arquivadas são excluídas do T3 Code. As sessões do provedor são mantidas.",
-  "0cdf698e9e76fe41": "As threads arquivadas são excluídas do T3 Code. As sessões do provedor são mantidas.",
+  "ea3961c00fae83cd": "Essas threads e as threads arquivadas são excluídas do Lathe. As sessões do provedor são mantidas.",
+  "0cdf698e9e76fe41": "As threads arquivadas são excluídas do Lathe. As sessões do provedor são mantidas.",
   "bebcd316dae945d9": "Isto remove apenas as entradas do projeto, não os arquivos no disco.",
   "35dbd4fa0d95b57e": "As outras entradas deste projeto agrupado não são afetadas.",
   "0e54bead1984a4c7": "Esta ação não pode ser desfeita.",
-  "f0c9670c92ee89f0": "Esta sessão do ambiente não é mais válida (invalid_credential). Atualize a página ou feche e reabra o T3 Code.",
+  "f0c9670c92ee89f0": "Esta sessão do ambiente não é mais válida (invalid_credential). Atualize a página ou feche e reabra o Lathe.",
   "f35ed412353e4761": "O ambiente não respondeu à solicitação do PR.",
   "fbd8f6c6e68baa18": "O ambiente foi removido.",
   "d08ccb18ce9f350f": "A conexão HTTP do ambiente não está pronta.",
@@ -8038,7 +8038,7 @@
   "86fd5e56fce46f08": "Hook configurado",
   "983f531acc51c3c2": "Por que estou recebendo esta pergunta?",
   "2f74dfe54d8347e3": "O acesso total ignora as aprovações, mas uma regra de pergunta nas configurações do próprio agente corresponde a esta ação, então ele ainda pergunta. Remova ou restrinja essa regra para parar esses pedidos.",
-  "613b12d302c0a1d3": "O acesso total ignora as aprovações, mas o agente ainda para em algumas verificações de segurança próprias que nenhuma configuração ignora, como uma exclusão cujo caminho ele não consegue verificar. O T3 Code não consegue desativá-las, então confira a solicitação e aprove se for o que você espera.",
+  "613b12d302c0a1d3": "O acesso total ignora as aprovações, mas o agente ainda para em algumas verificações de segurança próprias que nenhuma configuração ignora, como uma exclusão cujo caminho ele não consegue verificar. O Lathe não consegue desativá-las, então confira a solicitação e aprove se for o que você espera.",
   "1c7d050a23500052": [
     [
       "count",
@@ -8823,12 +8823,12 @@
       "status",
       "select",
       {
-        "completed": "Criou threads do T3",
-        "declined": "Recusou-se a criar threads do T3",
-        "failed": "Falha ao criar threads do T3",
-        "inProgress": "Criando threads do T3",
-        "other": "Criando threads do T3",
-        "stopped": "Parou de criar threads do T3"
+        "completed": "Criou threads do Lathe",
+        "declined": "Recusou-se a criar threads do Lathe",
+        "failed": "Falha ao criar threads do Lathe",
+        "inProgress": "Criando threads do Lathe",
+        "other": "Criando threads do Lathe",
+        "stopped": "Parou de criar threads do Lathe"
       }
     ]
   ],
@@ -8837,12 +8837,12 @@
       "status",
       "select",
       {
-        "completed": "Iniciou uma thread do T3",
-        "declined": "Recusou-se a iniciar uma thread do T3",
-        "failed": "Falha ao iniciar uma thread do T3",
-        "inProgress": "Iniciando uma thread do T3",
-        "other": "Iniciando uma thread do T3",
-        "stopped": "Parou de iniciar uma thread do T3"
+        "completed": "Iniciou uma thread do Lathe",
+        "declined": "Recusou-se a iniciar uma thread do Lathe",
+        "failed": "Falha ao iniciar uma thread do Lathe",
+        "inProgress": "Iniciando uma thread do Lathe",
+        "other": "Iniciando uma thread do Lathe",
+        "stopped": "Parou de iniciar uma thread do Lathe"
       }
     ]
   ],
@@ -8851,12 +8851,12 @@
       "status",
       "select",
       {
-        "completed": "Listou threads do T3",
-        "declined": "Recusou-se a listar threads do T3",
-        "failed": "Falha ao listar threads do T3",
-        "inProgress": "Listando threads do T3",
-        "other": "Listando threads do T3",
-        "stopped": "Parou de listar threads do T3"
+        "completed": "Listou threads do Lathe",
+        "declined": "Recusou-se a listar threads do Lathe",
+        "failed": "Falha ao listar threads do Lathe",
+        "inProgress": "Listando threads do Lathe",
+        "other": "Listando threads do Lathe",
+        "stopped": "Parou de listar threads do Lathe"
       }
     ]
   ],
@@ -8865,12 +8865,12 @@
       "status",
       "select",
       {
-        "completed": "Leu uma thread do T3",
-        "declined": "Recusou-se a ler uma thread do T3",
-        "failed": "Falha ao ler uma thread do T3",
-        "inProgress": "Lendo uma thread do T3",
-        "other": "Lendo uma thread do T3",
-        "stopped": "Parou de ler uma thread do T3"
+        "completed": "Leu uma thread do Lathe",
+        "declined": "Recusou-se a ler uma thread do Lathe",
+        "failed": "Falha ao ler uma thread do Lathe",
+        "inProgress": "Lendo uma thread do Lathe",
+        "other": "Lendo uma thread do Lathe",
+        "stopped": "Parou de ler uma thread do Lathe"
       }
     ]
   ],
@@ -8879,12 +8879,12 @@
       "status",
       "select",
       {
-        "completed": "Enviou para uma thread do T3",
-        "declined": "Recusou-se a enviar para uma thread do T3",
-        "failed": "Falha ao enviar para uma thread do T3",
-        "inProgress": "Enviando para uma thread do T3",
-        "other": "Enviando para uma thread do T3",
-        "stopped": "Parou de enviar para uma thread do T3"
+        "completed": "Enviou para uma thread do Lathe",
+        "declined": "Recusou-se a enviar para uma thread do Lathe",
+        "failed": "Falha ao enviar para uma thread do Lathe",
+        "inProgress": "Enviando para uma thread do Lathe",
+        "other": "Enviando para uma thread do Lathe",
+        "stopped": "Parou de enviar para uma thread do Lathe"
       }
     ]
   ],
@@ -8893,12 +8893,12 @@
       "status",
       "select",
       {
-        "completed": "Aguardou uma thread do T3",
-        "declined": "Recusou-se a aguardar uma thread do T3",
-        "failed": "Falha ao aguardar uma thread do T3",
-        "inProgress": "Aguardando uma thread do T3",
-        "other": "Aguardando uma thread do T3",
-        "stopped": "Parou de aguardar uma thread do T3"
+        "completed": "Aguardou uma thread do Lathe",
+        "declined": "Recusou-se a aguardar uma thread do Lathe",
+        "failed": "Falha ao aguardar uma thread do Lathe",
+        "inProgress": "Aguardando uma thread do Lathe",
+        "other": "Aguardando uma thread do Lathe",
+        "stopped": "Parou de aguardar uma thread do Lathe"
       }
     ]
   ],
@@ -8935,12 +8935,12 @@
       "status",
       "select",
       {
-        "completed": "Pediu a interrupção de uma thread do T3",
-        "declined": "Recusou-se a interromper uma thread do T3",
-        "failed": "Falha ao interromper uma thread do T3",
-        "inProgress": "Interrompendo uma thread do T3",
-        "other": "Interrompendo uma thread do T3",
-        "stopped": "Parou de interromper uma thread do T3"
+        "completed": "Pediu a interrupção de uma thread do Lathe",
+        "declined": "Recusou-se a interromper uma thread do Lathe",
+        "failed": "Falha ao interromper uma thread do Lathe",
+        "inProgress": "Interrompendo uma thread do Lathe",
+        "other": "Interrompendo uma thread do Lathe",
+        "stopped": "Parou de interromper uma thread do Lathe"
       }
     ]
   ],
@@ -9593,12 +9593,12 @@
       "status",
       "select",
       {
-        "completed": "Atualizou os metadados da thread do T3",
-        "declined": "Recusou-se a atualizar os metadados da thread do T3",
-        "failed": "Falha ao atualizar os metadados da thread do T3",
-        "inProgress": "Atualizando os metadados da thread do T3",
-        "other": "Atualizando os metadados da thread do T3",
-        "stopped": "Parou de atualizar os metadados da thread do T3"
+        "completed": "Atualizou os metadados da thread do Lathe",
+        "declined": "Recusou-se a atualizar os metadados da thread do Lathe",
+        "failed": "Falha ao atualizar os metadados da thread do Lathe",
+        "inProgress": "Atualizando os metadados da thread do Lathe",
+        "other": "Atualizando os metadados da thread do Lathe",
+        "stopped": "Parou de atualizar os metadados da thread do Lathe"
       }
     ]
   ],
@@ -10075,16 +10075,16 @@
   "df963f90af6f3a04": [
     "Este prompt tem mais de ",
     ["maxLength"],
-    " caracteres, então o T3 Code não o abriu."
+    " caracteres, então o Lathe não o abriu."
   ],
-  "97e65dfa69f1b437": "Este prompt tinha apenas caracteres ocultos e pode ser malicioso. O T3 Code não o abriu.",
-  "c156bab15c5ac0fb": "Este link aponta para um pull request que o T3 Code não consegue ler.",
+  "97e65dfa69f1b437": "Este prompt tinha apenas caracteres ocultos e pode ser malicioso. O Lathe não o abriu.",
+  "c156bab15c5ac0fb": "Este link aponta para um pull request que o Lathe não consegue ler.",
   "7e2a2a42f64ae9aa": "Este link não tem prompt.",
-  "309451dc853b88f3": "Este link aponta para um repositório que o T3 Code não consegue ler.",
+  "309451dc853b88f3": "Este link aponta para um repositório que o Lathe não consegue ler.",
   "370400bdbf5abc66": [
     "Depois que você parar, ",
     ["environment"],
-    " envia a gravação para o OpenRouter. O OpenRouter escolhe quem executa seu modelo. O T3 solicita retenção zero de dados; sua conta do OpenRouter pode permitir retenção por segurança."
+    " envia a gravação para o OpenRouter. O OpenRouter escolhe quem executa seu modelo. O Lathe solicita retenção zero de dados; sua conta do OpenRouter pode permitir retenção por segurança."
   ],
   "3dddfb8a85fbfab9": [
     "Depois que você parar, ",
@@ -10129,15 +10129,15 @@
   "40c8e225eed10ca7": "Atualizar uma tarefa agendada",
   "0e50139ae52e8574": "Excluir uma tarefa agendada",
   "426e688beafeafb5": "Pedir um segredo",
-  "2f3c19bd31330c00": "Criar threads do T3",
-  "2467850739c968f3": "Iniciar uma thread do T3",
-  "b0260eb29d596722": "Listar threads do T3",
-  "8b3615cbcfe62c1f": "Ler uma thread do T3",
-  "14468aa87bbf3562": "Enviar para uma thread do T3",
-  "a70b9398187b3245": "Aguardar uma thread do T3",
+  "2f3c19bd31330c00": "Criar threads do Lathe",
+  "2467850739c968f3": "Iniciar uma thread do Lathe",
+  "b0260eb29d596722": "Listar threads do Lathe",
+  "8b3615cbcfe62c1f": "Ler uma thread do Lathe",
+  "14468aa87bbf3562": "Enviar para uma thread do Lathe",
+  "a70b9398187b3245": "Aguardar uma thread do Lathe",
   "6c0f36e93d8e8707": "Parar um workflow",
   "ad9eee7524568002": "Atualizar esperas em segundo plano",
-  "1b851bfcc304b1ef": "Interromper uma thread do T3",
+  "1b851bfcc304b1ef": "Interromper uma thread do Lathe",
   "c2df5bdda884d8bc": "Transferir a thread para um worktree do git",
   "d27ed5407327d529": "Obter o status do worktree da thread",
   "fc504215ae399b8d": "Obter o status do navegador de pré-visualização",
@@ -10184,7 +10184,7 @@
   "b8f026420851a65e": "Pesquisar o conteúdo das threads",
   "5f92fd5ae0997594": "Ler transferências de threads",
   "51dba0dc3fafe4af": "Organizar uma thread",
-  "76b5b97b228d7933": "Atualizar os metadados da thread do T3",
+  "76b5b97b228d7933": "Atualizar os metadados da thread do Lathe",
   "bfe15d7f26aa7012": "Listar os branches do workspace",
   "509b376752a0aaac": "Listar as abas de pré-visualização",
   "289a225a6b746ff3": "Fechar uma aba de pré-visualização",
@@ -10334,7 +10334,7 @@
   "359a378d204fef31": "Dev",
   "5d4dcc8a1fbee6bf": "Preview",
   "72204cfcf2944f48": "Controle móvel dos seus ambientes de programação ativos",
-  "67de773777341bd9": "T3 Code, Threads",
+  "67de773777341bd9": "Lathe, Threads",
   "fef8fba3d31d6e90": ["Tentar enviar ", ["name"], " novamente"],
   "c487d01b5d9e8bf4": ["Enviando ", ["name"], ", ", ["percent"], "%"],
   "b7fc3c8b11777d62": ["Abrir ", ["name"]],
@@ -11021,7 +11021,7 @@
       "t": "s"
     }
   },
-  "e4e9084f0223da7d": "Ajuda a equipe do T3 Code a corrigir problemas de conexão. Os traces incluem tempos, tipos de erro, um ID desta sessão do app e a versão do app, nunca suas conversas, prompts ou código. Você pode mudar isso em Configurações > Sobre o T3 Code > Diagnóstico.",
+  "e4e9084f0223da7d": "Ajuda a equipe do Lathe a corrigir problemas de conexão. Os traces incluem tempos, tipos de erro, um ID desta sessão do app e a versão do app, nunca suas conversas, prompts ou código. Você pode mudar isso em Configurações > Sobre o Lathe > Diagnóstico.",
   "303f9e0e53a6ce33": ["Ações de ", ["environment"]],
   "380ac33a4ff9f22e": "Carregando ambientes",
   "5db99c0d6e154509": "As conexões deste dispositivo são gerenciadas em Configurações.",
@@ -11075,7 +11075,7 @@
   "e80d10c59666ab65": [
     "Crie um código de pareamento em ",
     ["environment"],
-    ", em Configurações → Compartilhamento e acesso ou com `t3 auth pairing create`, e insira-o aqui."
+    ", em Configurações → Compartilhamento e acesso ou com `lathe auth pairing create`, e insira-o aqui."
   ],
   "7faad0b047fe4aa9": "Escanear QR code",
   "b39cfcc77695cca9": "Ou digite",
@@ -11188,11 +11188,11 @@
   "dd6e248f96410b13": [
     "Quando o app se conecta a um computador pelo ",
     ["product"],
-    ", ele envia à equipe do T3 Code quanto tempo cada etapa levou, o tipo de erro, um ID desta sessão do app e a versão do app. Os traces nunca incluem suas conversas, prompts ou código."
+    ", ele envia à equipe do Lathe quanto tempo cada etapa levou, o tipo de erro, um ID desta sessão do app e a versão do app. Os traces nunca incluem suas conversas, prompts ou código."
   ],
   "93eb8ae0bf209025": "Lendo log de falhas…",
   "4429ccae147b2b2f": "Cole o relatório em uma issue do GitHub. Ele contém a versão do app, a mensagem de erro do JavaScript e a pilha de componentes. As mensagens de erro podem citar valores do app, então revise antes de compartilhar.",
-  "84f3ed82010d7bfa": "Quando o app falha ou encontra um erro, ele envia a mensagem de erro, o stack trace, a versão do app e o modelo e a versão do sistema do dispositivo à equipe do T3 Code. Cada inicialização também envia os tempos de inicialização. Os relatórios levam um ID aleatório desta instalação.",
+  "84f3ed82010d7bfa": "Quando o app falha ou encontra um erro, ele envia a mensagem de erro, o stack trace, a versão do app e o modelo e a versão do sistema do dispositivo à equipe do Lathe. Cada inicialização também envia os tempos de inicialização. Os relatórios levam um ID aleatório desta instalação.",
   "1dd993097b000338": "Não foi possível exibir o diff",
   "9f5803fbf9c4c9f2": "Tente carregar a visualização do diff novamente.",
   "6303d25312581389": "Tentar o diff novamente",
@@ -12132,7 +12132,7 @@
   "c8c52fccfab3ed12": "Dias inativos",
   "bd1801b4c1402c9f": "Os padrões de conclusão automática diferem",
   "a39859173ceced06": "Agrupa as threads em andamento e em monitoramento em uma seção Trabalhando. Elas voltam ao topo da lista quando precisam de você. Enquanto isso estiver ativado, as threads ativas são ordenadas por tempo e não podem ser movidas.",
-  "3ffa2253b29258ff": "Os relatórios vão para a equipe do T3. Um relatório que você pede é mostrado primeiro para você em um cartão, com um resumo dos turnos recentes. Ative \"Incluir a conversa\" nele para adicionar as mensagens dos turnos de que o relatório trata.",
+  "3ffa2253b29258ff": "Os relatórios vão para a equipe do Lathe. Um relatório que você pede é mostrado primeiro para você em um cartão, com um resumo dos turnos recentes. Ative \"Incluir a conversa\" nele para adicionar as mensagens dos turnos de que o relatório trata.",
   "dd96626316161779": ["Baixar ", ["model"], "?"],
   "99efdf5c165f63db": [
     ["environment"],
@@ -12301,7 +12301,7 @@
   ],
   "cd33167e7c49cac0": "Esta ação precisa de uma thread salva.",
   "bd011a70a5d3a000": "Não foi possível fazer pull",
-  "d40429383875ea06": "Enviar este relatório para a equipe do T3?",
+  "d40429383875ea06": "Enviar este relatório para a equipe do Lathe?",
   "bddfc683c21e1362": "Isto é tudo o que sai da sua máquina. Nada é enviado até você tocar em Enviar.",
   "bf19826f81484328": "Incluir a conversa",
   "ddb7e6f8ce99e657": "Somente quem pode executar agentes nesta máquina pode enviar ou recusar o relatório.",
@@ -13088,7 +13088,7 @@
   ],
   "1f8486f9b5a75976": "Não foi possível salvar o acesso ao uso",
   "411d9136c9e0dae3": "Mostrar o uso dos agentes?",
-  "b5aa15dd5ac97679": "O T3 Code lê isso de cada agente em todo o sistema. Escolha quais agentes permitir.",
+  "b5aa15dd5ac97679": "O Lathe lê isso de cada agente em todo o sistema. Escolha quais agentes permitir.",
   "16d1331d666983ae": "Você pode mudar isso para cada agente em Configurações → Provedores, na web ou no desktop.",
   "20b2af0ee024aed5": [["environment"], " · ", ["detail"]],
   "a4620bf76d66be52": "Permitir",
@@ -13294,7 +13294,7 @@
   "c43ff42b3f7fabea": "Oculta os controles de ditado",
   "6cd19936ba9f9f89": "Tentar o ditado novamente",
   "136e886dfbe5951a": "O gravador de voz não está pronto. Tente novamente.",
-  "d9c14ba1ee28486c": "Atualize o T3 Code para transcrever em um ambiente.",
+  "d9c14ba1ee28486c": "Atualize o Lathe para transcrever em um ambiente.",
   "60fbd9ca94b40a70": ["Motivo para ", ["title"]],
   "5609160185fd6322": [
     "perguntou",
@@ -13602,9 +13602,9 @@
   "d026e4c5624bd14c": ["Fixar ", ["title"]],
   "4b3c32488aeb6888": ["A sessão deste dispositivo em ", ["host"], " expirou"],
   "4f999b756625e3c9": ["O acesso deste dispositivo a ", ["host"], " foi revogado"],
-  "00e7af818f90a34c": ["O T3 Code em ", ["host"], " não recebeu o login deste dispositivo"],
+  "00e7af818f90a34c": ["O Lathe em ", ["host"], " não recebeu o login deste dispositivo"],
   "96b19540d3b0d48b": "O T3 Connect rejeitou a prova de login deste dispositivo",
-  "b79f327a872cd662": ["O T3 Code em ", ["host"], " rejeitou a prova de login deste dispositivo"],
+  "b79f327a872cd662": ["O Lathe em ", ["host"], " rejeitou a prova de login deste dispositivo"],
   "99764ff16fb386f2": ["Este dispositivo não tem permissão para acessar ", ["host"]],
   "f121312ffb55e385": [
     "A sessão deste dispositivo em ",
@@ -13658,7 +13658,7 @@
     " que conceda as permissões necessárias."
   ],
   "93a3551767737656": [
-    "O T3 Code em ",
+    "O Lathe em ",
     ["host"],
     " não aceitou o login deste dispositivo. Tente novamente ou saia do T3 Connect e faça login novamente."
   ],
@@ -13735,7 +13735,7 @@
   "06159fe223ae0433": "Pular blocos de código",
   "95be9183d2878d55": "Parar prévia",
   "92d17671e6a4dff8": "Reproduzir prévia",
-  "aae9d04f104e7794": "Este é o T3 Code. A resposta do seu agente está pronta para ser lida em voz alta.",
+  "aae9d04f104e7794": "Este é o Lathe. A resposta do seu agente está pronta para ser lida em voz alta.",
   "8ed56457c94b3078": "É executado no ambiente selecionado, então as respostas são lidas sem sair dele.",
   "635dac88b4f0e978": ["Cancelar o download de ", ["name"]],
   "f3df412f1662e110": [["percent"], "% baixado"],
@@ -13970,12 +13970,12 @@
   "56ef974c72b05473": "Tirar foto",
   "b3e9819921187846": "Não foi possível abrir a câmera.",
   "ee904ce2d9eb12e8": "Não foi possível carregar esta imagem.",
-  "9ff8a38443b227fe": "Permita que o T3 Code adicione fotos nos Ajustes.",
+  "9ff8a38443b227fe": "Permita que o Lathe adicione fotos nos Ajustes.",
   "9cbfb8fc9be6b579": ["Monitorando os pull requests ", ["references"]],
   "8aa9ad39cfb09049": "O relay está limitando as atualizações de atividade do agente deste ambiente.",
   "a00650204a67f954": "Só é possível parear diretamente um endereço encontrado pelo T3 Connect.",
   "3706b4712aa54731": "Conecte-se a este ambiente antes de parear diretamente.",
-  "7206d6a7c316a16f": "Atualize o T3 Code neste ambiente para parear diretamente.",
+  "7206d6a7c316a16f": "Atualize o Lathe neste ambiente para parear diretamente.",
   "2f27f3ecb9bf8c15": ["O ambiente não conseguiu emitir um código de pareamento: ", ["cause"]],
   "fdf05ae83a79abfe": "Este ambiente não está mais salvo.",
   "515cd49a93147b17": "Este dispositivo não conseguiu assinar a solicitação de pareamento.",
@@ -14109,8 +14109,8 @@
   "36f90da0385c22bf": ["Conectando a ", ["target"], "…"],
   "a225a064cdcfc41a": [["target"], " ainda não aprovou este dispositivo."],
   "9a0dec0467a9d35e": ["Não foi possível conectar a ", ["target"], "."],
-  "f379fabd2e2520ad": [["target"], " não está online no T3 Code."],
-  "653ec0a4478b8005": "Inicie o T3 Code lá e reconecte para vincular sem um código de pareamento.",
+  "f379fabd2e2520ad": [["target"], " não está online no Lathe."],
+  "653ec0a4478b8005": "Inicie o Lathe lá e reconecte para vincular sem um código de pareamento.",
   "c582e63ceef6b938": "Script de verificação (opcional)",
   "88ce790ab2ad728f": "Executa antes de cada execução agendada. O agente só começa se o script terminar com 0.",
   "b751a2090c6d9411": "Executa antes de cada execução agendada. O agente só começa se o script terminar com 0.",

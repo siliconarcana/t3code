@@ -109,6 +109,12 @@ describe("FORK_RENAME_RULES", () => {
       "kept",
     ],
     ["packages/contracts/src/auth.ts", 'export const ID = "t3code-peer-link";', "wire-peer"],
+    // Iris speaks the relay protocol Lathe servers already sign for.
+    [
+      "infra/iris/src/connect/ed25519.ts",
+      'export const IRIS_LINK_PROOF_TYP = "t3-env-link+jwt";',
+      "wire-peer",
+    ],
     [
       "apps/desktop/src/app/DesktopLifecycle.test.ts",
       '          "T3CODE://pair?token=spent",',
@@ -392,7 +398,66 @@ describe("FORK_RENAME_RULES", () => {
     ["apps/mobile/src/a.tsx", 'if (props.icon === "t3-code") {', "agent-facing"],
     ["apps/mobile/src/a.tsx", 'import { T3Wordmark } from "../../components/T3Wordmark";', "kept"],
     ["apps/mobile/src/a.tsx", '<Text className="font-t3-medium">', "kept"],
-    ["apps/mobile/app.config.ts", 'name: "T3 Code",', "kept"],
+    // Upstream's account, in English and translated, wherever the line names no other service.
+    [
+      "apps/web/src/i18n/translations/en.json",
+      '  "b7a9f45c51f95881": ["Sign in to your T3 account to set up ", ["product"], "."],',
+      "upstream-reference",
+    ],
+    [
+      "apps/web/src/i18n/translations/fr.json",
+      '  "b7a9f45c51f95881": ["Connectez-vous à votre compte T3 pour configurer ", ["product"], "."],',
+      "upstream-reference",
+    ],
+    [
+      "apps/web/src/i18n/translations/de.json",
+      '  "b7a9f45c51f95881": ["Melde dich bei deinem T3-Konto an, um ", ["product"], " einzurichten."],',
+      "upstream-reference",
+    ],
+    [
+      "apps/web/src/i18n/translations/zh.json",
+      '  "b7a9f45c51f95881": ["登录你的 T3 账户以设置 ", ["product"], "。"],',
+      "upstream-reference",
+    ],
+    [
+      "apps/mobile/src/i18n/translations/ja.json",
+      '    " をセットアップするには T3 アカウントにサインインしてください。"',
+      "kept",
+    ],
+    // Lathe ships its own mobile app: its copy follows the display rules, and other mobile files
+    // rename the product name only, never inside third-party code.
+    ["apps/mobile/app.config.ts", 'name: "T3 Code",', "display"],
+    [
+      "apps/mobile/deps/README.md",
+      "Built from the [T3 Screens fork](https://github.com/pingdotgg/react-native-screens) (`t3/main`, version `5.0.0-t3.N`).",
+      "kept",
+    ],
+    [
+      "apps/mobile/modules/t3-highlights/Vendor/highlights/wasm-rt-impl.h",
+      "    t3 ret = (t3)(t2)result;                                                  \\",
+      "kept",
+    ],
+    [
+      "apps/mobile/modules/t3-composer-editor/android/src/test/java/expo/modules/t3composereditor/T3ComposerEditorViewTest.kt",
+      '    editor.setText("I know t3 code exposes a websocket")',
+      "kept",
+    ],
+    [
+      "apps/mobile/src/i18n/translations/fr.json",
+      '  "59c5fe7cd4fb1a64": [["organization"], " gère les mises à jour de T3 Code."],',
+      "display",
+    ],
+    [
+      "apps/mobile/modules/t3-native-controls/ios/T3NativeImageViewer.swift",
+      '        DispatchQueue.main.async { self?.showSaveError("Allow T3 Code to add photos in Settings.") }',
+      "display",
+    ],
+    [
+      "apps/mobile/src/i18n/translations/fr.json",
+      '  "b4dc01021faf4127": "Associez cet environnement à T3 Connect pour une URL publique.",',
+      "kept",
+    ],
+    ["apps/mobile/app.config.ts", '    scheme: "t3code-dev",', "kept"],
     [
       "apps/mobile/src/features/review/nativeReviewDiffAdapter.test.ts",
       'createNativeReviewDiffTheme("dark", "t3-code", appTheme("t3-code", "dark"));',

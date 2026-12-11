@@ -48,6 +48,8 @@
         "smoke-desktop-app.ts",
         "verify-windows-desktop-artifact.ts",
         "fork-i18n-catalogs.ts",
+        // Upstream's Android icon export, which draws its own wordmark; icons:export:android runs the fork's.
+        "export-android-icons.ts",
         "fork-rename-codemod.ts",
         "fork-rename-report.ts",
       ],

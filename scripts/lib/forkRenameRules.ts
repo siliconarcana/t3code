@@ -199,6 +199,10 @@ const UPSTREAM_REPLACED_IDENTITY_LINES: ReadonlyArray<readonly [string, RegExp]>
   ["apps/desktop/src/app/DesktopCliShim.ts", /^export const MARKER = "/],
 ];
 
+/** Upstream's T3 account as translation catalogs spell it ("compte T3", "T3-Konto", "T3 账户"). */
+const TRANSLATED_UPSTREAM_ACCOUNT =
+  /T3[- ](?:Konto|konto|アカウント|계정|账户)|(?:compte|cuenta de|conta|konta|аккаунт) T3/;
+
 let rulesWithoutMobile: ReadonlyArray<RenameRule> | undefined;
 let rulesWithoutMobileNitro: ReadonlyArray<RenameRule> | undefined;
 
@@ -221,23 +225,32 @@ const RULES_MOBILE_NITRO_OVERRIDES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Mobile source that must change with shared code even while mobile keeps its names: imports of
- * renamed packages and exports, the attribution value shared code produces, and the text and agent
- * names shared code renders, which mobile shows and its tests assert. Native module names, fonts,
- * storage keys and bundle ids are none of these, so they stay.
+ * Mobile text that renames while mobile keeps its code names: its copy and catalogs (every display
+ * rule), the product name in native strings, docs and scripts but never vendored code, and what
+ * follows renamed shared code. Native module names, fonts, storage keys and schemes stay.
  */
 const mobileFollowsSharedCode = (o: RenameOccurrence): boolean => {
   if (/@t3tools/.test(o.token)) return true;
   // Lint directives name the shared oxlint plugin, in scripts as well as src.
   if (/^t3code\/[a-z-]+$/.test(o.token) && /lint-(?:disable|enable)/.test(o.line)) return true;
-  if (!/^apps\/mobile\/src\/.*\.tsx?$/.test(o.path)) return false;
-  if (o.token === "t3code" && /\battribution\b/.test(o.line)) return true;
+  // id-mobile-nitro-app classifies through this rule, so nitro's names must not classify back.
+  if (inMobileNitro(o)) return false;
   rulesWithoutMobile ??= FORK_RENAME_RULES.filter((rule) => rule.id !== "kept-mobile-app");
   const rule = classifyRenameOccurrence(rulesWithoutMobile, o);
+  if (
+    rule?.class === "display" &&
+    !/^apps\/mobile\/(?:deps\/|.*\/Vendor\/)/.test(o.path) &&
+    (o.path.startsWith("apps/mobile/src/") ||
+      rule.id === "display-product-name" ||
+      rule.id === "display-short-name")
+  ) {
+    return true;
+  }
+  if (!/^apps\/mobile\/src\/.*\.tsx?$/.test(o.path)) return false;
+  if (o.token === "t3code" && /\battribution\b/.test(o.line)) return true;
   return (
     rule !== undefined &&
-    (rule.class === "display" ||
-      rule.class === "agent-facing" ||
+    (rule.class === "agent-facing" ||
       (rule.class === "persisted" && rule.id !== "persisted-env") ||
       rule.id === "id-lint-plugin")
   );
@@ -425,7 +438,7 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     id: "kept-mobile-app",
     class: "kept",
     reason:
-      "The mobile app keeps upstream's identity, native module names, fonts and paths until its own rename project; only what follows renamed shared code changes.",
+      "The mobile app keeps upstream's code names: native modules, fonts, paths and storage keys. Its product name and what follows renamed shared code change.",
     path: /^apps\/mobile\/|^\.github\/workflows\/mobile-|^scripts\/mobile-/,
     test: (o) => !mobileFollowsSharedCode(o),
   },
@@ -532,8 +545,9 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
   {
     id: "wire-relay-type-names",
     class: "wire-peer",
-    reason: "Relay JWT type names declared in the shared relay constants.",
-    path: /relayJwt\.ts$/,
+    reason:
+      "Relay JWT type names declared in the shared relay constants, and in Iris, which speaks the same protocol.",
+    path: /relayJwt\.ts$|^infra\/iris\/src\/connect\/ed25519\.ts$/,
     token: /t3-(?:env|cloud|relay)-[a-z-]+/,
   },
   {
@@ -1375,7 +1389,8 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     reason: 'The short product name in prose: "T3 thread", "T3 home", "T3-owned".',
     test: (o) =>
       /^T3(?:-(?:owned|managed|Code|code))?[.,:;)'"]*$/.test(o.token) &&
-      !/T3 (?:Connect|Tools|Chat)\b/.test(o.line),
+      !/T3 (?:Connect|Tools|Chat|account|services)\b/.test(o.line) &&
+      !TRANSLATED_UPSTREAM_ACCOUNT.test(o.line),
   },
 
   // area defaults: whole areas whose remaining names share one answer
@@ -1549,9 +1564,12 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
   {
     id: "upstream-service-names",
     class: "upstream-reference",
-    reason: "Upstream's services and accounts named in prose: T3 Connect, T3 account, T3 services.",
+    reason:
+      "Upstream's services and accounts named in prose: T3 Connect, T3 account, T3 services, and that account in translation catalogs.",
     test: (o) =>
-      /^T3$/.test(stem(o)) && /T3 (?:Connect|account|services|Environment|App)\b/.test(o.line),
+      /^T3$/.test(stem(o)) &&
+      (/T3 (?:Connect|account|services|Environment|App)\b/.test(o.line) ||
+        TRANSLATED_UPSTREAM_ACCOUNT.test(o.line)),
   },
   {
     id: "upstream-links-and-router",
