@@ -1,7 +1,7 @@
 /**
- * What the header pill and its ledger show for a `modelproxy` usage-limit source, pure over the
+ * What the header pill and its ledger show for an `iris` usage-limit source, pure over the
  * published snapshot so the rules (which account, which colour, which figure decides soonest) are
- * testable without React. The runway rule mirrors modelproxy's mini window: a spent shared
+ * testable without React. The runway rule mirrors the Iris gateway's mini window: a spent shared
  * window's reset governs, else the fleet forecast, else the horizon.
  */
 import type {
@@ -557,7 +557,7 @@ export function selectProxySource<
     seen.add(environmentId);
     const snapshot = configs
       .get(environmentId)
-      ?.usageLimitSources?.find((source) => source.kind === "modelproxy");
+      ?.usageLimitSources?.find((source) => source.kind === "iris");
     if (snapshot) return { environmentId, snapshot };
   }
   return null;
@@ -572,7 +572,7 @@ export function deriveProxyPill(
   now: number,
   options: { readonly seconds?: boolean } = {},
 ): ProxyPillView | null {
-  if (snapshot.kind !== "modelproxy") return null;
+  if (snapshot.kind !== "iris") return null;
   const seconds = options.seconds === true;
   const proxy = snapshot.proxy;
   const auth = proxy?.auth ?? { state: "signedOut" as const };

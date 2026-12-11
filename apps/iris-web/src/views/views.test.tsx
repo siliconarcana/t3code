@@ -325,7 +325,7 @@ describe("@lathe/iris-web views", () => {
     );
     expect(settingsHtml).toContain("Mini window layout");
     expect(settingsHtml).toContain("Snapshot now");
-    expect(settingsHtml).toContain("Legacy modelproxy config");
+    expect(settingsHtml).toContain("Legacy Go gateway (Iris v1) config");
   });
 
   it("renders /mini honoring server-stored docked and narrow layout preferences", async () => {

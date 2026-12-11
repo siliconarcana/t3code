@@ -1,5 +1,5 @@
 /**
- * Which Claude instances offer a modelproxy gateway's routed models. Fork-only;
+ * Which Claude instances offer an Iris gateway's routed models. Fork-only;
  * the merge itself lives in `@lathe/shared/gatewayRoutedModels`.
  *
  * @module usage/gatewayRoutedInstances

@@ -75,9 +75,9 @@ Open **Settings → Providers → Usage providers → Add HTTP source** with a G
 
 `kind` is `session`, `weekly`, `monthly`, or `other`. Setting `providerInstanceId` binds the quota windows to that instance's thread details card.
 
-## Connect a modelproxy gateway
+## Connect an Iris gateway
 
-A modelproxy gateway rotates requests across a pool of subscription accounts. To watch that pool, open **Settings → Providers → Usage providers → Add source**, pick **modelproxy gateway**, and enter the gateway URL with the OIDC issuer, client ID, and client secret of the gateway's Lathe client. Choose **Sign in** on the source's row: Lathe shows a short device code and a link. Open the link in any browser, on any device, confirm the code, and sign in with your password and second factor (a passkey or an authenticator code). The row updates when you finish, and the server keeps and refreshes the session.
+An Iris gateway rotates requests across a pool of subscription accounts. To watch that pool, open **Settings → Providers → Usage providers → Add source**, pick **Iris gateway**, and enter the gateway URL with the OIDC issuer, client ID, and client secret of the gateway's Lathe client. Choose **Sign in** on the source's row: Lathe shows a short device code and a link. Open the link in any browser, on any device, confirm the code, and sign in with your password and second factor (a passkey or an authenticator code). The row updates when you finish, and the server keeps and refreshes the session.
 
 - **Header pill**: Shows the account the gateway is serving, its session and weekly windows against the gateway's rotation threshold, and how long the pool is forecast to last. One environment with the gateway is enough; the pill appears on threads from every environment. Hover it for every pooled account, what each is doing (serving, ready, cooling, spent, needing a login), and the metered fallback the gateway spills to when the pool is spent.
 - **Offline handling**: A single missed read, such as a laptop waking before its network does, keeps the last reading. The pill shows the gateway offline only after two missed refresh intervals, and reads again as soon as you return to Lathe.
@@ -87,4 +87,4 @@ A modelproxy gateway rotates requests across a pool of subscription accounts. To
 
 A gateway can serve a model name from another upstream, for example `kimi-k3` from OpenRouter. To offer those names in the model picker, open the Claude instance that sends its requests through the gateway under **Settings → Providers** and turn on **Show gateway routed models**. Each routed name then appears in that instance's picker with the upstream beside it, such as **Claude (iris) · OpenRouter**, and route changes on the gateway reach the picker within one refresh.
 
-The switch is off by default because Lathe cannot tell which gateway, if any, a Claude instance talks to. Routes come from a modelproxy source on the same environment as the Claude instance, so that environment needs its own signed-in source. If the gateway cannot be read for a while, the picker keeps the routes it last saw.
+The switch is off by default because Lathe cannot tell which gateway, if any, a Claude instance talks to. Routes come from an Iris source on the same environment as the Claude instance, so that environment needs its own signed-in source. If the gateway cannot be read for a while, the picker keeps the routes it last saw.

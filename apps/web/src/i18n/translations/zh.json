@@ -22008,7 +22008,6 @@
     "."
   ],
   "29a6a6d521123af2": "CLIProxyAPI hub",
-  "e7637ed523d61dea": "modelproxy gateway",
   "0ded9605a06570bd": "Add a CLIProxyAPI hub",
   "e27dab7468bdc138": [
     "Show the quota of every Codex, Claude, and Grok account the hub pools. The management key stays on ",
@@ -22019,7 +22018,6 @@
   "db74f059aba8a91f": "Add an HTTP quota source",
   "0e6ccc6db5dad315": ["Read quotas from an endpoint on ", ["environment"], "."],
   "025d5fcc1a524acf": "Add source",
-  "0981f4cf5a51d738": "Add a modelproxy gateway",
   "ea90fc1847528822": [
     "Show which account the gateway is serving and how much headroom the pool has. You sign in as yourself; the client secret and your session stay on ",
     ["environment"],
@@ -22185,7 +22183,6 @@
   "41c42f1e2db8eb75": "menu bar tray status icon dot attention running threads background",
   "fd661108595775b2": "clipboard copy selection select highlight automatic",
   "56fb7fca051fbf24": "terminal command output tool call shell exposed collapsed expand copy",
-  "b9c703eb7df04680": "iris modelproxy gateway ledger account usage limits rings meters",
   "91c8b9d1a5eda4c7": "timestamp time chat timeline tool call run worked for seconds always visible",
   "4f833b57e3833cdf": "Event timestamp style",
   "caa38d4adb263c74": "timestamp date time iso format chat timeline",
@@ -22222,5 +22219,8 @@
   "41ba6e15479afc17": "Readouts",
   "6f753f62eed88a9d": "Show readouts",
   "9534bd6c98f7dbe9": "Readouts",
-  "93505312117ad645": "Hide readouts"
+  "93505312117ad645": "Hide readouts",
+  "22d69d3ab2533f10": "Iris gateway",
+  "c756a89e723969ca": "Add an Iris gateway",
+  "63e65b5d315479e1": "iris gateway ledger account usage limits rings meters"
 }

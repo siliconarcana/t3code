@@ -302,362 +302,362 @@ export interface LegacyImportReport {
 }
 
 /**
- * Parses legacy Go modelproxy config.json (plus optional state.json), encrypts
+ * Parses the Go gateway (Iris v1) config.json (plus optional state.json), encrypts
  * plaintext OAuth/API credentials with AES-256-GCM, and populates GatewayStore.
  */
-export const importLegacyModelProxy = Effect.fn("iris.backup.importLegacyModelProxy")(function* (
-  options: LegacyImportOptions,
-) {
-  const cfgOpt = decodeLegacyConfig(options.configJson);
-  if (Option.isNone(cfgOpt)) {
-    return yield* new LegacyImportError({
-      reason: "invalid_config_json",
-      detail: "Legacy config.json could not be parsed",
-    });
-  }
-  const cfg = cfgOpt.value;
-
-  let legacyState: typeof LegacyStateSchema.Type | undefined;
-  if (options.stateJson !== undefined && options.stateJson.trim() !== "") {
-    const stateOpt = decodeLegacyState(options.stateJson);
-    if (Option.isNone(stateOpt)) {
+export const importLegacyGatewayState = Effect.fn("iris.backup.importLegacyGatewayState")(
+  function* (options: LegacyImportOptions) {
+    const cfgOpt = decodeLegacyConfig(options.configJson);
+    if (Option.isNone(cfgOpt)) {
       return yield* new LegacyImportError({
-        reason: "invalid_state_json",
-        detail: "Legacy state.json could not be parsed",
+        reason: "invalid_config_json",
+        detail: "Legacy config.json could not be parsed",
       });
     }
-    legacyState = stateOpt.value;
-  }
+    const cfg = cfgOpt.value;
 
-  const sql = yield* SqlClient.SqlClient;
-  const nowMs = yield* Clock.currentTimeMillis;
-  yield* GatewayStore.migrate;
-
-  const preparedAccounts: Array<{
-    readonly account: GatewayStore.StoredAccount;
-    readonly credential?: GatewayStore.StoredCredential | undefined;
-  }> = [];
-
-  for (const rawAccount of cfg.accounts ?? []) {
-    const accountType = normalizeAccountType(rawAccount.type);
-    if (!accountType) {
-      return yield* new LegacyImportError({
-        reason: "invalid_account",
-        detail: `Account '${rawAccount.name}' has unsupported type '${rawAccount.type}'`,
-      });
-    }
-    const provider = normalizeAccountProvider(rawAccount.provider, accountType);
-    const id = `legacy:${rawAccount.name}`;
-    const storedAccount: GatewayStore.StoredAccount = {
-      id,
-      name: rawAccount.name,
-      ...(rawAccount.alias ? { alias: rawAccount.alias } : {}),
-      provider,
-      type: accountType,
-      priority: Math.trunc(rawAccount.priority ?? 0),
-      disabled: rawAccount.disabled ?? false,
-      pendingLogin: rawAccount.pendingLogin ?? false,
-      createdAt: nowMs,
-      updatedAt: nowMs,
-    };
-
-    const hasSecret =
-      accountType === "oauth"
-        ? Boolean(rawAccount.accessToken || rawAccount.refreshToken)
-        : Boolean(rawAccount.apiKey);
-
-    let storedCredential: GatewayStore.StoredCredential | undefined;
-    if (hasSecret) {
-      const payload: StoredCredentialPayload =
-        accountType === "oauth"
-          ? {
-              type: "oauth",
-              ...(rawAccount.accessToken ? { accessToken: rawAccount.accessToken } : {}),
-              ...(rawAccount.refreshToken ? { refreshToken: rawAccount.refreshToken } : {}),
-              ...(rawAccount.expiresAt !== undefined && rawAccount.expiresAt > 0
-                ? { expiresAt: Math.trunc(rawAccount.expiresAt) }
-                : {}),
-              ...(rawAccount.accountUuid ? { accountUuid: rawAccount.accountUuid } : {}),
-              ...(rawAccount.orgUuid ? { orgUuid: rawAccount.orgUuid } : {}),
-              ...(rawAccount.accountId ? { accountId: rawAccount.accountId } : {}),
-              ...(rawAccount.projectId ? { projectId: rawAccount.projectId } : {}),
-            }
-          : {
-              type: "api_key",
-              ...(rawAccount.apiKey ? { apiKey: rawAccount.apiKey } : {}),
-            };
-
-      const fingerprintMaterial =
-        accountType === "oauth"
-          ? rawAccount.refreshToken || rawAccount.accessToken || ""
-          : rawAccount.apiKey || "";
-      const fingerprint = yield* fingerprintCredential(Redacted.make(fingerprintMaterial));
-      const envelope = yield* encryptCredential({
-        accountId: id,
-        plaintext: Redacted.make(encodeCredentialPayload(payload)),
-        keyVersion: options.keyVersion,
-        key: options.encryptionKey,
-      });
-
-      const cipherRes = Base64.decode(envelope.ciphertext);
-      const ivRes = Base64.decode(envelope.iv);
-      if (Result.isFailure(cipherRes) || Result.isFailure(ivRes)) {
+    let legacyState: typeof LegacyStateSchema.Type | undefined;
+    if (options.stateJson !== undefined && options.stateJson.trim() !== "") {
+      const stateOpt = decodeLegacyState(options.stateJson);
+      if (Option.isNone(stateOpt)) {
         return yield* new LegacyImportError({
-          reason: "invalid_envelope",
-          detail: `Failed to decode encrypted envelope for account '${rawAccount.name}'`,
+          reason: "invalid_state_json",
+          detail: "Legacy state.json could not be parsed",
         });
       }
+      legacyState = stateOpt.value;
+    }
 
-      const accountExtId =
-        rawAccount.accountUuid || rawAccount.accountId || rawAccount.projectId || undefined;
-      storedCredential = {
-        accountId: id,
-        cipherBlob: cipherRes.success,
-        iv: ivRes.success,
-        keyVersion: envelope.keyVersion,
-        fingerprint,
-        ...(accountExtId !== undefined ? { accountExtId } : {}),
-        ...(rawAccount.expiresAt !== undefined && rawAccount.expiresAt > 0
-          ? { expiresAt: Math.trunc(rawAccount.expiresAt) }
-          : {}),
+    const sql = yield* SqlClient.SqlClient;
+    const nowMs = yield* Clock.currentTimeMillis;
+    yield* GatewayStore.migrate;
+
+    const preparedAccounts: Array<{
+      readonly account: GatewayStore.StoredAccount;
+      readonly credential?: GatewayStore.StoredCredential | undefined;
+    }> = [];
+
+    for (const rawAccount of cfg.accounts ?? []) {
+      const accountType = normalizeAccountType(rawAccount.type);
+      if (!accountType) {
+        return yield* new LegacyImportError({
+          reason: "invalid_account",
+          detail: `Account '${rawAccount.name}' has unsupported type '${rawAccount.type}'`,
+        });
+      }
+      const provider = normalizeAccountProvider(rawAccount.provider, accountType);
+      const id = `legacy:${rawAccount.name}`;
+      const storedAccount: GatewayStore.StoredAccount = {
+        id,
+        name: rawAccount.name,
+        ...(rawAccount.alias ? { alias: rawAccount.alias } : {}),
+        provider,
+        type: accountType,
+        priority: Math.trunc(rawAccount.priority ?? 0),
+        disabled: rawAccount.disabled ?? false,
+        pendingLogin: rawAccount.pendingLogin ?? false,
+        createdAt: nowMs,
         updatedAt: nowMs,
       };
-    }
 
-    preparedAccounts.push({
-      account: storedAccount,
-      credential: storedCredential,
-    });
-  }
+      const hasSecret =
+        accountType === "oauth"
+          ? Boolean(rawAccount.accessToken || rawAccount.refreshToken)
+          : Boolean(rawAccount.apiKey);
 
-  const routesToInsert: Array<Route> = [];
-  const openAiPricing = cfg.openai?.pricing ?? {};
-  const openRouterPricing = cfg.openrouter?.pricing ?? {};
-
-  const lookupPricing = (provider: ProviderId, model: string): RoutePricing | undefined => {
-    if (provider === "openai_api") {
-      return toRoutePricing(openAiPricing[model]);
-    }
-    if (provider === "openrouter") {
-      return toRoutePricing(openRouterPricing[model]);
-    }
-    return undefined;
-  };
-
-  for (const r of cfg.modelRoutes ?? []) {
-    const provider = normalizeRouteProvider(r.provider, "model");
-    const pricing = lookupPricing(provider, r.to);
-    routesToInsert.push({
-      kind: "model",
-      fromModel: r.from,
-      toModel: r.to,
-      provider,
-      ...(pricing ? { pricing } : {}),
-      updatedAt: nowMs,
-    });
-  }
-
-  for (const r of cfg.fallbackRoutes ?? []) {
-    const provider = normalizeRouteProvider(r.provider, "fallback");
-    const pricing = lookupPricing(provider, r.to);
-    routesToInsert.push({
-      kind: "fallback",
-      fromModel: r.from,
-      toModel: r.to,
-      provider,
-      ...(pricing ? { pricing } : {}),
-      updatedAt: nowMs,
-    });
-  }
-
-  for (const r of cfg.codexRoutes ?? []) {
-    const provider = normalizeRouteProvider(r.provider, "codex");
-    const pricing = lookupPricing(provider, r.to);
-    routesToInsert.push({
-      kind: "codex",
-      fromModel: r.from,
-      toModel: r.to,
-      provider,
-      ...(pricing ? { pricing } : {}),
-      updatedAt: nowMs,
-    });
-  }
-
-  const settingsEntries: Array<{ readonly key: string; readonly value: unknown }> = [
-    {
-      key: "thresholds",
-      value: {
-        switchThreshold: cfg.switchThreshold ?? 0.9,
-        fableThreshold: cfg.fableThreshold ?? 0.98,
-        probeSeconds: cfg.probeSeconds ?? 60,
-        runwayWarnMinutes: cfg.runwayWarnMinutes ?? 30,
-      },
-    },
-    {
-      key: "spend_caps",
-      value: {
-        anthropicApi: cfg.apiSpend ?? { capUsd: 0, window: "day" },
-        openai: {
-          baseUrl: cfg.openai?.baseUrl,
-          capUsd: cfg.openai?.capUsd ?? 0,
-          window: cfg.openai?.window ?? "day",
-        },
-        openrouter: {
-          baseUrl: cfg.openrouter?.baseUrl,
-          capUsd: cfg.openrouter?.capUsd ?? 0,
-          window: cfg.openrouter?.window ?? "day",
-        },
-      },
-    },
-    {
-      key: "upstreams",
-      value: {
-        anthropic: cfg.upstream ?? "https://api.anthropic.com",
-        codex: cfg.codex?.baseUrl ?? "https://chatgpt.com",
-        openai: cfg.openai?.baseUrl ?? "https://api.openai.com",
-        openrouter: cfg.openrouter?.baseUrl ?? "https://openrouter.ai/api",
-        antigravity: cfg.antigravity?.baseUrl ?? "https://daily-cloudcode-pa.googleapis.com",
-      },
-    },
-  ];
-  if (cfg.jev !== undefined) {
-    settingsEntries.push({ key: "jev", value: cfg.jev });
-  }
-
-  let quotaStatesImported = 0;
-  let spendEntriesImported = 0;
-
-  yield* sql.withTransaction(
-    Effect.gen(function* () {
-      const accountByName = new Map<string, GatewayStore.StoredAccount>();
-
-      for (const item of preparedAccounts) {
-        yield* GatewayStore.upsertAccount(item.account);
-        accountByName.set(item.account.name, item.account);
-        if (item.credential) {
-          yield* GatewayStore.putCredential(item.credential);
-        }
-      }
-
-      if (legacyState?.accounts) {
-        for (const [accountName, st] of Object.entries(legacyState.accounts)) {
-          const account = accountByName.get(accountName);
-          if (!account) {
-            continue;
-          }
-
-          if (st.quota) {
-            const perModel: Record<string, UsageWindow> = {};
-            if (st.quota.perModel) {
-              for (const [family, utilization] of Object.entries(st.quota.perModel)) {
-                const resetsAt = parseRfc3339Ms(st.quota.perModelReset?.[family]);
-                perModel[family] = {
-                  key: family,
-                  utilization,
-                  hasData: true,
-                  ...(resetsAt !== undefined ? { resetsAt } : {}),
-                };
-              }
-            }
-            const reset5h = parseRfc3339Ms(st.quota.reset5h);
-            const reset7d = parseRfc3339Ms(st.quota.reset7d);
-            const observedAt = parseRfc3339Ms(st.quota.observedAt) ?? nowMs;
-            yield* GatewayStore.upsertQuotaState({
-              accountId: account.id,
-              ...(st.quota.util5h !== undefined ? { util5h: st.quota.util5h } : {}),
-              has5h: st.quota.has5h ?? false,
-              ...(reset5h !== undefined ? { reset5h } : {}),
-              ...(st.quota.util7d !== undefined ? { util7d: st.quota.util7d } : {}),
-              has7d: st.quota.has7d ?? false,
-              ...(reset7d !== undefined ? { reset7d } : {}),
-              ...(Object.keys(perModel).length > 0 ? { perModel } : {}),
-              ...(st.quota.credits !== undefined ? { credits: st.quota.credits ? 1 : 0 } : {}),
-              observedAt,
-            });
-            quotaStatesImported += 1;
-          }
-
-          if (st.health) {
-            const detectedAt = parseRfc3339Ms(st.health.detectedAt) ?? nowMs;
-            yield* GatewayStore.upsertAccountHealth(
-              account.id,
-              {
-                state: normalizeHealthState(st.health.state),
-                ...(st.health.credentialFingerprint
-                  ? { fingerprint: st.health.credentialFingerprint }
+      let storedCredential: GatewayStore.StoredCredential | undefined;
+      if (hasSecret) {
+        const payload: StoredCredentialPayload =
+          accountType === "oauth"
+            ? {
+                type: "oauth",
+                ...(rawAccount.accessToken ? { accessToken: rawAccount.accessToken } : {}),
+                ...(rawAccount.refreshToken ? { refreshToken: rawAccount.refreshToken } : {}),
+                ...(rawAccount.expiresAt !== undefined && rawAccount.expiresAt > 0
+                  ? { expiresAt: Math.trunc(rawAccount.expiresAt) }
                   : {}),
-                ...(st.health.message ? { message: st.health.message } : {}),
+                ...(rawAccount.accountUuid ? { accountUuid: rawAccount.accountUuid } : {}),
+                ...(rawAccount.orgUuid ? { orgUuid: rawAccount.orgUuid } : {}),
+                ...(rawAccount.accountId ? { accountId: rawAccount.accountId } : {}),
+                ...(rawAccount.projectId ? { projectId: rawAccount.projectId } : {}),
+              }
+            : {
+                type: "api_key",
+                ...(rawAccount.apiKey ? { apiKey: rawAccount.apiKey } : {}),
+              };
+
+        const fingerprintMaterial =
+          accountType === "oauth"
+            ? rawAccount.refreshToken || rawAccount.accessToken || ""
+            : rawAccount.apiKey || "";
+        const fingerprint = yield* fingerprintCredential(Redacted.make(fingerprintMaterial));
+        const envelope = yield* encryptCredential({
+          accountId: id,
+          plaintext: Redacted.make(encodeCredentialPayload(payload)),
+          keyVersion: options.keyVersion,
+          key: options.encryptionKey,
+        });
+
+        const cipherRes = Base64.decode(envelope.ciphertext);
+        const ivRes = Base64.decode(envelope.iv);
+        if (Result.isFailure(cipherRes) || Result.isFailure(ivRes)) {
+          return yield* new LegacyImportError({
+            reason: "invalid_envelope",
+            detail: `Failed to decode encrypted envelope for account '${rawAccount.name}'`,
+          });
+        }
+
+        const accountExtId =
+          rawAccount.accountUuid || rawAccount.accountId || rawAccount.projectId || undefined;
+        storedCredential = {
+          accountId: id,
+          cipherBlob: cipherRes.success,
+          iv: ivRes.success,
+          keyVersion: envelope.keyVersion,
+          fingerprint,
+          ...(accountExtId !== undefined ? { accountExtId } : {}),
+          ...(rawAccount.expiresAt !== undefined && rawAccount.expiresAt > 0
+            ? { expiresAt: Math.trunc(rawAccount.expiresAt) }
+            : {}),
+          updatedAt: nowMs,
+        };
+      }
+
+      preparedAccounts.push({
+        account: storedAccount,
+        credential: storedCredential,
+      });
+    }
+
+    const routesToInsert: Array<Route> = [];
+    const openAiPricing = cfg.openai?.pricing ?? {};
+    const openRouterPricing = cfg.openrouter?.pricing ?? {};
+
+    const lookupPricing = (provider: ProviderId, model: string): RoutePricing | undefined => {
+      if (provider === "openai_api") {
+        return toRoutePricing(openAiPricing[model]);
+      }
+      if (provider === "openrouter") {
+        return toRoutePricing(openRouterPricing[model]);
+      }
+      return undefined;
+    };
+
+    for (const r of cfg.modelRoutes ?? []) {
+      const provider = normalizeRouteProvider(r.provider, "model");
+      const pricing = lookupPricing(provider, r.to);
+      routesToInsert.push({
+        kind: "model",
+        fromModel: r.from,
+        toModel: r.to,
+        provider,
+        ...(pricing ? { pricing } : {}),
+        updatedAt: nowMs,
+      });
+    }
+
+    for (const r of cfg.fallbackRoutes ?? []) {
+      const provider = normalizeRouteProvider(r.provider, "fallback");
+      const pricing = lookupPricing(provider, r.to);
+      routesToInsert.push({
+        kind: "fallback",
+        fromModel: r.from,
+        toModel: r.to,
+        provider,
+        ...(pricing ? { pricing } : {}),
+        updatedAt: nowMs,
+      });
+    }
+
+    for (const r of cfg.codexRoutes ?? []) {
+      const provider = normalizeRouteProvider(r.provider, "codex");
+      const pricing = lookupPricing(provider, r.to);
+      routesToInsert.push({
+        kind: "codex",
+        fromModel: r.from,
+        toModel: r.to,
+        provider,
+        ...(pricing ? { pricing } : {}),
+        updatedAt: nowMs,
+      });
+    }
+
+    const settingsEntries: Array<{ readonly key: string; readonly value: unknown }> = [
+      {
+        key: "thresholds",
+        value: {
+          switchThreshold: cfg.switchThreshold ?? 0.9,
+          fableThreshold: cfg.fableThreshold ?? 0.98,
+          probeSeconds: cfg.probeSeconds ?? 60,
+          runwayWarnMinutes: cfg.runwayWarnMinutes ?? 30,
+        },
+      },
+      {
+        key: "spend_caps",
+        value: {
+          anthropicApi: cfg.apiSpend ?? { capUsd: 0, window: "day" },
+          openai: {
+            baseUrl: cfg.openai?.baseUrl,
+            capUsd: cfg.openai?.capUsd ?? 0,
+            window: cfg.openai?.window ?? "day",
+          },
+          openrouter: {
+            baseUrl: cfg.openrouter?.baseUrl,
+            capUsd: cfg.openrouter?.capUsd ?? 0,
+            window: cfg.openrouter?.window ?? "day",
+          },
+        },
+      },
+      {
+        key: "upstreams",
+        value: {
+          anthropic: cfg.upstream ?? "https://api.anthropic.com",
+          codex: cfg.codex?.baseUrl ?? "https://chatgpt.com",
+          openai: cfg.openai?.baseUrl ?? "https://api.openai.com",
+          openrouter: cfg.openrouter?.baseUrl ?? "https://openrouter.ai/api",
+          antigravity: cfg.antigravity?.baseUrl ?? "https://daily-cloudcode-pa.googleapis.com",
+        },
+      },
+    ];
+    if (cfg.jev !== undefined) {
+      settingsEntries.push({ key: "jev", value: cfg.jev });
+    }
+
+    let quotaStatesImported = 0;
+    let spendEntriesImported = 0;
+
+    yield* sql.withTransaction(
+      Effect.gen(function* () {
+        const accountByName = new Map<string, GatewayStore.StoredAccount>();
+
+        for (const item of preparedAccounts) {
+          yield* GatewayStore.upsertAccount(item.account);
+          accountByName.set(item.account.name, item.account);
+          if (item.credential) {
+            yield* GatewayStore.putCredential(item.credential);
+          }
+        }
+
+        if (legacyState?.accounts) {
+          for (const [accountName, st] of Object.entries(legacyState.accounts)) {
+            const account = accountByName.get(accountName);
+            if (!account) {
+              continue;
+            }
+
+            if (st.quota) {
+              const perModel: Record<string, UsageWindow> = {};
+              if (st.quota.perModel) {
+                for (const [family, utilization] of Object.entries(st.quota.perModel)) {
+                  const resetsAt = parseRfc3339Ms(st.quota.perModelReset?.[family]);
+                  perModel[family] = {
+                    key: family,
+                    utilization,
+                    hasData: true,
+                    ...(resetsAt !== undefined ? { resetsAt } : {}),
+                  };
+                }
+              }
+              const reset5h = parseRfc3339Ms(st.quota.reset5h);
+              const reset7d = parseRfc3339Ms(st.quota.reset7d);
+              const observedAt = parseRfc3339Ms(st.quota.observedAt) ?? nowMs;
+              yield* GatewayStore.upsertQuotaState({
+                accountId: account.id,
+                ...(st.quota.util5h !== undefined ? { util5h: st.quota.util5h } : {}),
+                has5h: st.quota.has5h ?? false,
+                ...(reset5h !== undefined ? { reset5h } : {}),
+                ...(st.quota.util7d !== undefined ? { util7d: st.quota.util7d } : {}),
+                has7d: st.quota.has7d ?? false,
+                ...(reset7d !== undefined ? { reset7d } : {}),
+                ...(Object.keys(perModel).length > 0 ? { perModel } : {}),
+                ...(st.quota.credits !== undefined ? { credits: st.quota.credits ? 1 : 0 } : {}),
+                observedAt,
+              });
+              quotaStatesImported += 1;
+            }
+
+            if (st.health) {
+              const detectedAt = parseRfc3339Ms(st.health.detectedAt) ?? nowMs;
+              yield* GatewayStore.upsertAccountHealth(
+                account.id,
+                {
+                  state: normalizeHealthState(st.health.state),
+                  ...(st.health.credentialFingerprint
+                    ? { fingerprint: st.health.credentialFingerprint }
+                    : {}),
+                  ...(st.health.message ? { message: st.health.message } : {}),
+                  detectedAt,
+                },
                 detectedAt,
-              },
-              detectedAt,
-            );
-          }
+              );
+            }
 
-          if (st.resetCredits) {
-            const checkedAt = parseRfc3339Ms(st.resetCredits.checkedAt) ?? nowMs;
-            const nextWeeklyAt = parseRfc3339Ms(st.resetCredits.nextWeekly?.expiresAt);
-            const nextFableAt = parseRfc3339Ms(st.resetCredits.nextFable?.expiresAt);
-            const rc: ResetCredits = {
-              weekly: Math.trunc(st.resetCredits.weekly ?? 0),
-              usableNow: Math.trunc(st.resetCredits.usableNow ?? 0),
-              fable: Math.trunc(st.resetCredits.fable ?? 0),
-              ...(nextWeeklyAt !== undefined
-                ? { nextWeekly: { amount: 1, at: nextWeeklyAt } }
-                : {}),
-              ...(nextFableAt !== undefined ? { nextFable: { amount: 1, at: nextFableAt } } : {}),
-              checkedAt,
-            };
-            yield* GatewayStore.upsertResetCredits(account.id, rc, checkedAt);
-          }
+            if (st.resetCredits) {
+              const checkedAt = parseRfc3339Ms(st.resetCredits.checkedAt) ?? nowMs;
+              const nextWeeklyAt = parseRfc3339Ms(st.resetCredits.nextWeekly?.expiresAt);
+              const nextFableAt = parseRfc3339Ms(st.resetCredits.nextFable?.expiresAt);
+              const rc: ResetCredits = {
+                weekly: Math.trunc(st.resetCredits.weekly ?? 0),
+                usableNow: Math.trunc(st.resetCredits.usableNow ?? 0),
+                fable: Math.trunc(st.resetCredits.fable ?? 0),
+                ...(nextWeeklyAt !== undefined
+                  ? { nextWeekly: { amount: 1, at: nextWeeklyAt } }
+                  : {}),
+                ...(nextFableAt !== undefined ? { nextFable: { amount: 1, at: nextFableAt } } : {}),
+                checkedAt,
+              };
+              yield* GatewayStore.upsertResetCredits(account.id, rc, checkedAt);
+            }
 
-          if (st.spend) {
-            for (const [windowKey, deltaUsd] of Object.entries(st.spend)) {
-              if (Number.isFinite(deltaUsd) && deltaUsd > 0) {
-                yield* GatewayStore.addWindowSpend({
-                  provider: account.provider,
-                  accountId: account.id,
-                  windowKey,
-                  deltaUsd,
-                  updatedAt: nowMs,
-                });
-                spendEntriesImported += 1;
+            if (st.spend) {
+              for (const [windowKey, deltaUsd] of Object.entries(st.spend)) {
+                if (Number.isFinite(deltaUsd) && deltaUsd > 0) {
+                  yield* GatewayStore.addWindowSpend({
+                    provider: account.provider,
+                    accountId: account.id,
+                    windowKey,
+                    deltaUsd,
+                    updatedAt: nowMs,
+                  });
+                  spendEntriesImported += 1;
+                }
               }
             }
           }
         }
-      }
 
-      for (const route of routesToInsert) {
-        yield* GatewayStore.upsertRoute(route);
-      }
+        for (const route of routesToInsert) {
+          yield* GatewayStore.upsertRoute(route);
+        }
 
-      for (const setting of settingsEntries) {
-        yield* sql`
+        for (const setting of settingsEntries) {
+          yield* sql`
           INSERT INTO settings (key, value_json, updated_at)
           VALUES (${setting.key}, ${encodeSettingsJson(setting.value)}, ${nowMs})
           ON CONFLICT (key) DO UPDATE SET
             value_json = excluded.value_json,
             updated_at = excluded.updated_at
         `;
-      }
-    }),
-  );
+        }
+      }),
+    );
 
-  return {
-    accountsImported: preparedAccounts.length,
-    credentialsEncrypted: preparedAccounts.filter((item) => item.credential !== undefined).length,
-    quotaStatesImported,
-    routesImported: routesToInsert.length,
-    settingsWritten: settingsEntries.length,
-    spendEntriesImported,
-  } satisfies LegacyImportReport;
-});
+    return {
+      accountsImported: preparedAccounts.length,
+      credentialsEncrypted: preparedAccounts.filter((item) => item.credential !== undefined).length,
+      quotaStatesImported,
+      routesImported: routesToInsert.length,
+      settingsWritten: settingsEntries.length,
+      spendEntriesImported,
+    } satisfies LegacyImportReport;
+  },
+);
 
 /**
- * Dry-run preview of importing a legacy Go modelproxy config.json (+ optional state.json)
+ * Dry-run preview of importing a Go gateway (Iris v1) config.json (+ optional state.json)
  * against the current GatewayStore contents without mutating any table.
  */
-export const previewLegacyModelProxy = Effect.fn("iris.backup.previewLegacyModelProxy")(
+export const previewLegacyGatewayImport = Effect.fn("iris.backup.previewLegacyGatewayImport")(
   function* (input: { readonly configJson: string; readonly stateJson?: string | undefined }) {
     const cfgOpt = decodeLegacyConfig(input.configJson);
     if (Option.isNone(cfgOpt)) {

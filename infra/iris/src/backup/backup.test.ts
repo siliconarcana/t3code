@@ -10,7 +10,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as TestClock from "effect/testing/TestClock";
 
 import * as GatewayStore from "../do/GatewayStore.ts";
-import { importLegacyModelProxy, previewLegacyModelProxy } from "./legacyImport.ts";
+import { importLegacyGatewayState, previewLegacyGatewayImport } from "./legacyImport.ts";
 import {
   BACKUP_FORMAT,
   BACKUP_SCHEMA_VERSION,
@@ -116,7 +116,7 @@ describe("@lathe/iris backup snapshot and legacy Go importer", () => {
 
         // Step 1: Import legacy config + state into DB #1 and export snapshot.
         const exported = yield* Effect.gen(function* () {
-          const report = yield* importLegacyModelProxy({
+          const report = yield* importLegacyGatewayState({
             configJson: legacyConfig,
             stateJson: legacyState,
             encryptionKey: TEST_KEY,
@@ -251,7 +251,7 @@ describe("@lathe/iris backup snapshot and legacy Go importer", () => {
           modelRoutes: [{ from: "glm-5.3", to: "z-ai/glm-5.3", provider: "openrouter" }],
         });
 
-        const firstPreview = yield* previewLegacyModelProxy({ configJson: config1 });
+        const firstPreview = yield* previewLegacyGatewayImport({ configJson: config1 });
         expect(firstPreview.accounts.map((a) => [a.name, a.action])).toEqual([
           ["claude-1", "add"],
           ["or-main", "add"],
@@ -259,7 +259,7 @@ describe("@lathe/iris backup snapshot and legacy Go importer", () => {
         expect(firstPreview.routes[0]?.action).toBe("add");
         expect(yield* GatewayStore.listAccounts).toHaveLength(0);
 
-        yield* importLegacyModelProxy({
+        yield* importLegacyGatewayState({
           configJson: config1,
           encryptionKey: TEST_KEY,
           keyVersion: 1,
@@ -272,7 +272,7 @@ describe("@lathe/iris backup snapshot and legacy Go importer", () => {
           ],
           modelRoutes: [{ from: "glm-5.3", to: "z-ai/glm-5.4", provider: "openrouter" }],
         });
-        const secondPreview = yield* previewLegacyModelProxy({ configJson: config2 });
+        const secondPreview = yield* previewLegacyGatewayImport({ configJson: config2 });
         expect(secondPreview.accounts.map((a) => [a.name, a.action])).toEqual([
           ["claude-1", "unchanged"],
           ["claude-2", "add"],

@@ -52,7 +52,7 @@ export function UsageProviderSettings({
       ? CLI_PROXY_NAME
       : kind === "http"
         ? gt`HTTP quota source`
-        : gt`modelproxy gateway`;
+        : gt`Iris gateway`;
   const [adding, setAdding] = useState(false);
   const entries = Object.entries(sources);
 
@@ -85,15 +85,13 @@ export function UsageProviderSettings({
                       ? kindName(source.kind)
                       : gt`${{ name: kindName(source.kind) }} · Disabled`}
                     {label !== source.url ? ` · ${source.url}` : ""}
-                    {source.kind === "modelproxy" ? (
-                      <GatewayAuthStatus snapshot={snapshot} />
-                    ) : null}
+                    {source.kind === "iris" ? <GatewayAuthStatus snapshot={snapshot} /> : null}
                   </span>
                 }
                 control={
                   !readOnly ? (
                     <span className="flex items-center gap-1">
-                      {source.kind === "modelproxy" ? (
+                      {source.kind === "iris" ? (
                         <GatewayAuthButton
                           environmentId={environmentId}
                           sourceId={id}
@@ -233,7 +231,7 @@ function RemoveUsageProviderButton({
                   Limits view; the hub itself is untouched. Add it again with the URL and key to
                   bring them back.
                 </T>
-              ) : kind === "modelproxy" ? (
+              ) : kind === "iris" ? (
                 <T>
                   The gateway's client secret and your sign-in session are deleted from this server.
                   Its accounts leave the Limits view; the gateway itself is untouched. Add it again
@@ -257,7 +255,7 @@ function RemoveUsageProviderButton({
             >
               {kind === "cliproxy" ? (
                 <T>Remove hub</T>
-              ) : kind === "modelproxy" ? (
+              ) : kind === "iris" ? (
                 <T>Remove gateway</T>
               ) : (
                 <T>Remove</T>

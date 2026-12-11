@@ -722,6 +722,7 @@ export const layer = IrisWorker.make(
               return HttpServerResponse.jsonUnsafe({
                 accepted: res.accepted,
                 requestId: res.requestId,
+                ...(res.outcome !== undefined ? { outcome: res.outcome } : {}),
               });
             }
             case "logs.listRecentRequests": {

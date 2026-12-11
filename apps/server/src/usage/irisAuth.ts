@@ -1,13 +1,13 @@
 /**
- * Sign-in sessions for `modelproxy` usage-limit sources: tokens in the secret store, a pending
+ * Sign-in sessions for `iris` usage-limit sources: tokens in the secret store, a pending
  * device-code flow in memory with its polling fiber, and a publish on every transition. Only the
  * device grant is supported; it needs no redirect URI, so server and browser may be on two hosts.
  *
- * @module usage/modelproxyAuth
+ * @module usage/irisAuth
  */
 import {
   UsageLimitSourceError,
-  type ModelproxyUsageLimitSourceConfig,
+  type IrisUsageLimitSourceConfig,
   type UsageLimitSourceAuthState,
   type UsageLimitSourceId,
 } from "@lathe/contracts";
@@ -44,13 +44,10 @@ const REFRESH_AHEAD = Duration.seconds(60);
 /** The issuer's back-off request adds this to the polling interval (RFC 8628 §3.5). */
 const SLOW_DOWN_SECONDS = 5;
 
-export class ModelproxySessionError extends Schema.TaggedError<ModelproxySessionError>()(
-  "ModelproxySessionError",
-  {
-    reason: Schema.Literals(["signedOut", "refreshFailed"]),
-    detail: Schema.String,
-  },
-) {
+export class IrisSessionError extends Schema.TaggedError<IrisSessionError>()("IrisSessionError", {
+  reason: Schema.Literals(["signedOut", "refreshFailed"]),
+  detail: Schema.String,
+}) {
   override get message(): string {
     return this.detail;
   }
@@ -68,7 +65,7 @@ interface Pending {
 const textDecoder = new TextDecoder();
 const textEncoder = new TextEncoder();
 
-export const makeModelproxyAuth = Effect.gen(function* () {
+export const makeIrisAuth = Effect.gen(function* () {
   const oidc = yield* makeOidcDeviceFlow;
   const secretStore = yield* ServerSecretStore.ServerSecretStore;
   const scope = yield* Effect.scope;
@@ -87,7 +84,7 @@ export const makeModelproxyAuth = Effect.gen(function* () {
   // cleared. Taking turns, the second caller finds the first one's token.
   const tokenLock = yield* Semaphore.make(1);
 
-  const discover = Effect.fn("ModelproxyAuth.discover")(function* (issuer: string) {
+  const discover = Effect.fn("IrisAuth.discover")(function* (issuer: string) {
     const cached = endpoints.get(issuer);
     if (cached) return cached;
     const found = yield* oidc.discover(issuer);
@@ -95,9 +92,7 @@ export const makeModelproxyAuth = Effect.gen(function* () {
     return found;
   });
 
-  const loadSession = Effect.fn("ModelproxyAuth.loadSession")(function* (
-    sourceId: UsageLimitSourceId,
-  ) {
+  const loadSession = Effect.fn("IrisAuth.loadSession")(function* (sourceId: UsageLimitSourceId) {
     const cached = sessions.get(sourceId);
     if (cached) return cached;
     const stored = yield* secretStore
@@ -113,7 +108,7 @@ export const makeModelproxyAuth = Effect.gen(function* () {
     return session;
   });
 
-  const saveSession = Effect.fn("ModelproxyAuth.saveSession")(
+  const saveSession = Effect.fn("IrisAuth.saveSession")(
     function* (sourceId: UsageLimitSourceId, tokens: TokenSet) {
       sessions.set(sourceId, Option.some(tokens));
       const json = yield* encodeSession(tokens);
@@ -122,7 +117,7 @@ export const makeModelproxyAuth = Effect.gen(function* () {
     Effect.ignoreCause({ log: true }),
   );
 
-  const clearSession = Effect.fn("ModelproxyAuth.clearSession")(
+  const clearSession = Effect.fn("IrisAuth.clearSession")(
     function* (sourceId: UsageLimitSourceId) {
       sessions.set(sourceId, Option.none());
       yield* secretStore.remove(sessionSecretName(sourceId));
@@ -130,16 +125,14 @@ export const makeModelproxyAuth = Effect.gen(function* () {
     Effect.ignoreCause({ log: true }),
   );
 
-  const clearPending = Effect.fn("ModelproxyAuth.clearPending")(function* (
-    sourceId: UsageLimitSourceId,
-  ) {
+  const clearPending = Effect.fn("IrisAuth.clearPending")(function* (sourceId: UsageLimitSourceId) {
     const flow = pending.get(sourceId);
     if (!flow) return;
     pending.delete(sourceId);
     yield* Fiber.interrupt(flow.fiber);
   });
 
-  const authState = Effect.fn("ModelproxyAuth.authState")(function* (
+  const authState = Effect.fn("IrisAuth.authState")(function* (
     sourceId: UsageLimitSourceId,
   ): Effect.fn.Return<UsageLimitSourceAuthState> {
     const flow = pending.get(sourceId);
@@ -162,14 +155,14 @@ export const makeModelproxyAuth = Effect.gen(function* () {
    * when needed. `forceRefresh` refreshes regardless of the token's own
    * expiry, for a gateway that has already rejected it.
    */
-  const accessToken = Effect.fn("ModelproxyAuth.accessToken")(function* (
+  const accessToken = Effect.fn("IrisAuth.accessToken")(function* (
     sourceId: UsageLimitSourceId,
-    config: ModelproxyUsageLimitSourceConfig,
+    config: IrisUsageLimitSourceConfig,
     options: { readonly forceRefresh?: boolean } = {},
-  ): Effect.fn.Return<string, ModelproxySessionError> {
+  ): Effect.fn.Return<string, IrisSessionError> {
     const session = yield* loadSession(sourceId);
     if (Option.isNone(session)) {
-      return yield* new ModelproxySessionError({ reason: "signedOut", detail: "Not signed in." });
+      return yield* new IrisSessionError({ reason: "signedOut", detail: "Not signed in." });
     }
     const now = yield* DateTime.now;
     const expiresAt = DateTime.makeUnsafe(session.value.expiresAt);
@@ -182,7 +175,7 @@ export const makeModelproxyAuth = Effect.gen(function* () {
     }
     if (!session.value.refreshToken) {
       yield* clearSession(sourceId);
-      return yield* new ModelproxySessionError({
+      return yield* new IrisSessionError({
         reason: "signedOut",
         detail: "The session expired. Sign in again.",
       });
@@ -195,12 +188,12 @@ export const makeModelproxyAuth = Effect.gen(function* () {
       if (refreshed.failure.revoked) {
         yield* clearSession(sourceId);
         yield* publish(sourceId);
-        return yield* new ModelproxySessionError({
+        return yield* new IrisSessionError({
           reason: "signedOut",
           detail: "The session was revoked. Sign in again.",
         });
       }
-      return yield* new ModelproxySessionError({
+      return yield* new IrisSessionError({
         reason: "refreshFailed",
         detail: refreshed.failure.detail,
       });
@@ -212,10 +205,10 @@ export const makeModelproxyAuth = Effect.gen(function* () {
   // Polls the token endpoint until the user finishes, the code expires, or
   // the flow is cancelled. Runs in the service scope so a cancelled or
   // replaced flow is interrupted rather than left polling.
-  const poll = Effect.fn("ModelproxyAuth.poll")(
+  const poll = Effect.fn("IrisAuth.poll")(
     function* (
       sourceId: UsageLimitSourceId,
-      config: ModelproxyUsageLimitSourceConfig,
+      config: IrisUsageLimitSourceConfig,
       found: OidcEndpoints,
       authorization: DeviceAuthorization,
     ) {
@@ -255,9 +248,9 @@ export const makeModelproxyAuth = Effect.gen(function* () {
       ),
   );
 
-  const start = Effect.fn("ModelproxyAuth.start")(function* (
+  const start = Effect.fn("IrisAuth.start")(function* (
     sourceId: UsageLimitSourceId,
-    config: ModelproxyUsageLimitSourceConfig,
+    config: IrisUsageLimitSourceConfig,
   ): Effect.fn.Return<UsageLimitSourceAuthState, UsageLimitSourceError> {
     if (pending.has(sourceId)) return yield* authState(sourceId);
     if (config.clientSecret.length === 0) {
@@ -277,13 +270,13 @@ export const makeModelproxyAuth = Effect.gen(function* () {
     return yield* authState(sourceId);
   });
 
-  const cancel = Effect.fn("ModelproxyAuth.cancel")(function* (sourceId: UsageLimitSourceId) {
+  const cancel = Effect.fn("IrisAuth.cancel")(function* (sourceId: UsageLimitSourceId) {
     yield* clearPending(sourceId);
     yield* publish(sourceId);
     return yield* authState(sourceId);
   });
 
-  const signOut = Effect.fn("ModelproxyAuth.signOut")(function* (sourceId: UsageLimitSourceId) {
+  const signOut = Effect.fn("IrisAuth.signOut")(function* (sourceId: UsageLimitSourceId) {
     yield* clearPending(sourceId);
     yield* clearSession(sourceId);
     yield* publish(sourceId);
@@ -291,7 +284,7 @@ export const makeModelproxyAuth = Effect.gen(function* () {
   });
 
   /** A removed source takes its session with it; nothing to publish for a source nobody lists. */
-  const forget = Effect.fn("ModelproxyAuth.forget")(function* (sourceId: UsageLimitSourceId) {
+  const forget = Effect.fn("IrisAuth.forget")(function* (sourceId: UsageLimitSourceId) {
     yield* clearPending(sourceId);
     yield* clearSession(sourceId);
     sessions.delete(sourceId);
@@ -314,4 +307,4 @@ export const makeModelproxyAuth = Effect.gen(function* () {
   };
 });
 
-export type ModelproxyAuth = Effect.Success<typeof makeModelproxyAuth>;
+export type IrisAuth = Effect.Success<typeof makeIrisAuth>;

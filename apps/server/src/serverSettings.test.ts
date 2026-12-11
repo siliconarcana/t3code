@@ -12,7 +12,6 @@ import {
   ServerSettings,
   ServerSettingsPatch,
   CliproxyUsageLimitSourceConfig,
-  ModelproxyUsageLimitSourceConfig,
   UsageLimitSourceId,
   type SettingsSecretValue,
   type SimlockDeviceHostConfig,
@@ -42,15 +41,12 @@ import { SECRET_REDACTED } from "./settingsSecrets.ts";
 import * as ManagedPolicy from "./policy/ManagedPolicy.ts";
 
 const encodeServerSettings = Schema.encodeSync(ServerSettings);
-// Clients from before HTTP sources decode only "cliproxy" and the fork's "modelproxy", and reject
-// the whole settings payload otherwise.
-const decodePreHttpUsageLimitSources = Schema.decodeUnknownSync(
+// Clients from before HTTP and Iris sources decode only "cliproxy", and reject the whole settings
+// payload otherwise.
+const decodeLegacyUsageLimitSources = Schema.decodeUnknownSync(
   Schema.Record(
     UsageLimitSourceId,
-    Schema.Union([
-      Schema.Struct({ ...CliproxyUsageLimitSourceConfig.fields, kind: Schema.Literal("cliproxy") }),
-      ModelproxyUsageLimitSourceConfig,
-    ]),
+    Schema.Struct({ ...CliproxyUsageLimitSourceConfig.fields, kind: Schema.Literal("cliproxy") }),
   ),
 );
 
@@ -662,9 +658,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
               managementKey: "quota-secret",
               enabled: true,
             },
-            // Fork: a modelproxy source keeps its OIDC client secret the same way.
+            // Fork: an Iris source keeps its OIDC client secret the same way.
             [UsageLimitSourceId.make("proxy")]: {
-              kind: "modelproxy",
+              kind: "iris",
               url: "https://proxy.example.test",
               issuer: "https://auth.example.test/realms/main",
               clientId: "lathe",
@@ -1001,9 +997,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
               managementKey: "",
               enabled: true,
             },
-            // Fork: clients from before HTTP sources already decode a modelproxy gateway.
+            // Fork: clients that do not declare Iris sources never see one.
             [gateway]: {
-              kind: "modelproxy",
+              kind: "iris",
               url: "https://gateway.test",
               issuer: "https://auth.test/realms/main",
               clientId: "lathe",
@@ -1062,9 +1058,16 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         );
         assert.deepEqual(
           Object.keys(
-            decodePreHttpUsageLimitSources(encodeServerSettings(legacy).usageLimitSources),
+            decodeLegacyUsageLimitSources(encodeServerSettings(legacy).usageLimitSources),
           ),
-          [hub, gateway],
+          [hub],
+        );
+        assert.equal(
+          ServerSettingsModule.redactServerSettingsForClient(withUsage, {
+            secretReferences: false,
+            irisUsageLimitSources: true,
+          }).usageLimitSources[gateway]?.kind,
+          "iris",
         );
         assert.equal(
           ServerSettingsModule.redactServerSettingsForClient(withUsage, {
@@ -1187,7 +1190,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         return [
           (settings.providerInstances[openCode]?.config as { serverPassword?: unknown } | undefined)
             ?.serverPassword,
-          source?.kind === "modelproxy" ? undefined : source?.managementKey,
+          source?.kind === "iris" ? undefined : source?.managementKey,
           settings.textGenerators[router]?.apiKey,
         ];
       };

@@ -8,7 +8,7 @@ import * as Schema from "effect/Schema";
 const GoldenManifestSchema = Schema.fromJsonString(
   Schema.Struct({
     schemaVersion: Schema.Literal(1),
-    sourceRepo: Schema.Literal("modelproxy"),
+    sourceRepo: Schema.Literal("iris-v1-go"),
     files: Schema.Array(Schema.String),
   }),
 );
@@ -35,7 +35,7 @@ const EXPECTED_TOP_LEVEL_KEYS: Readonly<Record<string, ReadonlyArray<string>>> =
   "selector.json": ["apiSpend", "cases", "fableThreshold", "now", "threshold"],
 };
 
-describe("Go modelproxy golden fixtures", () => {
+describe("Go gateway (Iris v1) golden fixtures", () => {
   it.effect("loads and validates manifest.json and all 9 golden fixture files", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

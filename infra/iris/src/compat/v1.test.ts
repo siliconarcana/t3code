@@ -6,7 +6,7 @@ import { projectSnapshotToV1Status } from "./v1.ts";
 const TS = 1_765_465_200_000;
 
 describe("@lathe/iris compat/v1", () => {
-  it("projects GatewaySnapshot onto legacy modelproxy /api/status shape", () => {
+  it("projects GatewaySnapshot onto the legacy v1 /api/status shape", () => {
     const snapshot: GatewaySnapshot = {
       version: 2,
       capturedAt: TS,

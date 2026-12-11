@@ -1,7 +1,7 @@
 /**
  * Quota from places this environment cannot run turns on, polled per configured source and
- * published over `subscribeServerConfig`; a watched modelproxy follows its status stream instead.
- * Nothing is persisted except a modelproxy sign-in session, which survives a restart.
+ * published over `subscribeServerConfig`; a watched Iris gateway follows its status socket instead.
+ * Nothing is persisted except an Iris sign-in session, which survives a restart.
  */
 import {
   DEFAULT_PROVIDER_HEALTH_REFRESH_INTERVAL,
@@ -13,7 +13,7 @@ import {
   type UsageLimitSourceAuthState,
   type UsageLimitSourceConsumeResetCreditInput,
   CliproxyUsageLimitSourceConfig,
-  type ModelproxyUsageLimitSourceConfig,
+  type IrisUsageLimitSourceConfig,
   type ProviderConsumeResetCreditOutcome,
   type ProviderConsumeResetCreditResult,
   type ProviderDriverKind,
@@ -47,10 +47,11 @@ import * as SecretResolverLayer from "../secrets/SecretResolver.ts";
 import { resolveSettingsSecrets } from "../secrets/settingsSecretValue.ts";
 import * as Settings from "../serverSettings.ts";
 import { windowLimitsModel } from "../provider/claudeUsageLimits.ts";
+import type { GatewaySnapshot } from "@lathe/iris-contract/status";
 import { makeCliproxyApi } from "./cliproxyApi.ts";
-import { makeModelproxyAccountLogin } from "./modelproxyAccountLogin.ts";
-import { makeModelproxyApi, mapModelproxyStatus, type ModelproxyStatus } from "./modelproxyApi.ts";
-import { makeModelproxyAuth } from "./modelproxyAuth.ts";
+import { makeIrisAccountLogin } from "./irisAccountLogin.ts";
+import { makeIrisApi, mapIrisSnapshot } from "./irisApi.ts";
+import { makeIrisAuth } from "./irisAuth.ts";
 
 const decodeHttpQuotaJson = Schema.decodeUnknownEffect(Schema.fromJsonString(HttpQuotaResponse));
 const decodeHttpQuotaResponse = Effect.fn("UsageLimitSources.decodeHttpQuotaResponse")(function* (
@@ -93,11 +94,11 @@ export class UsageLimitSources extends Context.Service<
     readonly consumeResetCredit: (
       input: UsageLimitSourceConsumeResetCreditInput,
     ) => Effect.Effect<ProviderConsumeResetCreditResult, UsageLimitSourceError>;
-    /** Sign a modelproxy source in or out; the snapshot follows through the stream. */
+    /** Sign an Iris source in or out; the snapshot follows through the stream. */
     readonly auth: (
       input: UsageLimitSourceAuthInput,
     ) => Effect.Effect<UsageLimitSourceAuthState, UsageLimitSourceError>;
-    /** Fork: log a gateway's pooled account in again (modelproxyAccountLogin.ts). */
+    /** Fork: log a gateway's pooled account in again (irisAccountLogin.ts). */
     readonly accountLogin: (
       input: UsageLimitSourceAccountLoginInput,
     ) => Effect.Effect<UsageLimitSourceAccountLoginResult, UsageLimitSourceError>;
@@ -124,7 +125,7 @@ function keepGatewayRoutes(
   snapshot: UsageLimitSourceSnapshot,
   previous: ReadonlyArray<UsageLimitSourceSnapshot>,
 ): UsageLimitSourceSnapshot {
-  if (snapshot.kind !== "modelproxy" || snapshot.error === undefined || !snapshot.proxy) {
+  if (snapshot.kind !== "iris" || snapshot.error === undefined || !snapshot.proxy) {
     return snapshot;
   }
   const routes = previous.find((source) => source.id === snapshot.id)?.proxy?.routes;
@@ -146,8 +147,6 @@ const FOLLOW_RECONNECT = Duration.seconds(1);
 const FOLLOW_BACKOFF_CAP = Duration.seconds(30);
 /** The most often one watched gateway's status is published to clients. */
 const LIVE_PUBLISH_INTERVAL = Duration.seconds(2);
-/** How often a watched gateway without the status stream is read instead. */
-const UNSUPPORTED_READ_INTERVAL = Duration.seconds(5);
 
 /**
  * A transient failure within two polling intervals of a good read keeps that read, so one
@@ -244,8 +243,7 @@ function watchedUsageLimitSettings(
   const hasEnabledSecretSource = Object.values(settings.usageLimitSources).some(
     (config) =>
       config.enabled &&
-      typeof (config.kind === "modelproxy" ? config.clientSecret : config.managementKey) !==
-        "string",
+      typeof (config.kind === "iris" ? config.clientSecret : config.managementKey) !== "string",
   );
   return {
     usageLimitSources: settings.usageLimitSources,
@@ -276,14 +274,14 @@ const GATEWAY_REDEEM_REFUSALS: Record<string, string> = {
 /** @public */
 export const make = Effect.gen(function* () {
   const api = yield* makeCliproxyApi;
-  const modelproxy = yield* makeModelproxyApi;
-  const modelproxyAuth = yield* makeModelproxyAuth;
+  const iris = yield* makeIrisApi;
+  const irisAuth = yield* makeIrisAuth;
   // Fork: one request id per account and kind until the gateway gives a
   // settled answer, so a retry after "unconfirmed" or a dropped connection
   // cannot spend a second credit.
   const pendingRedeems = yield* Ref.make(new Map<string, string>());
   const random = yield* SecureRandom.SecureRandom;
-  const accountLogins = yield* makeModelproxyAccountLogin;
+  const accountLogins = yield* makeIrisAccountLogin;
   const http = yield* HttpClient.HttpClient;
   const settingsService = yield* Settings.ServerSettingsService;
   const secrets = yield* SecretResolver.SecretResolver;
@@ -300,13 +298,13 @@ export const make = Effect.gen(function* () {
     PubSub.shutdown,
   );
 
-  const modelproxySnapshot = Effect.fn("UsageLimitSources.modelproxySnapshot")(function* (
+  const irisSnapshot = Effect.fn("UsageLimitSources.irisSnapshot")(function* (
     id: UsageLimitSourceId,
     base: Pick<UsageLimitSourceSnapshot, "id" | "kind" | "label" | "checkedAt">,
     auth: UsageLimitSourceAuthState,
-    status: ModelproxyStatus,
+    status: GatewaySnapshot,
   ) {
-    const mapped = mapModelproxyStatus(status, {
+    const mapped = mapIrisSnapshot(status, {
       checkedAt: base.checkedAt,
       nowMs: DateTime.toEpochMillis(yield* DateTime.now),
     });
@@ -318,12 +316,12 @@ export const make = Effect.gen(function* () {
     } satisfies UsageLimitSourceSnapshot;
   });
 
-  const readModelproxy = Effect.fn("UsageLimitSources.readModelproxy")(function* (
+  const readIris = Effect.fn("UsageLimitSources.readIris")(function* (
     id: UsageLimitSourceId,
-    config: ModelproxyUsageLimitSourceConfig,
+    config: IrisUsageLimitSourceConfig,
     base: Pick<UsageLimitSourceSnapshot, "id" | "kind" | "label" | "checkedAt">,
   ): Effect.fn.Return<SourceRead> {
-    const auth = yield* modelproxyAuth.authState(id);
+    const auth = yield* irisAuth.authState(id);
     if (auth.state !== "signedIn") {
       return {
         snapshot: {
@@ -335,28 +333,28 @@ export const make = Effect.gen(function* () {
       };
     }
     const readWith = (forceRefresh: boolean) =>
-      modelproxyAuth
+      irisAuth
         .accessToken(id, config, { forceRefresh })
-        .pipe(Effect.flatMap((token) => modelproxy.readStatus(config.url, token)));
+        .pipe(Effect.flatMap((token) => iris.readStatus(config.url, token)));
     let status = yield* readWith(false).pipe(Effect.result);
     // The gateway can reject a token its expiry still vouches for (a revoked
     // session, a rotated signing key); a freshly issued one settles it.
     if (
       status._tag === "Failure" &&
-      status.failure._tag === "ModelproxyReadError" &&
+      status.failure._tag === "IrisReadError" &&
       status.failure.unauthorized
     ) {
       status = yield* readWith(true).pipe(Effect.result);
     }
     if (status._tag === "Failure") {
       const failure = status.failure;
-      if (failure._tag === "ModelproxySessionError") {
+      if (failure._tag === "IrisSessionError") {
         return {
           snapshot: {
             ...base,
             accounts: [],
             error: failure.detail,
-            proxy: { auth: yield* modelproxyAuth.authState(id) },
+            proxy: { auth: yield* irisAuth.authState(id) },
           },
           ...(failure.reason === "refreshFailed" ? { transient: true as const } : {}),
         };
@@ -367,7 +365,7 @@ export const make = Effect.gen(function* () {
         ...(failure.transient ? { transient: true as const } : {}),
       };
     }
-    return { snapshot: yield* modelproxySnapshot(id, base, auth, status.success) };
+    return { snapshot: yield* irisSnapshot(id, base, auth, status.success) };
   });
 
   const readSourceOnce = Effect.fn("UsageLimitSources.readSourceOnce")(function* (
@@ -376,8 +374,8 @@ export const make = Effect.gen(function* () {
   ): Effect.fn.Return<SourceRead> {
     const checkedAt = DateTime.formatIso(yield* DateTime.now);
     const label = sourceLabel(id, config);
-    if (config.kind === "modelproxy") {
-      return yield* readModelproxy(id, config, { id, kind: config.kind, label, checkedAt });
+    if (config.kind === "iris") {
+      return yield* readIris(id, config, { id, kind: config.kind, label, checkedAt });
     }
     const url = URL.parse(config.url);
     const base = {
@@ -515,8 +513,8 @@ export const make = Effect.gen(function* () {
     const listed = new Set(entries.map(([id]) => id));
     const previous = yield* Ref.get(stateRef);
     yield* Effect.forEach(
-      previous.filter((source) => source.kind === "modelproxy" && !listed.has(source.id)),
-      (source) => Effect.andThen(modelproxyAuth.forget(source.id), accountLogins.forget(source.id)),
+      previous.filter((source) => source.kind === "iris" && !listed.has(source.id)),
+      (source) => Effect.andThen(irisAuth.forget(source.id), accountLogins.forget(source.id)),
     );
     const reads = yield* Effect.forEach(
       entries,
@@ -543,24 +541,24 @@ export const make = Effect.gen(function* () {
       ),
     );
     const config = settings.usageLimitSources[input.sourceId];
-    if (!config?.enabled || config.kind !== "modelproxy") {
+    if (!config?.enabled || config.kind !== "iris") {
       return yield* new UsageLimitSourceError({
         detail: "The gateway source is missing or disabled.",
       });
     }
     switch (input.action) {
       case "start":
-        return yield* modelproxyAuth.start(input.sourceId, config);
+        return yield* irisAuth.start(input.sourceId, config);
       case "cancel":
-        return yield* modelproxyAuth.cancel(input.sourceId);
+        return yield* irisAuth.cancel(input.sourceId);
       case "signOut":
-        return yield* modelproxyAuth.signOut(input.sourceId);
+        return yield* irisAuth.signOut(input.sourceId);
     }
   });
 
   // Every sign-in transition re-reads so the snapshot's auth state and,
   // once signed in, its accounts follow without waiting for the interval.
-  yield* modelproxyAuth.changes.pipe(
+  yield* irisAuth.changes.pipe(
     Stream.runForEach(() => refresh),
     Effect.forkScoped,
   );
@@ -582,14 +580,14 @@ export const make = Effect.gen(function* () {
       ),
     );
     const config = settings.usageLimitSources[input.sourceId];
-    if (!config?.enabled || config.kind !== "modelproxy") {
+    if (!config?.enabled || config.kind !== "iris") {
       return yield* new UsageLimitSourceError({
         detail: "The gateway source is missing or disabled.",
       });
     }
     return yield* accountLogins.run(input.sourceId, input, {
       baseUrl: config.url,
-      token: modelproxyAuth
+      token: irisAuth
         .accessToken(input.sourceId, config, { forceRefresh: false })
         .pipe(Effect.mapError((error) => new UsageLimitSourceError({ detail: error.detail }))),
     });
@@ -622,7 +620,7 @@ export const make = Effect.gen(function* () {
       Effect.mapError(() => new UsageLimitSourceError({ detail: "Could not read hub settings." })),
     );
     const config = settings.usageLimitSources[input.sourceId];
-    if (config?.enabled && config.kind === "modelproxy") {
+    if (config?.enabled && config.kind === "iris") {
       const kind =
         input.creditId === "weekly" || input.creditId === "fable" ? input.creditId : null;
       if (kind === null) {
@@ -634,9 +632,9 @@ export const make = Effect.gen(function* () {
       const requestId = (yield* Ref.get(pendingRedeems)).get(key) ?? (yield* random.uuidV4());
       yield* Ref.update(pendingRedeems, (pending) => new Map(pending).set(key, requestId));
       const redeemWith = (forceRefresh: boolean) =>
-        modelproxyAuth.accessToken(input.sourceId, config, { forceRefresh }).pipe(
+        irisAuth.accessToken(input.sourceId, config, { forceRefresh }).pipe(
           Effect.flatMap((token) =>
-            modelproxy.redeemResetCredit(config.url, token, {
+            iris.redeemResetCredit(config.url, token, {
               account: input.accountId,
               kind,
               requestId,
@@ -653,14 +651,14 @@ export const make = Effect.gen(function* () {
       // before spending anything, so the same id goes out again with a fresh one.
       if (
         redeemed._tag === "Failure" &&
-        redeemed.failure._tag === "ModelproxyReadError" &&
+        redeemed.failure._tag === "IrisReadError" &&
         redeemed.failure.unauthorized
       ) {
         redeemed = yield* redeemWith(true).pipe(Effect.result);
       }
       if (redeemed._tag === "Failure") {
         const failure = redeemed.failure;
-        if (failure._tag === "ModelproxyReadError" && failure.status === 400) {
+        if (failure._tag === "IrisReadError" && failure.status === 400) {
           yield* Effect.logWarning("gateway refused a reset redemption as malformed", {
             source: input.sourceId,
             account: input.accountId,
@@ -708,7 +706,7 @@ export const make = Effect.gen(function* () {
     return result;
   }, refreshLock.withPermits(1));
 
-  // Fork: while a client watches a gateway, each signed-in modelproxy source
+  // Fork: while a client watches a gateway, each signed-in Iris source
   // follows the gateway's status stream rather than waiting for the interval.
   // Nobody watching means no open stream, so an idle environment costs the
   // gateway nothing more than the interval read.
@@ -731,18 +729,18 @@ export const make = Effect.gen(function* () {
 
   const followSource = Effect.fn("UsageLimitSources.followSource")(function* (
     id: UsageLimitSourceId,
-    config: ModelproxyUsageLimitSourceConfig,
+    config: IrisUsageLimitSourceConfig,
   ) {
     let forceRefresh = false;
     let failures = 0;
     while (true) {
-      const auth = yield* modelproxyAuth.authState(id);
+      const auth = yield* irisAuth.authState(id);
       // Signing in restarts every follower, so a signed-out one can stop.
       if (auth.state !== "signedIn") return;
       let received = 0;
-      const followed = yield* modelproxyAuth.accessToken(id, config, { forceRefresh }).pipe(
+      const followed = yield* irisAuth.accessToken(id, config, { forceRefresh }).pipe(
         Effect.flatMap((token) =>
-          modelproxy.streamStatus(config.url, token).pipe(
+          iris.streamStatus(config.url, token).pipe(
             // Every publish reaches every connected client, not only the one
             // watching, and a busy gateway changes its in-flight count every
             // second. Keep only the latest status and publish at most one per
@@ -757,7 +755,7 @@ export const make = Effect.gen(function* () {
                 following.add(id);
                 const checkedAt = DateTime.formatIso(yield* DateTime.now);
                 const base = { id, kind: config.kind, label: sourceLabel(id, config), checkedAt };
-                yield* publishSource(yield* modelproxySnapshot(id, base, auth, status));
+                yield* publishSource(yield* irisSnapshot(id, base, auth, status));
               }),
             ),
           ),
@@ -783,7 +781,7 @@ export const make = Effect.gen(function* () {
       const failure = followed._tag === "Failure" ? followed.failure : null;
       // The gateway can reject a token its expiry still vouches for; one
       // fresh token settles that before anything is reported.
-      if (failure?._tag === "ModelproxyReadError" && failure.unauthorized && !forceRefresh) {
+      if (failure?._tag === "IrisReadError" && failure.unauthorized && !forceRefresh) {
         forceRefresh = true;
         continue;
       }
@@ -792,14 +790,8 @@ export const make = Effect.gen(function* () {
         id,
         cause: failure ?? "closed before any status",
       });
-      // A plain read reports the failure the way the interval would, and on
-      // a gateway without the stream it is the live status: read on a short
-      // cadence for as long as someone watches.
+      // A plain read reports the failure the way the interval would.
       yield* refresh;
-      if (failure?._tag === "ModelproxyReadError" && failure.unsupported) {
-        yield* Effect.sleep(UNSUPPORTED_READ_INTERVAL);
-        continue;
-      }
       failures += 1;
       yield* Effect.sleep(
         Duration.millis(
@@ -814,9 +806,7 @@ export const make = Effect.gen(function* () {
       Effect.orElseSucceed((): ServerSettings | null => null),
     );
     const sources = Object.entries(settings?.usageLimitSources ?? {}).flatMap(([id, config]) =>
-      config.enabled && config.kind === "modelproxy"
-        ? [[id as UsageLimitSourceId, config] as const]
-        : [],
+      config.enabled && config.kind === "iris" ? [[id as UsageLimitSourceId, config] as const] : [],
     );
     yield* Effect.forEach(
       sources,
@@ -849,7 +839,7 @@ export const make = Effect.gen(function* () {
         Stream.changesWith((previous, next) => samePlainValue(previous, next)),
         Stream.map(() => undefined),
       ),
-      modelproxyAuth.changes.pipe(Stream.map(() => undefined)),
+      irisAuth.changes.pipe(Stream.map(() => undefined)),
     ],
     { concurrency: "unbounded" },
   ).pipe(

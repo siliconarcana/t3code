@@ -563,9 +563,9 @@ export function SettingsView({ rpc, onNotify }: SettingsViewProps) {
 
         <div className="flex flex-wrap items-center gap-4 border-b border-[var(--line)] py-2.5">
           <div className="min-w-[200px] flex-1">
-            <div className="font-medium">Legacy modelproxy config</div>
+            <div className="font-medium">Legacy Go gateway (Iris v1) config</div>
             <div className="text-[12.5px] text-[var(--fg-soft)]">
-              Bring accounts, routes and caps across from Go modelproxy{" "}
+              Bring accounts, routes and caps across from the Go gateway (Iris v1){" "}
               <span className="iris-mono">config.json</span> (and optional{" "}
               <span className="iris-mono">state.json</span>). You review every change before it
               applies.

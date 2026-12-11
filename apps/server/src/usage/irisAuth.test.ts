@@ -11,11 +11,11 @@ import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
-import { makeModelproxyAuth } from "./modelproxyAuth.ts";
+import { makeIrisAuth } from "./irisAuth.ts";
 
-const sourceId = UsageLimitSourceId.make("modelproxy-iris");
+const sourceId = UsageLimitSourceId.make("iris");
 const config = {
-  kind: "modelproxy",
+  kind: "iris",
   url: "https://iris.test",
   issuer: "https://auth.test/realms/main",
   clientId: "lathe",
@@ -76,7 +76,7 @@ function fixture(replies: Array<{ status: number; body: unknown }>) {
   const store = memorySecretStore();
   const auth = Effect.gen(function* () {
     const scope = yield* Scope.make();
-    const service = yield* makeModelproxyAuth.pipe(
+    const service = yield* makeIrisAuth.pipe(
       Effect.provideService(HttpClient.HttpClient, http),
       Effect.provideService(ServerSecretStore.ServerSecretStore, store.service),
       Scope.provide(scope),
@@ -92,7 +92,7 @@ const granted = (accessToken: string, expiresIn = 300) => ({
 });
 const pendingReply = { status: 400, body: { error: "authorization_pending" } };
 
-describe("modelproxyAuth", () => {
+describe("irisAuth", () => {
   it.effect(
     "starts a device flow, publishes the code, and signs in once the issuer grants it",
     () =>
@@ -209,7 +209,7 @@ describe("modelproxyAuth", () => {
       yield* Scope.close(first.scope, Exit.void);
 
       const scope = yield* Scope.make();
-      const service = yield* makeModelproxyAuth.pipe(
+      const service = yield* makeIrisAuth.pipe(
         Effect.provideService(
           HttpClient.HttpClient,
           HttpClient.make(() => Effect.die("no network expected")),

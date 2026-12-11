@@ -46,8 +46,8 @@ function account(
 
 function snapshot(overrides: Partial<UsageLimitSourceSnapshot> = {}): UsageLimitSourceSnapshot {
   return {
-    id: UsageLimitSourceId.make("modelproxy-iris"),
-    kind: "modelproxy",
+    id: UsageLimitSourceId.make("iris"),
+    kind: "iris",
     label: "iris",
     checkedAt: at(0),
     accounts: [

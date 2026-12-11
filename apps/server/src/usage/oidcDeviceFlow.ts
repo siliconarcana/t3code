@@ -1,6 +1,6 @@
 /**
  * The OAuth 2.0 device authorization grant (RFC 8628) and refresh grant against an OIDC issuer,
- * for `modelproxy` usage-limit sources. It needs no browser callback, so it works when the Lathe
+ * for `iris` usage-limit sources. It needs no browser callback, so it works when the Lathe
  * server is on a different host from the browser that completes the login.
  *
  * @module usage/oidcDeviceFlow

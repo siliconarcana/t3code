@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRepo": "modelproxy",
+  "sourceRepo": "iris-v1-go",
   "files": [
     "antigravity_translate.json",
     "billing.json",
