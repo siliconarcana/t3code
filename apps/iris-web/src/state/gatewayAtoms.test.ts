@@ -5,6 +5,7 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import {
   accountsCountAtom,
   applyGatewayDelta,
+  attentionAccountsAtom,
   gatewaySnapshotAtom,
   inflightTotalAtom,
 } from "./gatewayAtoms.ts";
@@ -89,5 +90,37 @@ describe("@lathe/iris-web gatewayAtoms", () => {
     expect(registry.get(inflightTotalAtom)).toBe(3);
     expect(registry.get(gatewaySnapshotAtom)?.routes).toHaveLength(1);
     expect(registry.get(gatewaySnapshotAtom)?.connectedEnvironments[0]?.label).toBe("zeus");
+  });
+
+  it("adds and removes accounts, and flags a new OAuth account for sign-in", () => {
+    const newAccount = {
+      id: "iris:new",
+      name: "claude-2",
+      provider: "anthropic" as const,
+      type: "oauth" as const,
+      priority: 2,
+      state: "pending_login" as const,
+      disabled: false,
+      pinned: false,
+      inflight: 0,
+      windows: [],
+      health: { state: "ok" as const },
+    };
+    const added = applyGatewayDelta(baseSnapshot, { _tag: "AccountAdded", account: newAccount });
+    expect(added.accounts.map((a) => a.id)).toEqual(["acc-1", "iris:new"]);
+    expect(
+      applyGatewayDelta(added, { _tag: "AccountAdded", account: newAccount }).accounts,
+    ).toHaveLength(2);
+
+    const registry = AtomRegistry.make();
+    registry.set(gatewaySnapshotAtom, added);
+    expect(registry.get(attentionAccountsAtom).map((a) => a.id)).toEqual(["iris:new"]);
+
+    const removed = applyGatewayDelta(added, {
+      _tag: "AccountRemoved",
+      accountId: "iris:new",
+      removedAt: TS + 1_000,
+    });
+    expect(removed.accounts.map((a) => a.id)).toEqual(["acc-1"]);
   });
 });

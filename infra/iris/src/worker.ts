@@ -1,5 +1,6 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { ReloginMethod } from "@lathe/iris-contract/relogin";
+import { AddAccountPayload, RemoveAccountPayload } from "@lathe/iris-contract/rpc";
 import { IrisSettingsPatch } from "@lathe/iris-contract/settings";
 import type { SpendRollupQuery } from "@lathe/iris-contract/spend";
 import { EgressMode, ProviderId, Route, RouteKind } from "@lathe/iris-contract/status";
@@ -43,6 +44,7 @@ import {
 } from "./deploymentConfig.ts";
 import * as ConnectDO from "./do/ConnectDO.ts";
 import * as GatewayDO from "./do/GatewayDO.ts";
+import type { AccountAdminResult } from "./do/GatewayDO.ts";
 import * as HookInboxDO from "./do/HookInboxDO.ts";
 import * as LogDO from "./do/LogDO.ts";
 import { makeEgressTransportLayer } from "./egress/EgressTransportLive.ts";
@@ -167,8 +169,25 @@ const ImportHistoricalRequestsPayload = Schema.Struct({
   ),
 });
 
+const ACCOUNT_ADMIN_STATUS: Readonly<Record<string, number>> = {
+  account_not_found: 404,
+  name_taken: 409,
+  busy: 409,
+};
+
+function accountAdminResponse<A>(result: AccountAdminResult<A>) {
+  return result.ok
+    ? HttpServerResponse.jsonUnsafe(result.value)
+    : HttpServerResponse.jsonUnsafe(
+        { code: result.code, detail: result.detail },
+        { status: ACCOUNT_ADMIN_STATUS[result.code] ?? 400 },
+      );
+}
+
 const decodePinPayload = Schema.decodeUnknownOption(PinAccountPayload);
 const decodeSetDisabledPayload = Schema.decodeUnknownOption(SetDisabledPayload);
+const decodeAddAccountPayload = Schema.decodeUnknownOption(AddAccountPayload);
+const decodeRemoveAccountPayload = Schema.decodeUnknownOption(RemoveAccountPayload);
 const decodeUpsertRoutePayload = Schema.decodeUnknownOption(UpsertRoutePayload);
 const decodeDeleteRoutePayload = Schema.decodeUnknownOption(DeleteRoutePayload);
 const decodeSetEgressPayload = Schema.decodeUnknownOption(SetEgressPayload);
@@ -640,6 +659,30 @@ export const layer = IrisWorker.make(
                     payload.value.disabled,
                   ),
                 ),
+              );
+            }
+            case "gateway.addAccount": {
+              const payload = decodeAddAccountPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid addAccount payload" },
+                  { status: 400 },
+                );
+              }
+              return accountAdminResponse(
+                yield* provideAlchemy(getGatewayStub().addAccount(payload.value)),
+              );
+            }
+            case "gateway.removeAccount": {
+              const payload = decodeRemoveAccountPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid removeAccount payload" },
+                  { status: 400 },
+                );
+              }
+              return accountAdminResponse(
+                yield* provideAlchemy(getGatewayStub().removeAccount(payload.value)),
               );
             }
             case "gateway.upsertRoute": {

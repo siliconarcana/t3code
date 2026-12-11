@@ -1,9 +1,11 @@
+import { useAtomSet } from "@effect/atom-react";
 import { reloginMethodForProvider } from "@lathe/iris-contract/relogin";
 import type { GatewaySnapshot } from "@lathe/iris-contract/status";
 import { useEffect, useRef, useState } from "react";
 
 import type { IrisRpcClient } from "../client/irisClient.ts";
-import { createClientRequestId, providerLabel } from "../lib/format.ts";
+import { createClientRequestId, PROVIDER_ORDER, providerLabel } from "../lib/format.ts";
+import { addAccountProviderAtom } from "../state/uiAtoms.ts";
 
 export interface CommandItem {
   readonly id: string;
@@ -33,6 +35,7 @@ export function CommandPalette({
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const setAddingProvider = useAtomSet(addAccountProviderAtom);
 
   useEffect(() => {
     if (open) {
@@ -92,6 +95,16 @@ export function CommandPalette({
       keywords: "mini pwa compact window",
       run: () => onNavigate("/mini"),
     },
+    ...PROVIDER_ORDER.map((provider): CommandItem => ({
+      id: `add-account-${provider}`,
+      label: `Add ${providerLabel(provider)} account`,
+      detail: "gateway.addAccount",
+      keywords: `add new account sign in api key ${provider} ${providerLabel(provider)}`,
+      run: () => {
+        setAddingProvider(provider);
+        onNavigate("/");
+      },
+    })),
     {
       id: "ops-backup",
       label: "Take encrypted R2 snapshot now",

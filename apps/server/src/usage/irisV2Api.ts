@@ -58,6 +58,21 @@ export function applyIrisV2Delta(snapshot: GatewaySnapshot, delta: GatewayDelta)
         ),
       };
 
+    case "AccountAdded":
+      return {
+        ...snapshot,
+        accounts: [
+          ...snapshot.accounts.filter((account) => account.id !== delta.account.id),
+          delta.account,
+        ],
+      };
+
+    case "AccountRemoved":
+      return {
+        ...snapshot,
+        accounts: snapshot.accounts.filter((account) => account.id !== delta.accountId),
+      };
+
     case "AccountStateChanged":
       return {
         ...snapshot,

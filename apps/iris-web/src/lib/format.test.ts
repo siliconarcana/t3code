@@ -12,6 +12,7 @@ import {
   joinRoutesWithFallbacks,
   selectTightestWindow,
   sortAccountsByAvailability,
+  suggestAccountName,
 } from "./format.ts";
 
 const NOW = 1_765_465_200_000;
@@ -86,6 +87,26 @@ describe("@lathe/iris-web format helpers", () => {
       "paused",
       "signed-out",
     ]);
+  });
+
+  it("suggests the next free account name in the provider's own naming pattern", () => {
+    const named = (name: string, provider: AccountStatus["provider"] = "anthropic") =>
+      makeAccount({ name, provider });
+    expect(
+      suggestAccountName(
+        [
+          named("claude-2@ainslies.us"),
+          named("claude-4@ainslies.us"),
+          named("codex-7", "openai_codex"),
+        ],
+        "anthropic",
+      ),
+    ).toBe("claude-5@ainslies.us");
+    expect(suggestAccountName([named("codex-7", "openai_codex")], "openai_codex")).toBe("codex-8");
+    expect(suggestAccountName([], "antigravity")).toBe("antigravity-1");
+    expect(suggestAccountName([named("openrouter-1", "anthropic")], "openrouter")).toBe(
+      "openrouter-2",
+    );
   });
 
   it("evaluates quota bar color thresholds against DisplaySettings", () => {

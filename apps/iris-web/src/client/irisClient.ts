@@ -7,9 +7,11 @@ import type {
 import type { ConnectedEnvironmentView } from "@lathe/iris-contract/connect";
 import { GatewayDelta, type LogEntrySummary } from "@lathe/iris-contract/events";
 import type { ReloginMethod, ReloginSessionView } from "@lathe/iris-contract/relogin";
+import type { AddAccountPayload } from "@lathe/iris-contract/rpc";
 import type { IrisSettings, IrisSettingsPatch } from "@lathe/iris-contract/settings";
 import type { SpendRollupQuery, SpendRollupResponse } from "@lathe/iris-contract/spend";
 import {
+  type AccountStatus,
   type EgressMode,
   type EgressPolicy,
   GatewaySnapshot,
@@ -125,6 +127,11 @@ export function createIrisRpcClient(options: IrisRpcClientOptions = {}) {
         "gateway.setAccountDisabled",
         { accountName, disabled },
       ),
+    addAccount: (payload: AddAccountPayload) => call<AccountStatus>("gateway.addAccount", payload),
+    removeAccount: (accountName: string) =>
+      call<{ readonly accountName: string; readonly removed: boolean }>("gateway.removeAccount", {
+        accountName,
+      }),
     upsertRoute: (route: Route) => call<Route>("gateway.upsertRoute", { route }),
     deleteRoute: (kind: RouteKind, fromModel: string) =>
       call<{ readonly deleted: boolean }>("gateway.deleteRoute", { kind, fromModel }),

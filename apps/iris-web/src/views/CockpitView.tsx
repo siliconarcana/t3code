@@ -1,9 +1,10 @@
-import { useAtomValue } from "@effect/atom-react";
+import { useAtom, useAtomValue } from "@effect/atom-react";
 import type { AccountStatus, ProviderId } from "@lathe/iris-contract/status";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import type { IrisRpcClient } from "../client/irisClient.ts";
+import { AddAccountPanel } from "../components/AddAccountPanel.tsx";
 import { ProviderIcon } from "../components/ProviderIcon.tsx";
 import { ReloginWizard } from "../components/ReloginWizard.tsx";
 import {
@@ -24,6 +25,7 @@ import {
   gatewaySnapshotAtom,
   irisSettingsAtom,
 } from "../state/gatewayAtoms.ts";
+import { addAccountProviderAtom } from "../state/uiAtoms.ts";
 
 interface CockpitViewProps {
   readonly rpc: IrisRpcClient;
@@ -72,6 +74,8 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
   const [openReloginAccount, setOpenReloginAccount] = useState<string | null>(null);
   const [busyAccount, setBusyAccount] = useState<string | null>(null);
   const [expandedDetailsId, setExpandedDetailsId] = useState<string | null>(null);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [addingProvider, setAddingProvider] = useAtom(addAccountProviderAtom);
 
   if (!snapshot) {
     return (
@@ -109,7 +113,9 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
 
   const providersWithContent: ReadonlyArray<ProviderId> = PROVIDER_ORDER.filter(
     (provider) =>
-      provider !== "openai_api" || snapshot.accounts.some((a) => a.provider === provider),
+      provider !== "openai_api" ||
+      addingProvider === provider ||
+      snapshot.accounts.some((a) => a.provider === provider),
   );
 
   return (
@@ -174,7 +180,8 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
           className="rounded-[var(--radius)] bg-[var(--warning-surface)] px-3.5 py-1.5"
         >
           {attentionAccounts.map((account, index) => {
-            const isReauth = account.state === "reauthentication_required";
+            const isPending = account.state === "pending_login";
+            const isReauth = isPending || account.state === "reauthentication_required";
             const activeSession = activeLoginByAccount.get(account.name);
             const wizardOpen = openReloginAccount === account.name || activeSession !== undefined;
             const detailsOpen = expandedDetailsId === account.id;
@@ -188,12 +195,18 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                   <ProviderIcon provider={account.provider} size={15} />
                   <div className="min-w-0 flex-1 text-[13.5px]">
                     <b className="font-semibold">{account.name}</b>{" "}
-                    {isReauth ? "is signed out." : "is suspended."}{" "}
+                    {isPending
+                      ? "is waiting for sign-in."
+                      : isReauth
+                        ? "is signed out."
+                        : "is suspended."}{" "}
                     <span className="text-[var(--fg-soft)]">
                       {account.health.message ??
-                        (isReauth
-                          ? "Token revoked, requests skip it."
-                          : "Entitlement suspended, excluded from pool.")}
+                        (isPending
+                          ? "It joins the pool once signed in."
+                          : isReauth
+                            ? "Token revoked, requests skip it."
+                            : "Entitlement suspended, excluded from pool.")}
                     </span>
                   </div>
                   {isReauth ? (
@@ -204,7 +217,7 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                         setOpenReloginAccount((cur) => (cur === account.name ? null : account.name))
                       }
                     >
-                      {wizardOpen ? "Hide sign-in" : "Sign in again"}
+                      {wizardOpen ? "Hide sign-in" : isPending ? "Sign in" : "Sign in again"}
                     </button>
                   ) : (
                     <button
@@ -272,7 +285,26 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                   ? `metered · ${egressLabel(egressMode)}`
                   : `${servingCount} of ${providerAccounts.length} serving · ${egressLabel(egressMode)}`}
               </span>
+              <button
+                type="button"
+                className="iris-btn iris-btn-ghost px-2 py-0.5 text-[12px]"
+                aria-expanded={addingProvider === provider}
+                onClick={() => setAddingProvider((cur) => (cur === provider ? null : provider))}
+              >
+                + Add
+              </button>
             </div>
+
+            {addingProvider === provider ? (
+              <AddAccountPanel
+                key={provider}
+                provider={provider}
+                accounts={snapshot.accounts}
+                rpc={rpc}
+                onClose={() => setAddingProvider(null)}
+                onNotify={onNotify}
+              />
+            ) : null}
 
             {providerAccounts.length === 0 ? (
               <div className="border-b border-[var(--line)] py-3 text-[13px] text-[var(--fg-faint)]">
@@ -283,7 +315,9 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                 const { dotClass, textClass } = stateDotStyle(account.state);
                 const windows = deriveAccountDisplayWindows(account);
                 const isPaused = account.state === "paused";
-                const isReauth = account.state === "reauthentication_required";
+                const isReauth =
+                  account.state === "reauthentication_required" ||
+                  account.state === "pending_login";
                 const isSuspended = account.state === "entitlement_suspended";
                 const usableCredits = account.resetCredits?.usableNow ?? 0;
                 const cooldownRemaining = formatCountdown(
@@ -458,30 +492,32 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                         >
                           Resume
                         </button>
-                      ) : isProviderBilled(provider) ? (
-                        <Link to="/spend" className="iris-btn no-underline">
-                          Edit cap
-                        </Link>
-                      ) : !isSuspended ? (
+                      ) : isSuspended ? null : (
                         <>
-                          <button
-                            type="button"
-                            className="iris-btn iris-btn-ghost px-2 py-1 text-[12px]"
-                            disabled={isBusy}
-                            onClick={() =>
-                              void runAccountAction(
-                                account.id,
-                                async () => {
-                                  await rpc.pinAccount(account.pinned ? null : account.name);
-                                },
-                                account.pinned
-                                  ? `Unpinned ${account.name}`
-                                  : `Pinned ${account.name}`,
-                              )
-                            }
-                          >
-                            {account.pinned ? "Unpin" : "Pin"}
-                          </button>
+                          {isProviderBilled(provider) ? (
+                            <Link to="/spend" className="iris-btn no-underline">
+                              Edit cap
+                            </Link>
+                          ) : (
+                            <button
+                              type="button"
+                              className="iris-btn iris-btn-ghost px-2 py-1 text-[12px]"
+                              disabled={isBusy}
+                              onClick={() =>
+                                void runAccountAction(
+                                  account.id,
+                                  async () => {
+                                    await rpc.pinAccount(account.pinned ? null : account.name);
+                                  },
+                                  account.pinned
+                                    ? `Unpinned ${account.name}`
+                                    : `Pinned ${account.name}`,
+                                )
+                              }
+                            >
+                              {account.pinned ? "Unpin" : "Pin"}
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="iris-btn iris-btn-ghost px-2 py-1 text-[12px]"
@@ -499,6 +535,40 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                             Pause
                           </button>
                         </>
+                      )}
+
+                      {isPaused || isReauth || isSuspended ? (
+                        confirmRemoveId === account.id ? (
+                          <button
+                            type="button"
+                            className="iris-btn iris-btn-danger px-2 py-1 text-[12px]"
+                            aria-label={`Confirm removing ${account.name} and its stored credential`}
+                            disabled={isBusy}
+                            ref={(button) => button?.focus()}
+                            onBlur={() => setConfirmRemoveId(null)}
+                            onClick={() =>
+                              void runAccountAction(
+                                account.id,
+                                async () => {
+                                  setConfirmRemoveId(null);
+                                  await rpc.removeAccount(account.name);
+                                },
+                                `Removed ${account.name}`,
+                              )
+                            }
+                          >
+                            Confirm
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="iris-btn iris-btn-ghost px-2 py-1 text-[12px]"
+                            disabled={isBusy}
+                            onClick={() => setConfirmRemoveId(account.id)}
+                          >
+                            Remove
+                          </button>
+                        )
                       ) : null}
                     </div>
                   </div>

@@ -8,6 +8,7 @@ import {
   AccountHealth,
   AccountSpendSummary,
   AccountState,
+  AccountStatus,
   ResetCredits,
   Route,
   RouteKind,
@@ -57,6 +58,17 @@ export const AccountStateChanged = Schema.TaggedStruct("AccountStateChanged", {
   updatedAt: Schema.Int,
 });
 export type AccountStateChanged = typeof AccountStateChanged.Type;
+
+export const AccountAdded = Schema.TaggedStruct("AccountAdded", {
+  account: AccountStatus,
+});
+export type AccountAdded = typeof AccountAdded.Type;
+
+export const AccountRemoved = Schema.TaggedStruct("AccountRemoved", {
+  accountId: Schema.String,
+  removedAt: Schema.Int,
+});
+export type AccountRemoved = typeof AccountRemoved.Type;
 
 export const InflightDelta = Schema.TaggedStruct("InflightDelta", {
   accountId: Schema.String,
@@ -125,6 +137,8 @@ export type SettingsUpdated = typeof SettingsUpdated.Type;
 export const GatewayDelta = Schema.Union([
   AccountQuotaPatched,
   AccountStateChanged,
+  AccountAdded,
+  AccountRemoved,
   InflightDelta,
   SpendUpdated,
   RouteUpserted,

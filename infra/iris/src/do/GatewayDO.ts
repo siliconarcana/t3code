@@ -10,6 +10,7 @@ import type {
 import type { ConnectedEnvironmentView } from "@lathe/iris-contract/connect";
 import type { GatewayDelta } from "@lathe/iris-contract/events";
 import type { ReloginMethod, ReloginSessionView } from "@lathe/iris-contract/relogin";
+import type { AddAccountPayload, RemoveAccountPayload } from "@lathe/iris-contract/rpc";
 import type { IrisSettings, IrisSettingsPatch } from "@lathe/iris-contract/settings";
 import type {
   AccountState,
@@ -114,6 +115,7 @@ import type {
   LeaseFailureInput,
 } from "../proxy/types.ts";
 import { IrisBackupsBucket } from "../storage.ts";
+import { checkAccountRemovable, newAccountStatus, planNewAccount } from "./accountAdmin.ts";
 import * as GatewayStore from "./GatewayStore.ts";
 
 type Call<A> = Effect.Effect<A, never, Alchemy.RuntimeContext>;
@@ -146,6 +148,10 @@ const StoredCredentialJsonSchema = Schema.fromJsonString(
 const encodeStoredCredentialJson = Schema.encodeSync(StoredCredentialJsonSchema);
 const decodeStoredCredentialJson = Schema.decodeUnknownOption(StoredCredentialJsonSchema);
 type StoredCredentialJson = typeof StoredCredentialJsonSchema.Type;
+
+export type AccountAdminResult<A> =
+  | { readonly ok: true; readonly value: A }
+  | { readonly ok: false; readonly code: string; readonly detail: string };
 
 export type ReloginActionResult =
   | { readonly ok: true; readonly session: ReloginSessionView }
@@ -256,6 +262,10 @@ export class GatewayDO extends Cloudflare.DurableObject<
     readonly getEgressPolicy: () => Call<EgressPolicy>;
     readonly setEgressMode: (provider: ProviderId, mode: EgressMode) => Call<EgressPolicy>;
     readonly upsertAccount: (account: GatewayStore.StoredAccount) => Call<void>;
+    readonly addAccount: (input: AddAccountPayload) => Call<AccountAdminResult<AccountStatus>>;
+    readonly removeAccount: (
+      input: RemoveAccountPayload,
+    ) => Call<AccountAdminResult<{ readonly accountName: string; readonly removed: true }>>;
     readonly pinAccount: (
       accountName: string | null,
     ) => Call<{ readonly pinnedAccount: string | null }>;
@@ -396,6 +406,51 @@ export const layer = GatewayDO.make(
         return created;
       };
 
+      const storeCredential = Effect.fn("GatewayDO.storeCredential")(function* (params: {
+        readonly account: GatewayStore.StoredAccount;
+        readonly credential: StoredCredentialJson;
+        readonly fingerprintSource: string | undefined;
+        readonly expiresAt: number | undefined;
+        readonly nowMs: number;
+      }) {
+        const encodedJson = encodeStoredCredentialJson(params.credential);
+        yield* run(
+          Effect.gen(function* () {
+            const kek = yield* resolveKek();
+            const envelope = yield* encryptCredential({
+              accountId: params.account.id,
+              plaintext: Redacted.make(encodedJson),
+              key: kek,
+              keyVersion: 1,
+            });
+            const fingerprint = yield* fingerprintCredential(
+              Redacted.make(params.fingerprintSource || encodedJson),
+            );
+            const cipherBytes = Base64.decode(envelope.ciphertext);
+            const ivBytes = Base64.decode(envelope.iv);
+            if (Result.isFailure(cipherBytes) || Result.isFailure(ivBytes)) {
+              return;
+            }
+            const extId = params.credential.accountId ?? params.credential.accountUuid;
+            yield* GatewayStore.putCredential({
+              accountId: params.account.id,
+              cipherBlob: cipherBytes.success,
+              iv: ivBytes.success,
+              keyVersion: envelope.keyVersion,
+              fingerprint,
+              ...(extId !== undefined ? { accountExtId: extId } : {}),
+              ...(params.expiresAt !== undefined ? { expiresAt: params.expiresAt } : {}),
+              updatedAt: params.nowMs,
+            });
+            yield* GatewayStore.upsertAccountHealth(
+              params.account.id,
+              { state: "ok" },
+              params.nowMs,
+            );
+          }),
+        );
+      });
+
       const persistOAuthToken = Effect.fn("GatewayDO.persistOAuthToken")(function* (params: {
         readonly account: GatewayStore.StoredAccount;
         readonly existingCred?: StoredCredentialJson | undefined;
@@ -429,42 +484,13 @@ export const layer = GatewayDO.make(
               : {}),
         };
 
-        const encodedJson = encodeStoredCredentialJson(updatedCred);
-        yield* run(
-          Effect.gen(function* () {
-            const kek = yield* resolveKek();
-            const envelope = yield* encryptCredential({
-              accountId: params.account.id,
-              plaintext: Redacted.make(encodedJson),
-              key: kek,
-              keyVersion: 1,
-            });
-            const fingerprint = yield* fingerprintCredential(
-              Redacted.make(updatedCred.refreshToken || updatedCred.accessToken || encodedJson),
-            );
-            const cipherBytes = Base64.decode(envelope.ciphertext);
-            const ivBytes = Base64.decode(envelope.iv);
-            if (Result.isFailure(cipherBytes) || Result.isFailure(ivBytes)) {
-              return;
-            }
-            const extId = updatedCred.accountId ?? updatedCred.accountUuid;
-            yield* GatewayStore.putCredential({
-              accountId: params.account.id,
-              cipherBlob: cipherBytes.success,
-              iv: ivBytes.success,
-              keyVersion: envelope.keyVersion,
-              fingerprint,
-              ...(extId !== undefined ? { accountExtId: extId } : {}),
-              expiresAt: params.token.expiresAt,
-              updatedAt: params.nowMs,
-            });
-            yield* GatewayStore.upsertAccountHealth(
-              params.account.id,
-              { state: "ok" },
-              params.nowMs,
-            );
-          }),
-        );
+        yield* storeCredential({
+          account: params.account,
+          credential: updatedCred,
+          fingerprintSource: updatedCred.refreshToken || updatedCred.accessToken,
+          expiresAt: params.token.expiresAt,
+          nowMs: params.nowMs,
+        });
         return updatedCred;
       });
 
@@ -1420,6 +1446,81 @@ export const layer = GatewayDO.make(
             });
           }
           return { accountName, disabled };
+        }),
+
+        addAccount: Effect.fn("GatewayDO.addAccount")(function* (input: AddAccountPayload) {
+          const now = yield* Clock.currentTimeMillis;
+          const existing = yield* run(GatewayStore.listAccounts);
+          const suffix = yield* run(generateSessionId());
+          const plan = planNewAccount(input, existing, { id: `iris:${suffix}`, nowMs: now });
+          if (!plan.ok) {
+            return { ok: false as const, code: plan.code, detail: plan.detail };
+          }
+          if (plan.apiKey !== undefined) {
+            yield* storeCredential({
+              account: plan.account,
+              credential: { type: "api_key", apiKey: plan.apiKey },
+              fingerprintSource: plan.apiKey,
+              expiresAt: undefined,
+              nowMs: now,
+            });
+          }
+          yield* run(GatewayStore.upsertAccount(plan.account));
+          const status = newAccountStatus(plan.account);
+          yield* broadcastDelta({ _tag: "AccountAdded", account: status });
+          yield* runBackupSnapshot();
+          return { ok: true as const, value: status };
+        }),
+
+        removeAccount: Effect.fn("GatewayDO.removeAccount")(function* (
+          input: RemoveAccountPayload,
+        ) {
+          const now = yield* Clock.currentTimeMillis;
+          const accounts = yield* run(GatewayStore.listAccounts);
+          const account = accounts.find((a) => a.name === input.accountName);
+          if (!account) {
+            return {
+              ok: false as const,
+              code: "account_not_found",
+              detail: `Account '${input.accountName}' not found`,
+            };
+          }
+          const removable = checkAccountRemovable(account, inflightByAccount.get(account.id) ?? 0);
+          if (!removable.ok) {
+            return { ok: false as const, code: removable.code, detail: removable.detail };
+          }
+
+          for (const [sessionId, session] of reloginSessions) {
+            if (session.accountName !== account.name) continue;
+            const cancelled = cancelReloginSession(session, now);
+            reloginSessions.set(sessionId, cancelled.session);
+            if (cancelled.ok) {
+              yield* broadcastDelta({
+                _tag: "LoginSessionUpdated",
+                session: toReloginSessionView(cancelled.session),
+              });
+            }
+          }
+          if (pinnedAccountName === account.name) {
+            pinnedAccountName = null;
+          }
+          for (const [klass, accountId] of stickyAccountByClass) {
+            if (accountId === account.id) stickyAccountByClass.delete(klass);
+          }
+          inflightByAccount.delete(account.id);
+          cooldownByAccount.delete(account.id);
+          circuitOpenByAccount.delete(account.id);
+          refreshSemaphores.delete(account.id);
+          lastProbeAttemptByAccount.delete(account.id);
+          grantIdsByAccount.delete(account.id);
+
+          yield* run(GatewayStore.retireAccount(account.id, now));
+          yield* broadcastDelta({ _tag: "AccountRemoved", accountId: account.id, removedAt: now });
+          yield* runBackupSnapshot();
+          return {
+            ok: true as const,
+            value: { accountName: account.name, removed: true as const },
+          };
         }),
 
         upsertRoute: Effect.fn("GatewayDO.upsertRoute")(function* (route: Route) {
