@@ -350,7 +350,8 @@ describe("@lathe/iris-web views", () => {
     expect(html).toContain("claude-opus-5-5");
     expect(html).toContain("anthropic/claude-opus-5-5");
     expect(html).toContain("Tool shim");
-    expect(html).toContain("Fly shim");
+    expect(html).toContain("Relay in iad");
+    expect(html).not.toContain("Fly shim");
     expect(html).toContain("Direct");
   });
 

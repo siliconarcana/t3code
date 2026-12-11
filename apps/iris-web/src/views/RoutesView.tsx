@@ -141,7 +141,7 @@ export function RoutesView({ rpc, onNotify }: RoutesViewProps) {
     try {
       await rpc.setEgressPolicy(provider, mode);
       onNotify(
-        `${providerLabel(provider)} egress switched to ${mode === "direct" ? "Direct" : "Fly shim"}`,
+        `${providerLabel(provider)} egress switched to ${mode === "direct" ? "Direct" : "Relay"}`,
       );
     } catch (err) {
       onNotify(err instanceof Error ? err.message : "Failed to update egress policy");
@@ -541,7 +541,7 @@ export function RoutesView({ rpc, onNotify }: RoutesViewProps) {
         <div className="flex flex-wrap items-center gap-2.5 border-b border-[var(--line)] pb-1.5">
           <h2 className="m-0 text-[14.5px] font-semibold">Egress</h2>
           <span className="text-[12.5px] text-[var(--fg-soft)]">
-            Fly shim in {snapshot.egressPolicy.flyShimRegion ?? "iad"}
+            Relay in {snapshot.egressPolicy.flyShimRegion ?? "iad"}
             {snapshot.egressPolicy.flyShimLastWakeMs !== undefined
               ? ` · warm · last wake ${snapshot.egressPolicy.flyShimLastWakeMs} ms`
               : " · auto-suspend"}
@@ -562,9 +562,9 @@ export function RoutesView({ rpc, onNotify }: RoutesViewProps) {
                 const isBusy = busyProvider === provider;
                 const note =
                   provider === "openai_codex"
-                    ? "Fly shim required (CF AS13335 blocked by chatgpt.com WAF)"
+                    ? "Relay required. chatgpt.com blocks Cloudflare's network (AS13335)."
                     : provider === "anthropic" || provider === "antigravity"
-                      ? "Consumer OAuth recommended via Fly shim"
+                      ? "Relay recommended for consumer sign-ins"
                       : "Metered API works directly from Cloudflare";
 
                 return (
@@ -588,7 +588,7 @@ export function RoutesView({ rpc, onNotify }: RoutesViewProps) {
                           disabled={isBusy}
                           onClick={() => void updateEgress(provider, "fly-relay")}
                         >
-                          Fly shim
+                          Relay
                         </button>
                         <button
                           type="button"
