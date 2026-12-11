@@ -7,7 +7,7 @@ import type { ScopedThreadRef } from "@lathe/contracts";
 import type { ClientSettings } from "@lathe/contracts/settings";
 import { createBrowserHistory, createHashHistory } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
-import { onCurrentMessagesChange } from "gt-react";
+import { msg, onCurrentMessagesChange } from "gt-react";
 
 import { applyAppearanceContrast } from "./appearanceContrast";
 import { applyAppearanceFontVariables, TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "./appearanceFonts";
@@ -51,6 +51,7 @@ import {
 import { syncBrowserChromeTheme } from "./hooks/useTheme";
 import { startThreadVisitedMigration } from "./hooks/useThreadVisitedMigration";
 import { installDesktopPasteAsText } from "./lib/desktopPasteAsText";
+import { syncDocumentPinchZoomAttribute } from "./lib/pinchZoom";
 import {
   syncDocumentElectronPlatformClasses,
   syncDocumentWindowControlsOverlayClass,
@@ -182,7 +183,7 @@ function startDocumentTitle(router: AppRouter): void {
         primaryServerVersion:
           appAtomRegistry.get(primaryServerConfigAtom)?.environment.serverVersion ?? null,
       }),
-      projectTitle: project?.title ?? null,
+      projectTitle: project?.isScratch ? m(msg("No project")) : (project?.title ?? null),
       threadTitle: thread?.title ?? null,
       ...(getClientSettings().screenReaderWindowTitle && {
         screenReader: {
@@ -275,6 +276,7 @@ export function startAppServices(): AppRouter {
     syncDocumentWindowControlsOverlayClass();
   }
 
+  syncDocumentPinchZoomAttribute();
   installDesktopPasteAsText(window.desktopBridge, window);
   guardDomAgainstPageTranslation();
 

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the launch script's helpers read runtime files with plain node:fs
 import * as NodeFS from "node:fs";
 
 import * as Effect from "effect/Effect";
@@ -11,6 +11,8 @@ import { compareExactServiceVersions, isExactServiceVersion } from "../cloud/ser
 import * as DesktopUpdateMarker from "../desktopUpdate/DesktopUpdateMarker.ts";
 import { serviceLauncherIsServing, stateDirOwned } from "../serviceLauncher.ts";
 import { runPickPort, runRuntimePort, runWaitReady } from "./sshHelperFastPath.ts";
+
+export { probe } from "./sshHelperFastPath.ts";
 
 /**
  * Helpers the SSH launch script runs on the remote host. Its exact argument shapes take the
@@ -33,13 +35,14 @@ const waitReady = Command.make("wait-ready", {
   port: Argument.Int("port"),
   timeoutMs: Argument.Int("timeout-ms"),
   probeTimeoutMs: Argument.Int("probe-timeout-ms"),
+  host: Argument.Literals("host", ["127.0.0.1", "::1"]).pipe(Argument.withDefault("127.0.0.1")),
 }).pipe(
-  Command.withHandler(({ port, timeoutMs, probeTimeoutMs }) =>
-    Effect.promise(() => runWaitReady(port, timeoutMs, probeTimeoutMs)),
+  Command.withHandler(({ port, timeoutMs, probeTimeoutMs, host }) =>
+    Effect.promise(() => runWaitReady(port, timeoutMs, probeTimeoutMs, host)),
   ),
 );
 
-/** Prints `<pid> <port>` for a live default-home server, or exits 1. */
+/** Prints `<pid> <port> <loopback host>` for a live default-home server, or exits 1. */
 const runtimePort = Command.make("runtime-port", {
   runtimeFile: Argument.String("runtime-file"),
 }).pipe(Command.withHandler(({ runtimeFile }) => Effect.sync(() => runRuntimePort(runtimeFile))));

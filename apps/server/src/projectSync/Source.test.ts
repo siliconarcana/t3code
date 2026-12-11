@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- fixtures build a source install and its SQLite database on disk directly.
 import * as NodeSqlite from "node:sqlite";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";

@@ -1,4 +1,4 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off - streams release archives through sha256, which Effect Crypto does not do.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- streams release archives through sha256, which Effect Crypto does not do.
 import * as NodeCrypto from "node:crypto";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";

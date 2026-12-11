@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "latheterminal"],
+  "apple": {
+    "moduleName": "LatheTerminal"
+  },
+  "android": {
+    "namespace": ["app", "latheterminal"],
+    "cxxLibName": "LatheTerminal"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm", "**/Vendor"]
+}

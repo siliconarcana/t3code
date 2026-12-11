@@ -7,7 +7,12 @@ import {
 } from "@lathe/client-runtime/state/shell";
 import { threadSearchSubject } from "@lathe/client-runtime/state/thread-search";
 import type { EnvironmentId } from "@lathe/contracts";
-import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@lathe/shared/paletteSearch";
+import {
+  foldSearchQuery,
+  projectSearchPathTerm,
+  rankSearchItems,
+  scoreThreadSearch,
+} from "@lathe/shared/paletteSearch";
 import * as Arr from "effect/Array";
 import * as Order from "effect/Order";
 
@@ -63,7 +68,7 @@ export function buildArchivedThreadGroups(input: {
       const groupMatches =
         query.length === 0 ||
         matchesQuery(project.title, query) ||
-        matchesQuery(project.workspaceRoot, query) ||
+        matchesQuery(projectSearchPathTerm(project.workspaceRoot), query) ||
         matchesQuery(environmentLabel, query);
       // Threads match as in every other thread search; the list keeps its own order.
       const matchingThreads = groupMatches

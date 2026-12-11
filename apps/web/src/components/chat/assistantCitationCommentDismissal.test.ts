@@ -1,7 +1,18 @@
-import { ASSISTANT_CITATION_MAX_COMMENT_LENGTH } from "@lathe/contracts";
+import {
+  ASSISTANT_CITATION_MAX_COMMENT_LENGTH,
+  EnvironmentId,
+  MessageId,
+  ThreadId,
+} from "@lathe/contracts";
+import { serializeAssistantCitation, withCitationComment } from "@lathe/shared/assistantCitations";
 import { describe, expect, it } from "vite-plus/test";
 
-import { resolveAssistantCitationCommentDismissal } from "./assistantCitationCommentDismissal";
+import {
+  findAssistantCitationOccurrence,
+  readStoredAssistantCitationComment,
+  resolveAssistantCitationCommentDismissal,
+  writeStoredAssistantCitationComment,
+} from "./assistantCitationCommentDismissal";
 
 describe("resolveAssistantCitationCommentDismissal", () => {
   it("commits typed text when the popover is dismissed by clicking away", () => {
@@ -13,24 +24,50 @@ describe("resolveAssistantCitationCommentDismissal", () => {
       }),
     ).toEqual({ kind: "commit", comment: "needs a retry" });
   });
+});
 
-  it("commits an edited comment when focus leaves the popover", () => {
+describe("stored citation comment persistence", () => {
+  const citation = {
+    version: 1 as const,
+    environmentId: EnvironmentId.make("environment"),
+    threadId: ThreadId.make("thread"),
+    messageId: MessageId.make("message"),
+    text: "retry loop",
+    start: 0,
+    end: 10,
+    prefix: "",
+    suffix: "",
+  };
+
+  it("reads and writes a specific duplicate citation occurrence without disturbing siblings", () => {
+    const first = serializeAssistantCitation(withCitationComment(citation, "first note"));
+    const second = serializeAssistantCitation(citation);
+    const prompt = `Before ${first} middle ${second} after`;
+    const occurrence = findAssistantCitationOccurrence(
+      prompt,
+      `Before ${first} middle `.length,
+      citation,
+    );
+
+    expect(occurrence).toMatchObject({ index: 1, count: 2 });
+    expect(readStoredAssistantCitationComment(prompt, occurrence!)).toBe("");
+    expect(writeStoredAssistantCitationComment(prompt, occurrence!, "second note")).toBe(
+      `Before ${first} middle ${serializeAssistantCitation(withCitationComment(citation, "second note"))} after`,
+    );
     expect(
-      resolveAssistantCitationCommentDismissal({
-        reason: "focus-out",
-        draft: "second thought",
-        savedComment: "first thought",
-      }),
-    ).toEqual({ kind: "commit", comment: "second thought" });
+      writeStoredAssistantCitationComment(
+        prompt,
+        occurrence!,
+        "x".repeat(ASSISTANT_CITATION_MAX_COMMENT_LENGTH + 1),
+      ),
+    ).toBeNull();
   });
 
-  it("keeps the popover open instead of dropping an over-length draft", () => {
-    expect(
-      resolveAssistantCitationCommentDismissal({
-        reason: "outside-press",
-        draft: "x".repeat(ASSISTANT_CITATION_MAX_COMMENT_LENGTH + 1),
-        savedComment: undefined,
-      }),
-    ).toEqual({ kind: "keep-open" });
+  it("does not retarget a surviving sibling after the dictated occurrence is removed", () => {
+    const first = serializeAssistantCitation(citation);
+    const second = serializeAssistantCitation(withCitationComment(citation, "keep"));
+    const occurrence = findAssistantCitationOccurrence(`${first} ${second}`, 0, citation)!;
+    expect(readStoredAssistantCitationComment(second, occurrence)).toBeNull();
+    expect(writeStoredAssistantCitationComment(second, occurrence, "dictated")).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - node:http sends the one-shot loopback callback with no proxy, redirect handling, or response logging.
+// oxlint-disable effecttsgo/node-builtin-import -- node:http sends the one-shot loopback callback with no proxy, redirect handling, or response logging.
 import * as NodeHttp from "node:http";
 
 import * as Effect from "effect/Effect";
@@ -54,7 +54,7 @@ export interface PastedAuthorizationCode {
 
 const MAX_PASTED_CODE_LENGTH = 2_048;
 
-export const MAX_CALLBACK_URL_LENGTH = 16_384;
+const MAX_CALLBACK_URL_LENGTH = 16_384;
 const MIN_UNPRIVILEGED_PORT = 1_024;
 const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "localhost"]);
 const FORWARD_TIMEOUT = "10 seconds";
@@ -112,39 +112,6 @@ export function readAuthorizationRequestCallback(url: URL): {
     url.searchParams.get("response_mode") === "form_post" ? "form_post" : "query";
   return { redirectUri: redirect?.href ?? null, state: redirect ? state : null, responseMode };
 }
-
-/**
- * Reads an authorization URL a tool printed for a loopback sign-in: an
- * `https` page that names a loopback `redirect_uri`. Anything else cannot be
- * completed through the relay. Failures never quote the URL.
- */
-export const parseLoopbackAuthorizationUrl = Effect.fn("parseLoopbackAuthorizationUrl")(function* (
-  authorizationUrl: string,
-): Effect.fn.Return<PendingAuthorization, AuthRelayError> {
-  const invalid = () =>
-    new AuthRelayError({
-      operation: "start",
-      detail: "The sign-in link is not one Lathe can finish from another device.",
-    });
-  if (authorizationUrl.length > MAX_CALLBACK_URL_LENGTH || /\s/.test(authorizationUrl)) {
-    return yield* invalid();
-  }
-  const url = yield* Effect.try({ try: () => new URL(authorizationUrl), catch: invalid });
-  const { redirectUri, state } = readAuthorizationRequestCallback(url);
-  if (
-    url.protocol !== "https:" ||
-    url.username !== "" ||
-    url.password !== "" ||
-    url.hash !== "" ||
-    redirectUri === null
-  ) {
-    return yield* invalid();
-  }
-  return {
-    authorizationUrl,
-    completion: { kind: "loopback", callback: { redirectUri, ...(state ? { state } : {}) } },
-  };
-});
 
 /**
  * Reads what the user pasted for a code completion: the hosted callback
@@ -249,12 +216,10 @@ const checkLoopbackResponseParams = Effect.fn("checkLoopbackResponseParams")(fun
   }
   const codes = params.getAll("code");
   const errors = params.getAll("error");
-  if (
-    !(
-      (codes.length === 1 && Boolean(codes[0]) && errors.length === 0) ||
-      (errors.length === 1 && Boolean(errors[0]) && codes.length === 0)
-    )
-  ) {
+  if (!(
+    (codes.length === 1 && Boolean(codes[0]) && errors.length === 0) ||
+    (errors.length === 1 && Boolean(errors[0]) && codes.length === 0)
+  )) {
     return yield* invalid(`${subject} must contain one sign-in response.`);
   }
 });

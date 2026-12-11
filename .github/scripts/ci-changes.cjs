@@ -26,9 +26,22 @@ const EXTRA_OWNERS = [
   [/^apps\/desktop\/gnome-extension\//, ["@lathe/scripts"]],
   [/^native\/browser-secret\//, ["@lathe/desktop"]],
   [/^native\/kde-snap-shot\//, ["@lathe/desktop"]],
-  [/^native\/libghostty-vt\//, ["@lathe/web"]],
+  [/^native\/libghostty-vt\//, ["@lathe/web", "@lathe/mobile-nitro"]],
   // apps/server/src/cloud/ConnectReachability.test.ts checks the guide's headings.
   [/^docs\/user\/lathe-connect-troubleshooting\.md$/, ["lathe"]],
+  // apps/mobile-nitro imports/bundles/symlinks shared catalogs, assets, browser streams, and native sources from apps/mobile.
+  [/^apps\/mobile\/gt\.config\.json$/, ["@lathe/mobile-nitro"]],
+  [/^apps\/mobile\/src\/i18n\/translations\//, ["@lathe/mobile-nitro"]],
+  [/^apps\/mobile\/assets\//, ["@lathe/mobile-nitro"]],
+  [
+    /^apps\/mobile\/src\/features\/(browser\/preview-stream|devices\/device-stream)\.browser\.ts$/,
+    ["@lathe/mobile-nitro"],
+  ],
+  [/^apps\/mobile\/modules\/(lathe-highlights|t3-terminal)\//, ["@lathe/mobile-nitro"]],
+  [
+    /^apps\/mobile\/modules\/lathe-preview-tunnel\/ios\/LatheSocksListener\.swift$/,
+    ["@lathe/mobile-nitro"],
+  ],
 ];
 const RUST = /^native\/(resource-monitor|kde-snap-shot|hyprland-snap-shot)\//;
 
@@ -175,7 +188,6 @@ function decide(files, packages, full) {
   return {
     affected: [...affected].sort(),
     outputs: {
-      typecheck: affected.size > 0,
       build: has("@lathe/desktop") || has("lathe") || has("@lathe/web") || desktopLaunch,
       desktop_launch: desktopLaunch,
       test: tested.length > 0,

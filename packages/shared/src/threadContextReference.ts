@@ -1,6 +1,5 @@
 import {
   type ComposerContextClipboardFragment,
-  type ComposerContextId,
   type EnvironmentId,
   type ExecutionEnvironmentCapabilities,
   type ProjectId,
@@ -12,7 +11,7 @@ import {
 import {
   formatComposerContextReference,
   sanitizeComposerContextLabel,
-  toComposerContextId,
+  threadContextId,
 } from "./composerContextReferences.ts";
 import { resolveProjectSettings } from "./projectSettings.ts";
 
@@ -25,14 +24,7 @@ interface ThreadChipSource {
   readonly title: string;
 }
 
-/**
- * One context id per thread, so the same thread pasted twice stays one record. Ids outside the
- * context id grammar, such as imported `import:<instance>:<session>` threads, fold to a slug
- * plus hash.
- */
-export function threadContextId(threadId: ThreadId): ComposerContextId {
-  return toComposerContextId(`thread-${threadId.toLowerCase()}`);
-}
+export { threadContextId };
 
 /** Cuts at the cap, backing off one unit rather than leaving a lone high surrogate. */
 function capTitle(title: string): string {

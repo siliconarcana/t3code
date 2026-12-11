@@ -9,6 +9,7 @@ import { msg, type Msg } from "gt-react";
 
 import { m } from "../i18n/messages";
 import { useStableCallback } from "./useStableCallback";
+import { focusedClipboard } from "../threadPopoutStore";
 
 /** `msg()` sentences, resolved when the error is shown, so users read whole ones. */
 export interface ClipboardTarget {
@@ -169,15 +170,15 @@ export async function writeTextToClipboard(
       ),
     };
 
-  if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+  if (typeof navigator === "undefined" || !focusedClipboard()?.writeText) {
     if (writeTextWithExecCommand(value, extraFlavors, options?.requireHtml)) return true;
     throw new ClipboardApiUnavailableError(clipboardTargetFields(target, "unavailable"));
   }
 
   try {
-    if (extraFlavors && typeof ClipboardItem !== "undefined" && navigator.clipboard.write) {
+    if (extraFlavors && typeof ClipboardItem !== "undefined" && focusedClipboard().write) {
       try {
-        await navigator.clipboard.write([
+        await focusedClipboard().write([
           new ClipboardItem({
             "text/plain": new Blob([value], { type: "text/plain" }),
             ...Object.fromEntries(
@@ -194,7 +195,7 @@ export async function writeTextToClipboard(
         const html = extraFlavors["text/html"];
         if (html) {
           try {
-            await navigator.clipboard.write([
+            await focusedClipboard().write([
               new ClipboardItem({
                 "text/plain": new Blob([value], { type: "text/plain" }),
                 "text/html": new Blob([html], { type: "text/html" }),
@@ -210,7 +211,7 @@ export async function writeTextToClipboard(
       throw new Error("HTML clipboard writing is unavailable or was rejected");
     }
     try {
-      await navigator.clipboard.writeText(value);
+      await focusedClipboard().writeText(value);
     } catch (cause) {
       // Chromium rejects writes from an unfocused page, as when a native context menu has just closed.
       const copyText = window.desktopBridge?.copyText;
@@ -230,7 +231,7 @@ export async function writePngToClipboard(
 ): Promise<boolean> {
   if (
     typeof navigator === "undefined" ||
-    !navigator.clipboard?.write ||
+    !focusedClipboard()?.write ||
     typeof ClipboardItem === "undefined"
   ) {
     throw new ClipboardApiUnavailableError(clipboardTargetFields(target, "unavailable"));
@@ -240,7 +241,7 @@ export async function writePngToClipboard(
     // The clipboard can refuse before it reads the image; its rejection then reports the copy.
     void image.catch(() => undefined);
     // Safari rejects a clipboard write that starts after an await, so hand it the promise.
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": image })]);
+    await focusedClipboard().write([new ClipboardItem({ "image/png": image })]);
     return true;
   } catch (cause) {
     throw new ClipboardWriteError({ ...clipboardTargetFields(target, "failure"), cause });
@@ -251,13 +252,13 @@ export async function readTextFromClipboard(target?: ClipboardTarget): Promise<s
   if (
     typeof window === "undefined" ||
     typeof navigator === "undefined" ||
-    !navigator.clipboard?.readText
+    !focusedClipboard()?.readText
   ) {
     throw new ClipboardReadUnavailableError(clipboardTargetFields(target, "unavailable"));
   }
 
   try {
-    return await navigator.clipboard.readText();
+    return await focusedClipboard().readText();
   } catch (cause) {
     throw new ClipboardReadError({ ...clipboardTargetFields(target, "failure"), cause });
   }

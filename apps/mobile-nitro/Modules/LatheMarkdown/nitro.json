@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "lathemarkdown"],
+  "apple": {
+    "moduleName": "LatheMarkdown"
+  },
+  "android": {
+    "namespace": ["app", "lathemarkdown"],
+    "cxxLibName": "LatheMarkdown"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm", "**/vendor"]
+}

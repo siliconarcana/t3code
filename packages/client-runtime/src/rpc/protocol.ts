@@ -1,8 +1,9 @@
-import { WsRpcGroup } from "@lathe/contracts";
 import * as Effect from "effect/Effect";
 import { RpcClient } from "effect/rpc";
 
-export const makeWsRpcProtocolClient = RpcClient.make(WsRpcGroup);
+import { WsRpcClientGroup } from "./clientGroup.ts";
+
+export const makeWsRpcProtocolClient = RpcClient.make(WsRpcClientGroup);
 type RpcClientFactory = typeof makeWsRpcProtocolClient;
 export type WsRpcProtocolClient =
   RpcClientFactory extends Effect.Effect<infer Client, any, any> ? Client : never;
@@ -10,5 +11,4 @@ export type WsRpcProtocolClient =
 // Pings go out every 5 seconds, and a server busy for a few seconds stops
 // answering them. A ping may go 15 seconds without any frame in reply before
 // the socket is dropped.
-export const PING_INTERVAL = "5 seconds";
 export const PING_TIMEOUT = "15 seconds";

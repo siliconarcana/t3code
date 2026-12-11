@@ -1,4 +1,4 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- the credential fingerprint is a synchronous hash, as elsewhere in the server.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- the credential fingerprint is a synchronous hash, as elsewhere in the server.
 import * as NodeCrypto from "node:crypto";
 
 import * as Cache from "effect/Cache";

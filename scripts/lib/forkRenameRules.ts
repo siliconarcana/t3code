@@ -275,6 +275,14 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     path: /^\.(?:agents|cursor|claude|codex)\/|(?:^|\/)(?:AGENTS|CLAUDE|GEMINI)\.md$/,
   },
   {
+    id: "id-lint-directives",
+    class: "identifier",
+    reason:
+      "Lint directives name the repo's oxlint plugin, which the fork renames, so they rename in every file, kept or not.",
+    token: /^t3code\/[a-z-]+$/,
+    line: /oxlint-(?:disable|enable)/,
+  },
+  {
     id: "id-package-scope",
     class: "identifier",
     reason:
@@ -290,7 +298,7 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
       "Workspace-package exports that the kept mobile app and upstream's site import; they rename with the packages.",
     path: /^apps\/(?:mobile|marketing)\//,
     token:
-      /(?:^|[^A-Za-z0-9_$])(?:T3McpTool(?:Logo|Presentation)|resolveT3McpTool(?:Definition|Presentation)|T3_CODE_(?:DARK|LIGHT)_THEME_COLORS|T3_PROJECT_FILE_NAME|parseT3ProjectFile|buildT3ProjectFileJsonSchema)(?:$|[^A-Za-z0-9_$])/,
+      /(?:^|[^A-Za-z0-9_$])(?:T3McpTool(?:Logo|Presentation)|isT3McpServer|resolveT3McpTool(?:Definition|Presentation)|T3_CODE_(?:DARK|LIGHT)_THEME_COLORS|T3_PROJECT_FILE_NAME|parseT3ProjectFile|buildT3ProjectFileJsonSchema)(?:$|[^A-Za-z0-9_$])/,
   },
   // false positives: a "t3" that is part of another word or of encoded data
   {
@@ -585,6 +593,15 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
       ) || /service\.namespace|service\.runtime|serviceName:/.test(o.line),
   },
 
+  {
+    id: "id-mcp-sign-in-owner",
+    class: "identifier",
+    reason:
+      "Who runs an MCP sign-in, kept in the server's memory for the attempt's lifetime; unlike a provider credential owner, no client reads it.",
+    path: /^apps\/server\/src\/mcpApps\/McpSignIn\.ts$/,
+    token: /^t3$/,
+    line: /\bowner\b/,
+  },
   {
     id: "wire-credential-owner",
     class: "wire-peer",

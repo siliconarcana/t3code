@@ -1,3 +1,4 @@
+import { trimUnescapedCliArgEdges } from "@lathe/contracts";
 import { tokenizeCliArgs } from "@lathe/shared/cliArgs";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -7,6 +8,7 @@ import {
   PI_LATHE_MCP_EXTENSION_FILENAME,
   PI_LATHE_MCP_EXTENSION_SOURCE,
   LATHE_MCP_BEARER_ENV,
+  LATHE_MCP_BROWSER_TOOLS_ENV,
   LATHE_MCP_URL_ENV,
   LATHE_PI_RUNTIME_MODE_ENV,
   LATHE_PI_MCP_EXTENSION_PATH_ENV,
@@ -67,6 +69,7 @@ const PI_ARGUMENTS_WITHOUT_VALUES = new Set([
   "-nc",
   "--no-extensions",
   "-ne",
+  "--no-mcp",
   "--no-prompt-templates",
   "-np",
   "--no-skills",
@@ -100,19 +103,11 @@ function normalizePiBuiltInEqualsArguments(args: ReadonlyArray<string>): Readonl
   });
 }
 
-// The tokenizer splits on ASCII whitespace only, so pasted padding such as U+00A0 would
-// become a token. A trailing backslash-escaped space stays part of the last argument.
-function trimUnescapedEdges(launchArgs: string): string {
-  const start = launchArgs.trimStart();
-  const trimmed = start.trimEnd();
-  return trimmed.length < start.length && trimmed.endsWith("\\")
-    ? start.slice(0, trimmed.length + 1)
-    : trimmed;
-}
-
 export function resolvePiLaunchArgs(launchArgs: string): PiLaunchArgsResolution {
   // Pi treats equals-form tokens as extension flags; split only known built-ins.
-  const args = normalizePiBuiltInEqualsArguments(tokenizeCliArgs(trimUnescapedEdges(launchArgs)));
+  const args = normalizePiBuiltInEqualsArguments(
+    tokenizeCliArgs(trimUnescapedCliArgEdges(launchArgs)),
+  );
   let hasProvider = false;
   let hasModel = false;
   for (let index = 0; index < args.length; index += 1) {
@@ -306,6 +301,7 @@ export function buildPiRpcLaunch(input: {
   // MCP credentials belong to this Lathe session; discard inherited server/parent credentials.
   delete environment[LATHE_MCP_URL_ENV];
   delete environment[LATHE_MCP_BEARER_ENV];
+  delete environment[LATHE_MCP_BROWSER_TOOLS_ENV];
   delete environment[LATHE_PI_MCP_EXTENSION_PATH_ENV];
 
   return {
@@ -324,6 +320,8 @@ export function buildPiRpcLaunch(input: {
       ...(hasLatheMcp && input.mcpSession !== undefined
         ? {
             [LATHE_MCP_URL_ENV]: input.mcpSession.endpoint,
+            [LATHE_MCP_BROWSER_TOOLS_ENV]:
+              input.mcpSession.capabilities?.has("preview") === true ? "1" : "0",
             [LATHE_MCP_BEARER_ENV]: bearerTokenFromAuthorizationHeader(
               input.mcpSession.authorizationHeader,
             ),

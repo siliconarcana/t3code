@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "lathehighlights"],
+  "apple": {
+    "moduleName": "LatheHighlights"
+  },
+  "android": {
+    "namespace": ["app", "lathehighlights"],
+    "cxxLibName": "LatheHighlights"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm", "**/lexer"]
+}

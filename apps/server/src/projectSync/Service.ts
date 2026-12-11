@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the service wraps the Promise-based node:fs sync helpers and checks their paths the same way.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
@@ -261,12 +261,10 @@ export class ProjectSyncService extends Context.Service<
           return yield* new ProjectSyncError({
             message: "The source must be a different T3 install.",
           });
-        const [from, to] = yield* attempt(async () =>
-          Promise.all([
-            NodeFSP.stat(await sourceDatabasePath(source.sourceHome)),
-            NodeFSP.stat(config.dbPath),
-          ]),
-        );
+        const [from, to] = yield* attempt(async () => {
+          const sourceDatabase = await sourceDatabasePath(source.sourceHome);
+          return Promise.all([NodeFSP.stat(sourceDatabase), NodeFSP.stat(config.dbPath)]);
+        });
         if (from.dev === to.dev && from.ino === to.ino)
           return yield* new ProjectSyncError({
             message: "The source and destination share the same database.",

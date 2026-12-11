@@ -1,4 +1,4 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off - Local mock upstream HTTP server for bridge test.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Local mock upstream HTTP server for bridge test.
 import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
 

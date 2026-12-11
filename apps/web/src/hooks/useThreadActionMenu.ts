@@ -1,8 +1,14 @@
+import {
+  joinableGroups,
+  openThreadGroupDialog,
+  ungrouped,
+  useSetThreadGroups,
+} from "../components/ThreadGroupDialog";
 import { thrownErrorMessage } from "@lathe/client-runtime/errors";
-import { requestCustomSnooze } from "../components/CustomSnoozeDialog";
+import { scopeProjectRef } from "@lathe/client-runtime/environment";
+import { requestCustomSnooze } from "../components/customSnoozeDialogStore";
 import { customSnoozeOptions } from "../components/CustomSnoozeDialog.logic";
 import { openThreadDependencyPicker } from "../commandPaletteBus";
-import { scopeProjectRef } from "@lathe/client-runtime/environment";
 import { openGuestShareDialog } from "../components/chat/guestShareDialogState";
 import {
   type AtomCommandResult,
@@ -57,6 +63,7 @@ import {
 import { usePrimaryEnvironmentId } from "../state/environments";
 import { copyThreadChip } from "../lib/copyThreadChip";
 import { readLocalApi } from "../localApi";
+import { settleAndAdvance, snoozeAndAdvance } from "../settleAndAdvance";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import {
   deriveLogicalProjectKeyFromSettings,
@@ -120,6 +127,7 @@ export function useThreadActionMenu(input: {
     markThreadUnread,
     turnThreadIntoProject,
   } = useThreadActions();
+  const setThreadGroups = useSetThreadGroups();
   const regenerateThreadTitle = useOrchestrationCommand(threadEnvironment.regenerateTitle, {
     reportFailure: false,
   });
@@ -171,16 +179,15 @@ export function useThreadActionMenu(input: {
     const isRegeneratingTitle = thread.titleRegeneration != null;
     const snoozePresets = resolveSnoozePresets(now, timestampFormat, threadRef.environmentId);
     const isSnoozed = supports.snooze && effectiveSnoozed(thread, { now: now.toISOString() });
+    const groups = joinableGroups([thread]);
     const items = buildThreadActionMenuItems({
       canOperate: readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
       canTriage: threadTriagePermitted(threadRef.environmentId),
       canFind: onFind !== undefined,
       canRename: onStartRename !== undefined,
+      ...(groups ? { grouped: !!thread.group, groups } : {}),
       branch: thread.branch ?? null,
       canContinueInNewThread: readCanContinueThread(threadRef.environmentId, thread.projectId),
-      // The chat header has no project-scoped thread list behind the
-      // menu, so the "Filter by project" affordance is sidebar-only.
-      projectFilter: null,
       isPinned: thread.pinnedAt != null,
       highlightColor: thread.highlightColor ?? null,
       highlightPalette: threadHighlightPalette,
@@ -264,14 +271,18 @@ export function useThreadActionMenu(input: {
                 threadRef.environmentId,
               );
         if (!choice) return;
-        const result = await snoozeThread(
-          threadRef,
-          choice.snoozedUntil,
-          "reminder" in choice ? choice.reminder : undefined,
-        );
+        const reminder = "reminder" in choice ? choice.reminder : undefined;
+        if (reminder === undefined && snoozeAndAdvance(threadRef, choice)) return;
+        const result = await snoozeThread(threadRef, choice.snoozedUntil, reminder);
         if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
           failureToast(m(msg("Failed to snooze thread")), squashAtomCommandFailure(result));
         }
+        return;
+      }
+      if (action.startsWith("group:")) {
+        // Read again: a group can be renamed or removed while the menu is open.
+        const group = joinableGroups([thread])?.find((g) => g.id === action.slice("group:".length));
+        if (group) void setThreadGroups([{ thread, group }]);
         return;
       }
       const reportFailure = async (
@@ -284,6 +295,12 @@ export function useThreadActionMenu(input: {
         }
       };
       switch (action) {
+        case "group":
+          openThreadGroupDialog({ kind: "add", threads: [thread] });
+          return;
+        case "ungroup":
+          void setThreadGroups(ungrouped([thread]));
+          return;
         case "find":
           onFind?.(threadRef);
           return;
@@ -367,6 +384,7 @@ export function useThreadActionMenu(input: {
           return;
         }
         case "settle":
+          if (settleAndAdvance(threadRef)) return;
           await reportFailure(m(msg("Failed to settle thread")), () => settleThread(threadRef));
           return;
         case "unsettle":

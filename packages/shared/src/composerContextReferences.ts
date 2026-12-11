@@ -1,6 +1,6 @@
 import {
   COMPOSER_CONTEXT_LABEL_MAX_CHARS,
-  type ComposerContextId,
+  ComposerContextId,
   type ComposerContextKind,
   type ComposerContextRecord,
   type ElementContextDetails,
@@ -8,6 +8,7 @@ import {
   type KnownComposerContextRecord,
   type ScopedThreadRef,
   type ThreadContextRecord,
+  type ThreadId,
 } from "@lathe/contracts";
 
 import type { Nodes } from "mdast";
@@ -16,7 +17,8 @@ import { unified } from "unified";
 
 import { expandCitationsForProvider } from "./assistantCitations.ts";
 import { includesLinkProtocol, latheLinkHref, linkProtocolPattern } from "./forkLegacyLinks.ts";
-import { replaceThreadLinks, threadLinkCandidates } from "./threadLinks.ts";
+import { graphemeCutIndex, trimCutPrefix } from "./String.ts";
+import { replaceThreadLinks, threadLinkCandidates, threadLinkLabelText } from "./threadLinks.ts";
 
 const CONTEXT_PROTOCOL = "lathe-context:";
 const COMPOSER_CONTEXT_HREF_PREFIX = `${CONTEXT_PROTOCOL}//v1/`;
@@ -58,6 +60,15 @@ export function toKindScopedComposerContextId(
   return toComposerContextId(`${prefix}${producerId}`);
 }
 
+/**
+ * Fork: one context id per thread, so the same thread pasted twice stays one record. Ids outside
+ * the context id grammar, such as imported `import:<instance>:<session>` threads, fold to a slug
+ * plus hash.
+ */
+export function threadContextId(threadId: ThreadId): ComposerContextId {
+  return toComposerContextId(`thread-${threadId.toLowerCase()}`);
+}
+
 export function formatComposerContextHref(kind: ComposerContextKind, contextId: ComposerContextId) {
   return `${COMPOSER_CONTEXT_HREF_PREFIX}${kind}/${contextId}`;
 }
@@ -80,11 +91,15 @@ export function sanitizeComposerContextLabel(label: string, kind: ComposerContex
     .replace(/[[\]\\\r\n]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  let end = COMPOSER_CONTEXT_LABEL_MAX_CHARS;
-  const before = normalized.charCodeAt(end - 1);
-  const after = normalized.charCodeAt(end);
-  if (before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff) end--;
-  const cleaned = normalized.slice(0, end);
+  if (normalized.length <= COMPOSER_CONTEXT_LABEL_MAX_CHARS) return normalized || kind;
+  // The contract limit counts UTF-16 units, so find the last code point that fits.
+  const characters = Array.from(normalized);
+  let end = 0;
+  for (let units = 0; units + characters[end]!.length <= COMPOSER_CONTEXT_LABEL_MAX_CHARS; end++) {
+    units += characters[end]!.length;
+  }
+  end = graphemeCutIndex(characters, end);
+  const cleaned = trimCutPrefix(characters.slice(0, end).join(""), characters[end] ?? "");
   return cleaned.length > 0 ? cleaned : kind;
 }
 
@@ -132,7 +147,7 @@ export function threadLinkContextReferences(
         const known = title(ref);
         return known === undefined ? [] : [threadContextRecord(ref, known)];
       })[0] ??
-      threadContextRecord(candidates[0]!, label?.trim() || "Thread");
+      threadContextRecord(candidates[0]!, (label && threadLinkLabelText(label).trim()) || "Thread");
     // Threads on two machines can share an id, as an imported provider session does.
     const owner = `${found.environmentId}/${found.threadId}`;
     let chipId = found.contextId;
@@ -584,5 +599,45 @@ export function remapComposerContextAttachments(
         ? { ...record, attachmentId: ids.get(record.attachmentId) ?? record.attachmentId }
         : record,
     ),
+  };
+}
+
+/** Imports with fresh identities so a pasted record cannot overwrite an existing snapshot. */
+export function reidentifyComposerContext(
+  text: string,
+  records: readonly ComposerContextRecord[],
+  createId: () => string,
+) {
+  const ids = new Map(
+    records.map((record) => [
+      record.contextId,
+      // Fork: a thread chip keeps its thread's id, ignoring the pasted one.
+      record.kind === "thread" && "threadId" in record
+        ? threadContextId(record.threadId)
+        : ComposerContextId.make(createId()),
+    ]),
+  );
+  return {
+    text: replaceComposerContextReferences(text, (ref) =>
+      formatComposerContextReference({
+        ...ref,
+        contextId: ids.get(ref.contextId) ?? ref.contextId,
+      }),
+    ),
+    context: {
+      version: 1 as const,
+      records: records.map((record) => ({
+        ...record,
+        contextId: ids.get(record.contextId)!,
+        ...(record.kind === "preview-annotation" &&
+        "screenshotContextId" in record &&
+        record.screenshotContextId
+          ? {
+              screenshotContextId:
+                ids.get(record.screenshotContextId) ?? record.screenshotContextId,
+            }
+          : {}),
+      })),
+    },
   };
 }

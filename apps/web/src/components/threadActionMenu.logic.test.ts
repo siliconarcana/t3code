@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { buildThreadActionMenuItems, type ThreadActionMenuState } from "./threadActionMenu.logic";
+import type { ContextMenuItem } from "@lathe/contracts";
+
+import {
+  buildSidebarThreadMenuItems,
+  buildThreadActionMenuItems,
+  type ThreadActionMenuState,
+} from "./threadActionMenu.logic";
 
 const baseState: ThreadActionMenuState = {
   canOperate: true,
   branch: null,
   canContinueInNewThread: false,
-  projectFilter: null,
   isPinned: false,
   highlightColor: null,
   highlightPalette: Array.from({ length: 12 }, (_, index) => ({
@@ -227,18 +232,69 @@ describe("buildThreadActionMenuItems", () => {
     expect(items.find((item) => item.id === "turn-into-project")?.disabled).toBe(true);
     expect(items.find((item) => item.id === "continue-elsewhere")?.disabled).toBe(true);
   });
+});
 
-  it.each([
-    ["while the thread is running", { isRunning: true }],
-    ["before any run has completed", { hasCompletedRun: false }],
-  ])("omits mark unread %s", (_, overrides) => {
-    const items = buildThreadActionMenuItems({ ...baseState, ...overrides });
-    expect(items.map((item) => item.id)).not.toContain("mark-unread");
+describe("buildSidebarThreadMenuItems", () => {
+  it("keeps guest sharing, copying and triage open to read-only clients", () => {
+    const items = buildSidebarThreadMenuItems({
+      ...baseState,
+      canOperate: false,
+      canTriage: true,
+      grouped: false,
+      branch: "main",
+      canShareWithGuest: true,
+      canContinueElsewhere: true,
+      canMoveWorkspace: true,
+      confirmsDelete: true,
+      // Fork: the fork-only entries have their own tests.
+      supports: { ...baseState.supports, dependencies: false, highlight: false },
+    });
+    const disabled = (list: ReadonlyArray<ContextMenuItem>): string[] =>
+      list.flatMap((item) => [
+        ...(item.disabled ? [item.id] : []),
+        ...disabled(item.children ?? []),
+      ]);
+    expect(disabled(items)).toEqual([
+      "pin",
+      "rename",
+      "regenerate-title",
+      "organize",
+      "group",
+      "move-workspace",
+      "continue-elsewhere",
+      "archive",
+      "delete",
+    ]);
   });
 
-  it("disables only rename where no inline title editor exists", () => {
-    const items = buildThreadActionMenuItems({ ...baseState, canRename: false });
-    expect(items.filter((item) => item.disabled).map((item) => item.id)).toEqual(["rename"]);
+  it("carries the fork entries into the row menu", () => {
+    const menu = (overrides: Partial<ThreadActionMenuState> = {}) => {
+      const items = buildSidebarThreadMenuItems({
+        ...baseState,
+        ...overrides,
+        canContinueInNewThread: true,
+        confirmsDelete: false,
+        supports: { ...baseState.supports, snoozeReminder: true },
+      });
+      const flat = (list: ReadonlyArray<ContextMenuItem>): string[] =>
+        list.flatMap((item) => [item.id, ...flat(item.children ?? [])]);
+      return { ids: flat(items), icons: items.filter((item) => item.icon).length };
+    };
+    const open = menu();
+    expect(open.ids).toEqual(
+      expect.arrayContaining([
+        "snooze:reminder",
+        "depends-on",
+        "new-thread-to-unblock",
+        "highlight:0",
+        "continue-in-new-thread",
+        "copy-thread-chip",
+      ]),
+    );
+    expect(open.icons).toBe(0);
+    const blocked = menu({ isBlocked: true }).ids;
+    expect(blocked).toContain("release");
+    expect(blocked).not.toContain("snooze");
   });
 });
 

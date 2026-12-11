@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - exercises the CLI fast path, which is plain Node.
+// oxlint-disable effecttsgo/node-builtin-import -- exercises the CLI fast path, which is plain Node.
 import * as NodeStream from "node:stream";
 
 import type { ReadoutUpdate } from "@lathe/contracts";

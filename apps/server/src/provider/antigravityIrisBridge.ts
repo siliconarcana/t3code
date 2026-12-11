@@ -1,8 +1,8 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off - Streaming loopback HTTP/HTTPS proxy needs raw Node servers and execFile for auth commands.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- execFile runs the configured auth commands.
 import * as NodeChildProcess from "node:child_process";
-// @effect-diagnostics-next-line nodeBuiltinImport:off
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- the streaming loopback proxy needs a raw Node HTTP server.
 import * as NodeHttp from "node:http";
-// @effect-diagnostics-next-line nodeBuiltinImport:off
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- the proxy forwards upstream over raw Node HTTPS requests.
 import * as NodeHttps from "node:https";
 import * as NodeNet from "node:net";
 

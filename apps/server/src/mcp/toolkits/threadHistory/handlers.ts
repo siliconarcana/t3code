@@ -40,6 +40,7 @@ const readFailed = (cause: unknown) => new ThreadHistoryReadFailedError({ cause 
 
 /** The calling thread. History is read relative to it, so a caller outside a thread has none. */
 const requireThreadHistory = McpInvocationContext.requireMcpCapability("thread-history").pipe(
+  // oxlint-disable-next-line lathe/require-error-cause -- tool failure is encoded to the agent; this instruction replaces the capability denial
   Effect.mapError(() => new ThreadHistoryOffError()),
   Effect.flatMap((scope) =>
     scope.thread === undefined

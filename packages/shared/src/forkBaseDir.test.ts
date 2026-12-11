@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - builds real directory layouts on disk and runs a real shell over them.
+// oxlint-disable effecttsgo/node-builtin-import -- builds real directory layouts on disk and runs a real shell over them.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";

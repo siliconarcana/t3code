@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - the helpers are a plain Node filesystem and socket boundary.
+// oxlint-disable effecttsgo/node-builtin-import -- the helpers are a plain Node filesystem and socket boundary.
 import * as NodeFS from "node:fs";
 import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
@@ -50,11 +50,18 @@ const closedPort = async () => {
 };
 
 describe("runtimePort", () => {
-  it("prints the pid and port of a live loopback server", () => {
+  it("prints the pid, port and loopback host of a live loopback server", () => {
     const file = writeFile(
-      JSON.stringify({ pid: process.pid, port: 4773, origin: "http://127.0.0.1:4773" }),
+      JSON.stringify({ pid: process.pid, port: 4773, origin: "http://localhost:4773" }),
     );
-    expect(runtimePort(file)).toBe(`${process.pid} 4773`);
+    expect(runtimePort(file)).toBe(`${process.pid} 4773 127.0.0.1`);
+  });
+
+  it("prints ::1 for a server on IPv6 loopback", () => {
+    const file = writeFile(
+      JSON.stringify({ pid: process.pid, port: 4773, origin: "http://[::1]:4773" }),
+    );
+    expect(runtimePort(file)).toBe(`${process.pid} 4773 ::1`);
   });
 
   it("fails on a file that is not JSON", () => {

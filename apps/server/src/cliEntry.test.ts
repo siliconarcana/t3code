@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - the entry writes straight to process stdout.
+// oxlint-disable effecttsgo/node-builtin-import -- the entry writes straight to process stdout.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

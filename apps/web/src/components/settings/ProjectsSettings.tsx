@@ -1,17 +1,23 @@
 import { EnvironmentId } from "@lathe/contracts";
 import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { LayersIcon } from "lucide-react";
+import { FolderOpenIcon, FolderPlusIcon, LayersIcon } from "lucide-react";
 
+import { openCommandPalette } from "../../commandPaletteBus";
 import { useEnvironments } from "../../state/environments";
+import { PageEmptyState } from "../PageEmptyState";
 import { Button } from "../ui/button";
 import { ProjectActionsSettings } from "./ProjectActionsSettings";
 import { ProjectSettingsPanel } from "./ProjectSettingsPanel";
 import { ProjectSyncSettings } from "./ProjectSyncSettings";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { SettingsScopeNotice } from "./SettingsScopeNotice";
-import { SettingsPageContainer, SettingsRow } from "./settingsLayout";
-import { ALL_ENVIRONMENTS_VALUE, selectEnvironmentAxis } from "./settingsScopeAxis";
+import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
+import {
+  ALL_ENVIRONMENTS_VALUE,
+  projectScopeMenuGroups,
+  selectEnvironmentAxis,
+} from "./settingsScopeAxis";
 
 /**
  * Sync imports into one environment's database, so it needs exactly one
@@ -70,7 +76,7 @@ function ProjectSyncSection() {
 
 export function ProjectsSettings() {
   const gt = useGT();
-  const { search: value, scope, selectScope, environment } = useSettingsScope();
+  const { search: value, scope, selectScope, groups } = useSettingsScope();
   const unavailable =
     scope.kind === "unavailable" ? (
       <SettingsPageContainer>
@@ -87,6 +93,7 @@ export function ProjectsSettings() {
             </Button>
           ) : null}
         </div>
+        <ImportProjectsSection />
       </SettingsPageContainer>
     ) : null;
   // Keep the panel mounted so it can follow members when regrouping changes the project key.
@@ -97,23 +104,6 @@ export function ProjectsSettings() {
       (scope.reason === "project-missing" || scope.reason === "checkout-missing"));
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {environment ? (
-        <div className="shrink-0 border-b border-border/60 px-6 py-3">
-          <SettingsRow
-            title={gt`Import projects and their threads`}
-            description={environment.label}
-            control={
-              <Button
-                size="sm"
-                variant="outline"
-                render={<Link to="/welcome" hash={`projects:${environment.environmentId}`} />}
-              >
-                <T context="verb, opens a page">Open</T>
-              </Button>
-            }
-          />
-        </div>
-      ) : null}
       {value.project && projectScope ? (
         <ProjectSettingsPanel
           projectKey={value.project}
@@ -124,14 +114,58 @@ export function ProjectsSettings() {
       ) : unavailable ? (
         unavailable
       ) : (
-        <SettingsPageContainer className="gap-6">
-          <ProjectActionsSettings />
-          <SettingsScopeNotice inline target="project">
-            {gt`Choose a project to manage its name, icon, checkouts and actions.`}
-          </SettingsScopeNotice>
-          <ProjectSyncSection />
+        <SettingsPageContainer className="min-h-full">
+          <div className="flex flex-1 flex-col justify-center gap-4">
+            <PageEmptyState
+              icon={<FolderOpenIcon />}
+              title={gt`Choose a project`}
+              description={gt`Choose a project to manage its name, icon, checkouts and actions.`}
+            >
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => openCommandPalette({ open: "add-project" })}
+              >
+                <FolderPlusIcon />
+                <T>Add project</T>
+              </Button>
+            </PageEmptyState>
+            <ImportProjectsSection />
+            {projectScopeMenuGroups(groups, value).length > 0 ? (
+              <SettingsSection title={gt`Your projects`} variant="plain">
+                <SettingsScopeNotice inline target="project" />
+              </SettingsSection>
+            ) : null}
+            <ProjectActionsSettings />
+            <ProjectSyncSection />
+          </div>
         </SettingsPageContainer>
       )}
     </div>
+  );
+}
+
+/** Environment-wide, so it follows each page state's own content. */
+function ImportProjectsSection() {
+  const gt = useGT();
+  const { environment } = useSettingsScope();
+  if (!environment) return null;
+  const title = gt`Import projects and their threads`;
+  return (
+    <SettingsSection title={title} hideTitle>
+      <SettingsRow
+        title={title}
+        description={environment.label}
+        control={
+          <Button
+            size="sm"
+            variant="outline"
+            render={<Link to="/welcome" hash={`projects:${environment.environmentId}`} />}
+          >
+            <T context="verb, opens a page">Open</T>
+          </Button>
+        }
+      />
+    </SettingsSection>
   );
 }

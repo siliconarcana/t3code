@@ -1,7 +1,6 @@
 import type { HostPressureAgent } from "@lathe/contracts";
+import { formatBytes } from "@lathe/shared/formatBytes";
 import { part, plural, type useGT } from "gt-react-native";
-
-import { formatBytes } from "../../lib/formatBytes";
 
 /** Memory or cores, whichever the server ranked agents by. */
 export function hostPressureAgentUsage(

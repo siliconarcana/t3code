@@ -164,11 +164,13 @@ export const makeModelproxyAccountLogin = Effect.gen(function* () {
         ? authorized
         : yield* HttpClientRequest.bodyJson(body)(authorized).pipe(
             Effect.mapError(
+              // oxlint-disable-next-line lathe/require-error-cause -- RPC wire error with no cause field; clients show only this detail
               () => new UsageLimitSourceError({ detail: "The login request could not be built." }),
             ),
           );
     const response: HttpClientResponse.HttpClientResponse = yield* client.execute(request).pipe(
       Effect.timeout("90 seconds"),
+      // oxlint-disable-next-line lathe/require-error-cause -- RPC wire error with no cause field; clients show only this detail
       Effect.mapError(() => new UsageLimitSourceError({ detail: "The gateway did not answer." })),
     );
     if (response.status === 204) return undefined;
@@ -176,6 +178,7 @@ export const makeModelproxyAccountLogin = Effect.gen(function* () {
     if (response.status >= 200 && response.status < 300) {
       const view = yield* decodeView(json).pipe(
         Effect.mapError(
+          // oxlint-disable-next-line lathe/require-error-cause -- RPC wire error with no cause field; clients show only this detail
           () => new UsageLimitSourceError({ detail: "The gateway's login was not understood." }),
         ),
       );

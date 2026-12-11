@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "latheclerk"],
+  "apple": {
+    "moduleName": "LatheClerk"
+  },
+  "android": {
+    "namespace": ["app", "latheclerk"],
+    "cxxLibName": "LatheClerk"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

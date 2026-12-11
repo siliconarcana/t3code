@@ -5,13 +5,13 @@ import {
 } from "@lathe/client-runtime/state/thread-repositories";
 import type { EnvironmentProject } from "@lathe/client-runtime/state/shell";
 import { trimAsciiWhitespace } from "@lathe/contracts";
+import { foldSearchText } from "@lathe/shared/path";
 import { FolderGitIcon } from "lucide-react";
 import { T, useGT, useMessages } from "gt-react";
 import { Fragment, memo, useEffect, useEffectEvent, useState } from "react";
 
 import { type ComposerThreadTarget, useComposerDraftStore } from "../composerDraftStore";
 import { useWorktreeRepositoryChoices } from "../hooks/useWorktreeRepositoryChoices";
-import { subscribeDocumentReturn } from "../lib/documentActivity";
 import {
   rememberWorktreeRepositories,
   setWorktreeBaseBranch,
@@ -41,8 +41,8 @@ const FILTER_ABOVE_CHOICES = 8;
 
 function matchesFilter(choice: WorktreeRepositoryChoice, filter: string): boolean {
   return (
-    choice.name.toLowerCase().includes(filter) ||
-    (choice.relativePath ?? choice.repositoryPath).toLowerCase().includes(filter)
+    foldSearchText(choice.name).includes(filter) ||
+    foldSearchText(choice.relativePath ?? choice.repositoryPath).includes(filter)
   );
 }
 
@@ -71,11 +71,9 @@ export const WorktreeRepositoriesControl = memo(function WorktreeRepositoriesCon
   const messages = useMessages();
   const noChoice = choices?.length === 0;
   const refreshFolders = useEffectEvent(refresh);
-  // oxlint-disable-next-line lathe/no-unreasoned-state-sync -- a hidden picker has no menu to open; re-read the folders when it is offered or the user returns, as a repository may have had its first commit since
+  // oxlint-disable-next-line lathe/no-unreasoned-state-sync -- a hidden picker has no menu to open; re-read the folders when it is offered, as a repository may have had its first commit since. The chat view re-reads them when the user returns.
   useEffect(() => {
-    if (!noChoice) return;
-    refreshFolders();
-    return subscribeDocumentReturn(() => refreshFolders());
+    if (noChoice) refreshFolders();
   }, [noChoice, props.project.environmentId, props.project.id]);
 
   if (choices === null || choices.length === 0) return null;
@@ -86,7 +84,7 @@ export const WorktreeRepositoriesControl = memo(function WorktreeRepositoriesCon
     setDraftThreadContext(props.draftTarget, { worktreeRepositories: paths });
     rememberWorktreeRepositories(props.project, paths);
   };
-  const normalizedFilter = filter.trim().toLowerCase();
+  const normalizedFilter = foldSearchText(filter.trim());
   const visible =
     normalizedFilter === ""
       ? choices

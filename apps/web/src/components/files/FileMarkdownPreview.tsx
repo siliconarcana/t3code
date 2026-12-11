@@ -12,6 +12,14 @@ import type { MarkdownExtensions } from "~/markdown/wordsHast";
 import { resolvePathLinkTarget } from "@lathe/shared/fileLinks";
 import { maskMarkdownFrontmatter } from "@lathe/shared/markdownFrontmatter";
 
+/** The folder a Markdown file's relative links and images resolve from. */
+export function fileMarkdownBaseDir(cwd: string, relativePath: string): string {
+  const lastSeparator = Math.max(relativePath.lastIndexOf("/"), relativePath.lastIndexOf("\\"));
+  return lastSeparator >= 0
+    ? resolvePathLinkTarget(relativePath.slice(0, lastSeparator + 1), cwd)
+    : cwd;
+}
+
 type TaskListChange = (input: { readonly markerOffset: number; readonly checked: boolean }) => void;
 
 /**
@@ -111,14 +119,7 @@ export function FileMarkdownPreview(props: {
   readonly extensions?: MarkdownExtensions | undefined;
   readonly onTaskListChange?: TaskListChange | undefined;
 }) {
-  const lastSeparator = Math.max(
-    props.relativePath.lastIndexOf("/"),
-    props.relativePath.lastIndexOf("\\"),
-  );
-  const imageBaseDir =
-    lastSeparator >= 0
-      ? resolvePathLinkTarget(props.relativePath.slice(0, lastSeparator + 1), props.cwd)
-      : props.cwd;
+  const imageBaseDir = fileMarkdownBaseDir(props.cwd, props.relativePath);
 
   const { sourceRef: bindSource } = props;
   // The citation source attributes let a selection here become a document quote.

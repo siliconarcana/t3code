@@ -1,5 +1,8 @@
+import { idleCompactionModeLabel } from "@lathe/client-runtime/contract-labels";
 import {
   DEFAULT_SERVER_SETTINGS,
+  globalIdleCompaction,
+  IdleCompactionMode,
   PROJECT_FILE_BACKED_SETTINGS,
   type ProjectFileBackedSettingKey,
   resolveEnvironmentMachineKind,
@@ -24,8 +27,13 @@ import type {
   ProjectOverrideEntry,
   ScopedSettingKey,
   ScopedSettingsTarget,
+  SettingField,
 } from "./scopedSettings";
-import { isProjectScopedSettingKey } from "./scopedSettings";
+import {
+  isProjectScopedSettingKey,
+  overrideChangesField,
+  pickSettingField,
+} from "./scopedSettings";
 import { settingsScopeEnvironmentLabels } from "./settingsScopeAxis";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -41,6 +49,13 @@ const WRITING_STYLE_LABELS: Record<string, string> = {
   repo_conventions: msg("Repository conventions"),
   conventional_commits: msg("Conventional Commits"),
   custom: msg("Custom instructions"),
+};
+
+// Matches the agent feedback picker in LabsSettingsPanel.
+const AGENT_FEEDBACK_MODE_LABELS: Record<string, string> = {
+  off: msg("Off"),
+  "on-request": msg("When I ask"),
+  auto: msg("Automatic"),
 };
 
 const BACKGROUND_ACTIVITY_PROFILE_LABELS: Record<string, string | Msg> = {
@@ -96,6 +111,10 @@ function formatValue(key: ScopedSettingKey, value: unknown, resolve: MessageReso
         PULL_REQUEST_MERGE_METHOD_LABELS[value as keyof typeof PULL_REQUEST_MERGE_METHOD_LABELS],
       );
     }
+    if (key === "idleCompaction" || key === "compactIdleThreads") {
+      const mode = IdleCompactionMode.literals.find((candidate) => candidate === value);
+      if (mode) return idleCompactionModeLabel(mode, resolve);
+    }
     return value === "" ? resolve(msg("Empty")) : value;
   }
   if (Array.isArray(value)) {
@@ -121,6 +140,10 @@ function formatValue(key: ScopedSettingKey, value: unknown, resolve: MessageReso
           ? resolve(msg({ context: "setting value" })`Off`)
           : resolve(msg({ context: "setting value" })`Custom`);
       }
+      if (key === "agentFeedback") {
+        const label = AGENT_FEEDBACK_MODE_LABELS[value.mode];
+        return label ? resolve(label) : value.mode;
+      }
       return key === "sourceControlWritingStyle"
         ? (() => {
             const label = WRITING_STYLE_LABELS[value.mode];
@@ -132,20 +155,43 @@ function formatValue(key: ScopedSettingKey, value: unknown, resolve: MessageReso
   return resolve(msg({ context: "setting value" })`Custom`);
 }
 
+// An override-only key has no environment or built-in value, so it reads as undefined.
+function settingValueForLayer(settings: ServerSettings, key: ScopedSettingKey): unknown {
+  return key === "idleCompaction" || key === "compactIdleThreads"
+    ? globalIdleCompaction(settings)
+    : (settings as Record<string, unknown>)[key];
+}
+
+export function isEnvironmentSettingCustomized(
+  settings: ServerSettings,
+  key: ScopedSettingKey,
+  field?: SettingField,
+): boolean {
+  return !Equal.equals(
+    pickSettingField(settingValueForLayer(settings, key), field),
+    pickSettingField(settingValueForLayer(DEFAULT_SERVER_SETTINGS, key), field),
+  );
+}
+
 /** Matches resolveProjectSettings order. */
 export function settingInheritanceLayers(
   target: ScopedSettingsTarget,
   environmentSettings: ServerSettings,
   key: ScopedSettingKey,
   resolve: MessageResolver = m,
+  field?: SettingField,
 ): readonly InheritanceLayer[] {
-  // An override-only key has no environment or built-in value, so both read as undefined.
-  const environmentValue = (environmentSettings as Record<string, unknown>)[key];
-  const source = isProjectScopedSettingKey(key) ? target.sources[key] : "environment";
-  const environmentSet = !Equal.equals(
-    environmentValue,
-    (DEFAULT_SERVER_SETTINGS as Record<string, unknown>)[key],
-  );
+  const pick = (value: unknown): unknown => pickSettingField(value, field);
+  const environmentValue = pick(settingValueForLayer(environmentSettings, key));
+  const defaultValue = pick(settingValueForLayer(DEFAULT_SERVER_SETTINGS, key));
+  const projectValue = (target.settings as Record<string, unknown>)[key];
+  const keySource = isProjectScopedSettingKey(key) ? target.sources[key] : "environment";
+  const source =
+    keySource === "project" &&
+    !overrideChangesField(projectValue, settingValueForLayer(environmentSettings, key), field)
+      ? "environment"
+      : keySource;
+  const environmentSet = !Equal.equals(environmentValue, defaultValue);
   const fileBacked = isProjectFileBackedSettingKey(key);
   const layers: InheritanceLayer[] = [];
   if (target.projectId !== null && isProjectScopedSettingKey(key)) {
@@ -154,7 +200,7 @@ export function settingInheritanceLayers(
       label: resolve(msg("Project")),
       value:
         source === "project"
-          ? formatValue(key, (target.settings as Record<string, unknown>)[key], resolve)
+          ? formatValue(key, pick(projectValue), resolve)
           : resolve(msg("Inherits")),
       effective: source === "project",
       set: source === "project",
@@ -173,16 +219,14 @@ export function settingInheritanceLayers(
       label: "lathe.json",
       value:
         source === "lathe.json"
-          ? formatValue(key, target.settings[key], resolve)
+          ? formatValue(key, pick(projectValue), resolve)
           : resolve(msg("Inherits")),
       effective: source === "lathe.json",
       set: source === "lathe.json",
     });
   }
   // File-backed defaults come from the resolver, not the schema's decoded null.
-  const builtIn = fileBacked
-    ? PROJECT_FILE_BACKED_SETTINGS[key].builtIn
-    : (DEFAULT_SERVER_SETTINGS as Record<string, unknown>)[key];
+  const builtIn = fileBacked ? pick(PROJECT_FILE_BACKED_SETTINGS[key].builtIn) : defaultValue;
   layers.push({
     key: "built-in",
     label: resolve(msg({ context: "built-in default value" })`Default`),
@@ -215,6 +259,7 @@ export function SettingInheritance({
   targets,
   environments,
   keys,
+  field,
   overridingProjects = [],
   onClearOverrides,
 }: {
@@ -226,6 +271,7 @@ export function SettingInheritance({
     "environmentId" | "label" | "displayUrl" | "serverConfig"
   >[];
   keys: readonly ScopedSettingKey[];
+  field?: SettingField | undefined;
   overridingProjects?: readonly SettingOverridingProject[];
   onClearOverrides?: (entries: readonly ProjectOverrideEntry[]) => void;
 }) {
@@ -262,6 +308,7 @@ export function SettingInheritance({
       environment.serverConfig.settings,
       key,
       messages,
+      field,
     );
     const winningLayer = layers.find((layer) => layer.effective);
     return [
@@ -277,9 +324,7 @@ export function SettingInheritance({
         resolution: {
           winner: winningLayer?.key,
           layers: layers.map(({ key, value }) => [key, value]),
-          settings: keys.map(
-            (settingKey) => (target.settings as Record<string, unknown>)[settingKey],
-          ),
+          settings: keys.map((settingKey) => settingValueForLayer(target.settings, settingKey)),
         },
       },
     ];
@@ -495,10 +540,13 @@ export function SettingInheritance({
                             {isProjectScopedSettingKey(key)
                               ? formatValue(
                                   key,
-                                  members.find(
-                                    (member) =>
-                                      member.target.environmentId === project.environmentId,
-                                  )?.overrides[project.projectId]?.[key],
+                                  pickSettingField(
+                                    members.find(
+                                      (member) =>
+                                        member.target.environmentId === project.environmentId,
+                                    )?.overrides[project.projectId]?.[key],
+                                    field,
+                                  ),
                                   messages,
                                 )
                               : null}

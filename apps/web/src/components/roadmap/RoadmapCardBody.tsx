@@ -698,7 +698,7 @@ function PullRequestLink(props: {
   readonly environmentId: EnvironmentId | null;
 }) {
   const openLink = useOpenLink(null);
-  const target = usePullRequestPreviewTarget(props.environmentId, props.link.url);
+  const target = usePullRequestPreviewTarget(props.environmentId, props.link.url, undefined);
   const anchor = (
     <button
       type="button"

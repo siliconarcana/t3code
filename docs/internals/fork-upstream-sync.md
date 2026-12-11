@@ -63,6 +63,10 @@ line in the fork.
 
 - The mobile app keeps upstream's identity, native module names and fonts until its own rename.
   Its source follows shared code where shared code renamed a value it consumes.
+- `apps/mobile-nitro`, upstream's Nitro UI port of the mobile app, takes Lathe names, except what
+  it shares with the kept mobile app: the C lexer it links, the Swift it symlinks from
+  `apps/mobile/modules`, and the mobile app's link schemes. The codemod never reads or writes
+  through a tracked symlink, so a renamed path cannot rewrite the kept file behind it.
 - T3 Connect stays upstream's service, so its hosts and protocol names are wire-peer
   ([#71](https://github.com/jamesainslie/t3code/issues/71) tracks running Lathe's own).
 - Names compiled into vendored binaries, the macOS keychain item, and repository names that a

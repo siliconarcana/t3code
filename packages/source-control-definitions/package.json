@@ -8,9 +8,6 @@
       "import": "./src/registry.ts"
     }
   },
-  "scripts": {
-    "typecheck": "effect-tsgo tsrs --noEmit"
-  },
   "dependencies": {
     "@lathe/source-control-azure-devops": "workspace:*",
     "@lathe/source-control-bitbucket": "workspace:*",

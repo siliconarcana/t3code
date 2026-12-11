@@ -3,6 +3,7 @@ import {
   ArchiveIcon,
   BellIcon,
   BellOffIcon,
+  CheckIcon,
   CircleCheckIcon,
   ClockIcon,
   CopyIcon,
@@ -11,6 +12,8 @@ import {
   GitBranchIcon,
   HashIcon,
   type LucideIcon,
+  ListTreeIcon,
+  UngroupIcon,
   MailOpenIcon,
   MessageSquareIcon,
   MessageSquarePlusIcon,
@@ -32,6 +35,8 @@ import {
 import type { ThreadActionMenuId } from "./threadActionMenu.logic";
 
 const ICONS: Record<string, LucideIcon> = {
+  "list-tree": ListTreeIcon,
+  ungroup: UngroupIcon,
   archive: ArchiveIcon,
   // Fork: done-highlight mute.
   bell: BellIcon,
@@ -106,6 +111,13 @@ export function useCommandPaletteThreadActions(input: {
       kind: "action",
       ...(shortcutCommand ? { shortcutCommand } : {}),
       ...(item.checked !== undefined ? { checked: item.checked } : {}),
+      ...(item.checked
+        ? {
+            titleTrailingContent: (
+              <CheckIcon className="ms-auto size-4 shrink-0 text-muted-foreground/70" />
+            ),
+          }
+        : {}),
       run: () => menu.run(item.id),
     };
   };

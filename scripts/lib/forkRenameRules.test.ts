@@ -1404,6 +1404,30 @@ describe("FORK_RENAME_RULES", () => {
     ["apps/docs/Sidebar.astro", "<div data-t3-sidebar>", "identifier"],
     ["apps/docs/Sidebar.astro", 'const KEY = "t3-docs-nav-groups";', "identifier"],
     ["apps/docs/theme.css", ".t3-nav-more:hover {", "identifier"],
+    // A shared export the kept mobile app imports renames with its package.
+    [
+      "apps/mobile/src/features/threads/McpSignInSheet.tsx",
+      'import { isT3McpServer } from "@t3tools/shared/agentTools";',
+      "identifier",
+    ],
+    // MCP sign-in owners live only in the server's memory, unlike provider credential owners.
+    [
+      "apps/server/src/mcpApps/McpSignIn.ts",
+      '          owners.set(key, { owner: "t3" });',
+      "identifier",
+    ],
+    ["apps/server/src/mcpApps/McpSignIn.ts", '      if (attempt?.owner === "t3") {', "identifier"],
+    // Lint directives name the renamed plugin in every file, relay source and test fixtures too.
+    [
+      "infra/relay/src/http/Api.ts",
+      "    // oxlint-disable-next-line t3code/require-error-cause -- auth failure",
+      "identifier",
+    ],
+    [
+      "apps/server/src/mcp/McpToolAccess.race.test.ts",
+      "    // oxlint-disable-next-line t3code/require-error-cause -- test stub tool",
+      "identifier",
+    ],
     // A line naming the product and T3 Connect renames only the product.
     [
       "packages/client-runtime/src/connection/diagnosis.ts",

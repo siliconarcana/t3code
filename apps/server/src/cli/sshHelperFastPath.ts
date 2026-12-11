@@ -1,9 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
-// @effect-diagnostics globalTimers:off
-// @effect-diagnostics globalDateInEffect:off
-// @effect-diagnostics globalDate:off
-// The helpers mirror the inline Node snippets the SSH launch script used to
-// run, byte for byte in behaviour, so they stay on plain Node APIs.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers, effecttsgo/global-date -- the helpers mirror the inline Node snippets the SSH launch script used to run, so they stay on plain Node APIs.
 import * as NodeFS from "node:fs";
 import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
@@ -53,16 +48,17 @@ export const pickPort = async (portFile: string, defaultPort: number, scanWindow
   return undefined;
 };
 
-const probe = (port: number, probeTimeoutMs: number) =>
+export const probe = (port: number, probeTimeoutMs: number, host: LoopbackHost = "127.0.0.1") =>
   new Promise<"ready" | "refused" | "not-ready">((resolve) => {
     const request = NodeHttp.get(
-      { hostname: "127.0.0.1", port, path: "/", timeout: probeTimeoutMs },
+      { hostname: host, port, path: "/", timeout: probeTimeoutMs },
       (response) => {
         response.resume();
         response.once("end", () => {
           const status = response.statusCode ?? 0;
           resolve(status >= 200 && status < 300 ? "ready" : "not-ready");
         });
+        response.once("close", () => resolve("not-ready"));
       },
     );
     request.once("timeout", () => {
@@ -75,11 +71,16 @@ const probe = (port: number, probeTimeoutMs: number) =>
   });
 
 /** Whether the loopback server answered 2xx before the deadline, or only ever refused. */
-export const waitReady = async (port: number, timeoutMs: number, probeTimeoutMs: number) => {
+export const waitReady = async (
+  port: number,
+  timeoutMs: number,
+  probeTimeoutMs: number,
+  host: LoopbackHost = "127.0.0.1",
+) => {
   const deadline = Date.now() + timeoutMs;
   let refusedOnly = true;
   while (Date.now() < deadline) {
-    const result = await probe(port, probeTimeoutMs);
+    const result = await probe(port, probeTimeoutMs, host);
     if (result === "ready") return "ready";
     refusedOnly &&= result === "refused";
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -87,7 +88,7 @@ export const waitReady = async (port: number, timeoutMs: number, probeTimeoutMs:
   return refusedOnly ? "refused" : "not-ready";
 };
 
-/** `<pid> <port>` for a live default-home server, or undefined. */
+/** `<pid> <port> <loopback host>` for a live default-home server, or undefined. */
 export const runtimePort = (runtimeFile: string) => {
   try {
     const runtime = JSON.parse(NodeFS.readFileSync(runtimeFile, "utf8")) as {
@@ -99,11 +100,15 @@ export const runtimePort = (runtimeFile: string) => {
     const port = Number(runtime.port);
     if (!Number.isInteger(pid) || pid <= 0 || !Number.isInteger(port)) return undefined;
     const origin = new URL(String(runtime.origin ?? ""));
-    if (origin.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(origin.hostname)) {
-      return undefined;
-    }
+    const host =
+      origin.hostname === "[::1]"
+        ? "::1"
+        : ["127.0.0.1", "localhost"].includes(origin.hostname)
+          ? "127.0.0.1"
+          : "";
+    if (origin.protocol !== "http:" || !host) return undefined;
     process.kill(pid, 0);
-    return `${pid} ${port}`;
+    return `${pid} ${port} ${host}`;
   } catch {
     return undefined;
   }
@@ -117,13 +122,18 @@ export const runPickPort = async (portFile: string, defaultPort: number, scanWin
 };
 
 /** Exits 0 once the loopback server answers; 2 when every probe was refused, else 1. */
-export const runWaitReady = async (port: number, timeoutMs: number, probeTimeoutMs: number) => {
-  const result = await waitReady(port, timeoutMs, probeTimeoutMs);
+export const runWaitReady = async (
+  port: number,
+  timeoutMs: number,
+  probeTimeoutMs: number,
+  host: LoopbackHost = "127.0.0.1",
+) => {
+  const result = await waitReady(port, timeoutMs, probeTimeoutMs, host);
   // The launcher reads 2 as "nothing listens on this port".
   if (result !== "ready") process.exitCode = result === "refused" ? 2 : 1;
 };
 
-/** Prints `<pid> <port>` for a live default-home server, or exits 1 with no output. */
+/** Prints `<pid> <port> <loopback host>` for a live default-home server, or exits 1 with no output. */
 export const runRuntimePort = (runtimeFile: string) => {
   const output = runtimePort(runtimeFile);
   if (output === undefined) process.exitCode = 1;
@@ -134,6 +144,11 @@ export const runRuntimePort = (runtimeFile: string) => {
 // non-negative integer, or a non-empty value that its lexer cannot take for a
 // flag. Anything else falls through to the full CLI, which owns the help and
 // error output.
+const LOOPBACK_HOSTS = ["127.0.0.1", "::1"] as const;
+type LoopbackHost = (typeof LOOPBACK_HOSTS)[number];
+const isLoopbackHost = (value: string): value is LoopbackHost =>
+  (LOOPBACK_HOSTS as ReadonlyArray<string>).includes(value);
+
 const intArg = (value: string | undefined) =>
   value !== undefined && /^(?:0|[1-9]\d{0,14})$/.test(value) ? Number(value) : undefined;
 const stringArg = (value: string | undefined) =>
@@ -146,12 +161,18 @@ const match = (args: ReadonlyArray<string>): (() => Promise<void>) | undefined =
     if (runtimeFile === undefined) return undefined;
     return async () => runRuntimePort(runtimeFile);
   }
-  if (subcommand === "wait-ready" && rest.length === 3) {
-    const [port, timeoutMs, probeTimeoutMs] = rest.map(intArg);
-    if (port === undefined || timeoutMs === undefined || probeTimeoutMs === undefined) {
+  if (subcommand === "wait-ready" && (rest.length === 3 || rest.length === 4)) {
+    const [port, timeoutMs, probeTimeoutMs] = rest.slice(0, 3).map(intArg);
+    const host = rest[3] ?? "127.0.0.1";
+    if (
+      port === undefined ||
+      timeoutMs === undefined ||
+      probeTimeoutMs === undefined ||
+      !isLoopbackHost(host)
+    ) {
       return undefined;
     }
-    return () => runWaitReady(port, timeoutMs, probeTimeoutMs);
+    return () => runWaitReady(port, timeoutMs, probeTimeoutMs, host);
   }
   if (subcommand === "pick-port" && rest.length === 3) {
     const portFile = stringArg(rest[0]);

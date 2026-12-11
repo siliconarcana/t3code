@@ -208,26 +208,23 @@ describe("modelproxyAuth", () => {
       yield* TestClock.adjust("5 seconds");
       yield* Scope.close(first.scope, Exit.void);
 
-      const again = yield* Effect.gen(function* () {
-        const scope = yield* Scope.make();
-        const service = yield* makeModelproxyAuth.pipe(
-          Effect.provideService(
-            HttpClient.HttpClient,
-            HttpClient.make(() => Effect.die("no network expected")),
-          ),
-          Effect.provideService(ServerSecretStore.ServerSecretStore, store.service),
-          Scope.provide(scope),
-        );
-        return { service, scope };
-      });
-      expect((yield* again.service.authState(sourceId)).state).toBe("signedIn");
-      expect(yield* again.service.accessToken(sourceId, config)).toBe("access-1");
-      yield* again.service.signOut(sourceId);
+      const scope = yield* Scope.make();
+      const service = yield* makeModelproxyAuth.pipe(
+        Effect.provideService(
+          HttpClient.HttpClient,
+          HttpClient.make(() => Effect.die("no network expected")),
+        ),
+        Effect.provideService(ServerSecretStore.ServerSecretStore, store.service),
+        Scope.provide(scope),
+      );
+      expect((yield* service.authState(sourceId)).state).toBe("signedIn");
+      expect(yield* service.accessToken(sourceId, config)).toBe("access-1");
+      yield* service.signOut(sourceId);
       expect(store.secrets.size).toBe(0);
-      expect((yield* again.service.authState(sourceId)).state).toBe("signedOut");
+      expect((yield* service.authState(sourceId)).state).toBe("signedOut");
       const nowMs = DateTime.toEpochMillis(yield* DateTime.now);
       expect(nowMs).toBeGreaterThan(0);
-      yield* Scope.close(again.scope, Exit.void);
+      yield* Scope.close(scope, Exit.void);
     }),
   );
 });

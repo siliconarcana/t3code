@@ -1,4 +1,4 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off - the replay test needs a real loopback listener.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- the replay test needs a real loopback listener.
 import * as NodeHttp from "node:http";
 
 import { assert, describe, it } from "@effect/vitest";
