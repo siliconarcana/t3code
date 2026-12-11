@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { IrisRpcClient } from "../client/irisClient.ts";
 import { ProviderIcon } from "../components/ProviderIcon.tsx";
 import {
+  formatInt,
   formatRunwayHours,
   formatTokensCompact,
   formatUsd,
@@ -129,7 +130,7 @@ export function SpendView({ rpc, onNotify }: SpendViewProps) {
   const yCeiling = Math.ceil(maxBucketTotal / 5) * 5;
   const chartW = 700;
   const chartH = 170;
-  const padL = 42;
+  const padL = Math.max(46, formatUsd(yCeiling, 0).length * 7 + 14);
   const padB = 22;
   const padT = 8;
   const innerH = chartH - padB - padT;
@@ -224,7 +225,7 @@ export function SpendView({ rpc, onNotify }: SpendViewProps) {
         <div className="border-t border-[var(--line)] px-3.5 py-2.5 md:border-t-0 md:border-l">
           <div className="text-[12.5px] text-[var(--fg-soft)]">Requests</div>
           <div className="iris-num text-[19px] leading-snug font-semibold">
-            {totalRequests.toLocaleString()}{" "}
+            {formatInt(totalRequests)}{" "}
             <small className="text-[13px] font-normal text-[var(--fg-soft)]">
               {errorPct}% errors
             </small>
@@ -302,7 +303,7 @@ export function SpendView({ rpc, onNotify }: SpendViewProps) {
                         fill="currentColor"
                         fillOpacity={0.55}
                       >
-                        ${val}
+                        {formatUsd(val, 0)}
                       </text>
                     </g>
                   );
@@ -431,9 +432,7 @@ export function SpendView({ rpc, onNotify }: SpendViewProps) {
                         <span className="iris-mono">{row.groupKey}</span>
                       )}
                     </td>
-                    <td className="iris-num px-2 py-2 text-right">
-                      {row.reqCount.toLocaleString()}
-                    </td>
+                    <td className="iris-num px-2 py-2 text-right">{formatInt(row.reqCount)}</td>
                     <td className="iris-num px-2 py-2 text-right whitespace-nowrap">
                       {formatTokensCompact(row.inputTokens)} /{" "}
                       {formatTokensCompact(row.outputTokens)}

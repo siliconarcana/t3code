@@ -4,6 +4,7 @@ import type { AccountStatus, Route } from "@lathe/iris-contract/status";
 import {
   deriveAccountDisplayWindows,
   formatCountdown,
+  formatInt,
   formatRunwayHours,
   formatTokensCompact,
   formatUsd,
@@ -108,7 +109,11 @@ describe("@lathe/iris-web format helpers", () => {
     expect(formatRunwayHours(undefined, true)).toBe("Exhausted");
     expect(formatTokensCompact(48_200)).toBe("48.2k");
     expect(formatTokensCompact(18_400_000)).toBe("18.4M");
+    expect(formatTokensCompact(100_523_080_160)).toBe("100.5B");
+    expect(formatInt(600_930)).toBe("600,930");
     expect(formatUsd(18.42)).toBe("$18.42");
+    expect(formatUsd(109_762.23)).toBe("$109,762.23");
+    expect(formatUsd(5_000, 0)).toBe("$5,000");
     expect(formatUsd(0.003)).toBe("$0.0030");
   });
 });
