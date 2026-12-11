@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "alchemy dev",
     "deploy": "alchemy deploy",
+    "deploy:staging": "alchemy deploy --stage staging",
     "destroy": "alchemy destroy",
+    "migrate:from-go": "node scripts/migrate-from-go.ts",
+    "plan:staging": "alchemy plan --stage staging",
     "test": "vp test run --config ../../vite.config.ts --dir .",
     "typecheck": "effect-tsgo tsrs --noEmit"
   },
