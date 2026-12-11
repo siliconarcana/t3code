@@ -1,0 +1,486 @@
+{
+  "requests": [
+    {
+      "name": "basic_system_blocks_and_cache_control_stripped",
+      "targetModel": "gpt-5.6-sol",
+      "input": {
+        "model": "gpt-sol",
+        "max_tokens": 32000,
+        "metadata": {
+          "user_id": "u1"
+        },
+        "system": [
+          {
+            "type": "text",
+            "text": "header-line",
+            "cache_control": {
+              "type": "ephemeral"
+            }
+          },
+          {
+            "type": "text",
+            "text": "real prompt"
+          }
+        ],
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "hi",
+                "cache_control": {
+                  "type": "ephemeral"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "model": "gpt-5.6-sol",
+        "input": [
+          {
+            "content": [
+              {
+                "text": "hi",
+                "type": "input_text"
+              }
+            ],
+            "role": "user"
+          }
+        ],
+        "instructions": "header-line\n\nreal prompt",
+        "max_output_tokens": 32000,
+        "store": false
+      }
+    },
+    {
+      "name": "string_system_and_string_content",
+      "targetModel": "gpt-5.4",
+      "input": {
+        "model": "m",
+        "max_tokens": 1024,
+        "system": "be brief",
+        "messages": [
+          {
+            "role": "user",
+            "content": "hi"
+          }
+        ]
+      },
+      "expected": {
+        "model": "gpt-5.4",
+        "input": [
+          {
+            "content": [
+              {
+                "text": "hi",
+                "type": "input_text"
+              }
+            ],
+            "role": "user"
+          }
+        ],
+        "instructions": "be brief",
+        "max_output_tokens": 1024,
+        "store": false
+      }
+    },
+    {
+      "name": "tool_definitions_choice_and_round_trip",
+      "targetModel": "gpt-5.4",
+      "input": {
+        "model": "m",
+        "max_tokens": 2048,
+        "tools": [
+          {
+            "name": "Read",
+            "description": "Read a file",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "file_path": {
+                  "type": "string"
+                }
+              },
+              "required": ["file_path"]
+            }
+          }
+        ],
+        "tool_choice": {
+          "type": "tool",
+          "name": "Read"
+        },
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "read it"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "reading"
+              },
+              {
+                "type": "tool_use",
+                "id": "toolu_01",
+                "name": "Read",
+                "input": {
+                  "file_path": "/tmp/x"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "tool_use_id": "toolu_01",
+                "content": "file body"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "model": "gpt-5.4",
+        "input": [
+          {
+            "content": [
+              {
+                "text": "read it",
+                "type": "input_text"
+              }
+            ],
+            "role": "user"
+          },
+          {
+            "content": [
+              {
+                "text": "reading",
+                "type": "output_text"
+              }
+            ],
+            "role": "assistant"
+          },
+          {
+            "arguments": "{\"file_path\":\"/tmp/x\"}",
+            "call_id": "toolu_01",
+            "name": "Read",
+            "type": "function_call"
+          },
+          {
+            "call_id": "toolu_01",
+            "output": "file body",
+            "type": "function_call_output"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "name": "Read",
+            "description": "Read a file",
+            "parameters": {
+              "properties": {
+                "file_path": {
+                  "type": "string"
+                }
+              },
+              "required": ["file_path"],
+              "type": "object"
+            }
+          }
+        ],
+        "tool_choice": {
+          "name": "Read",
+          "type": "function"
+        },
+        "max_output_tokens": 2048,
+        "store": false
+      }
+    },
+    {
+      "name": "thinking_budget_maps_to_reasoning_effort",
+      "targetModel": "gpt-5.4",
+      "input": {
+        "model": "m",
+        "max_tokens": 8192,
+        "thinking": {
+          "type": "enabled",
+          "budget_tokens": 16000
+        },
+        "messages": [
+          {
+            "role": "user",
+            "content": "solve"
+          }
+        ]
+      },
+      "expected": {
+        "model": "gpt-5.4",
+        "input": [
+          {
+            "content": [
+              {
+                "text": "solve",
+                "type": "input_text"
+              }
+            ],
+            "role": "user"
+          }
+        ],
+        "max_output_tokens": 8192,
+        "reasoning": {
+          "effort": "high"
+        },
+        "store": false
+      }
+    },
+    {
+      "name": "image_base64_and_url",
+      "targetModel": "gpt-5.4",
+      "input": {
+        "model": "m",
+        "max_tokens": 512,
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "image",
+                "source": {
+                  "type": "base64",
+                  "media_type": "image/png",
+                  "data": "iVBORw=="
+                }
+              },
+              {
+                "type": "text",
+                "text": "describe"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "model": "gpt-5.4",
+        "input": [
+          {
+            "content": [
+              {
+                "image_url": "data:image/png;base64,iVBORw==",
+                "type": "input_image"
+              },
+              {
+                "text": "describe",
+                "type": "input_text"
+              }
+            ],
+            "role": "user"
+          }
+        ],
+        "max_output_tokens": 512,
+        "store": false
+      }
+    },
+    {
+      "name": "unsupported_pdf_document_rejected",
+      "targetModel": "gpt-5.4",
+      "input": {
+        "model": "m",
+        "max_tokens": 512,
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "document",
+                "source": {
+                  "type": "base64",
+                  "media_type": "application/pdf",
+                  "data": "JVBERi0="
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "errorContains": "unsupported content block \"document\" for an OpenAI-routed model",
+      "unsupported": true
+    },
+    {
+      "name": "unsupported_top_k_rejected",
+      "targetModel": "gpt-5.4",
+      "input": {
+        "model": "m",
+        "max_tokens": 512,
+        "top_k": 40,
+        "messages": [
+          {
+            "role": "user",
+            "content": "hi"
+          }
+        ]
+      },
+      "errorContains": "unsupported content block \"top_k\" for an OpenAI-routed model",
+      "unsupported": true
+    }
+  ],
+  "responses": [
+    {
+      "name": "text_and_tool_call_response",
+      "requestedModel": "gpt-sol",
+      "input": {
+        "id": "resp_1",
+        "status": "completed",
+        "output": [
+          {
+            "type": "reasoning",
+            "id": "rs_1",
+            "summary": []
+          },
+          {
+            "type": "message",
+            "id": "msg_1",
+            "status": "completed",
+            "role": "assistant",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Checking file."
+              }
+            ]
+          },
+          {
+            "type": "function_call",
+            "id": "fc_1",
+            "call_id": "call_99",
+            "name": "Read",
+            "arguments": "{\"file_path\":\"/tmp/x\"}"
+          }
+        ],
+        "usage": {
+          "input_tokens": 120,
+          "output_tokens": 45,
+          "input_tokens_details": {
+            "cached_tokens": 30
+          }
+        }
+      },
+      "expected": {
+        "content": [
+          {
+            "text": "Checking file.",
+            "type": "text"
+          },
+          {
+            "id": "call_99",
+            "input": {
+              "file_path": "/tmp/x"
+            },
+            "name": "Read",
+            "type": "tool_use"
+          }
+        ],
+        "id": "resp_1",
+        "model": "gpt-sol",
+        "role": "assistant",
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "type": "message",
+        "usage": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 30,
+          "input_tokens": 90,
+          "output_tokens": 45
+        }
+      }
+    },
+    {
+      "name": "incomplete_max_output_tokens",
+      "requestedModel": "gpt-sol",
+      "input": {
+        "id": "resp_2",
+        "status": "incomplete",
+        "incomplete_details": {
+          "reason": "max_output_tokens"
+        },
+        "output": [
+          {
+            "type": "message",
+            "id": "msg_2",
+            "status": "incomplete",
+            "role": "assistant",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "truncated"
+              }
+            ]
+          }
+        ],
+        "usage": {
+          "input_tokens": 50,
+          "output_tokens": 100
+        }
+      },
+      "expected": {
+        "content": [
+          {
+            "text": "truncated",
+            "type": "text"
+          }
+        ],
+        "id": "resp_2",
+        "model": "gpt-sol",
+        "role": "assistant",
+        "stop_reason": "max_tokens",
+        "stop_sequence": null,
+        "type": "message",
+        "usage": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "input_tokens": 50,
+          "output_tokens": 100
+        }
+      }
+    }
+  ],
+  "streams": [
+    {
+      "name": "text_and_tool_call_stream",
+      "requestedModel": "gpt-sol",
+      "sseIn": "event: response.created\ndata: {\"type\":\"response.created\",\"response\":{\"id\":\"resp_s1\",\"status\":\"in_progress\"}}\n\nevent: response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"output_index\":0,\"item\":{\"type\":\"message\",\"id\":\"msg_s1\",\"role\":\"assistant\",\"content\":[]}}\n\nevent: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"output_index\":0,\"content_index\":0,\"delta\":\"Hello \"}\n\nevent: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"output_index\":0,\"content_index\":0,\"delta\":\"world\"}\n\nevent: response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"output_index\":1,\"item\":{\"type\":\"function_call\",\"id\":\"fc_s1\",\"call_id\":\"call_1\",\"name\":\"Bash\",\"arguments\":\"\"}}\n\nevent: response.function_call_arguments.delta\ndata: {\"type\":\"response.function_call_arguments.delta\",\"output_index\":1,\"delta\":\"{\\\"cmd\\\":\\\"ls\\\"}\"}\n\nevent: response.completed\ndata: {\"type\":\"response.completed\",\"response\":{\"id\":\"resp_s1\",\"status\":\"completed\",\"usage\":{\"input_tokens\":80,\"output_tokens\":20,\"input_tokens_details\":{\"cached_tokens\":10}}}}\n",
+      "sseOut": "event: message_start\ndata: {\"message\":{\"content\":[],\"id\":\"msg_openai\",\"model\":\"gpt-sol\",\"role\":\"assistant\",\"stop_reason\":null,\"type\":\"message\",\"usage\":{\"input_tokens\":0,\"output_tokens\":0}},\"type\":\"message_start\"}\n\nevent: content_block_start\ndata: {\"content_block\":{\"text\":\"\",\"type\":\"text\"},\"index\":0,\"type\":\"content_block_start\"}\n\nevent: content_block_delta\ndata: {\"delta\":{\"text\":\"Hello \",\"type\":\"text_delta\"},\"index\":0,\"type\":\"content_block_delta\"}\n\nevent: content_block_delta\ndata: {\"delta\":{\"text\":\"world\",\"type\":\"text_delta\"},\"index\":0,\"type\":\"content_block_delta\"}\n\nevent: content_block_start\ndata: {\"content_block\":{\"id\":\"call_1\",\"input\":{},\"name\":\"Bash\",\"type\":\"tool_use\"},\"index\":1,\"type\":\"content_block_start\"}\n\nevent: error\ndata: {\"error\":{\"message\":\"arguments addressed to a non-tool block for item \\\"\\\"\",\"type\":\"api_error\"},\"type\":\"error\"}\n\n",
+      "started": true,
+      "usage": {
+        "InputTokens": 0,
+        "OutputTokens": 0,
+        "CacheReadInputTokens": 0
+      },
+      "truncated": false
+    },
+    {
+      "name": "truncated_stream_without_terminal",
+      "requestedModel": "gpt-sol",
+      "sseIn": "event: response.created\ndata: {\"type\":\"response.created\",\"response\":{\"id\":\"resp_t1\",\"status\":\"in_progress\"}}\n\nevent: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"output_index\":0,\"content_index\":0,\"delta\":\"partial\"}\n",
+      "sseOut": "event: message_start\ndata: {\"message\":{\"content\":[],\"id\":\"msg_openai\",\"model\":\"gpt-sol\",\"role\":\"assistant\",\"stop_reason\":null,\"type\":\"message\",\"usage\":{\"input_tokens\":0,\"output_tokens\":0}},\"type\":\"message_start\"}\n\nevent: content_block_start\ndata: {\"content_block\":{\"text\":\"\",\"type\":\"text\"},\"index\":0,\"type\":\"content_block_start\"}\n\nevent: content_block_delta\ndata: {\"delta\":{\"text\":\"partial\",\"type\":\"text_delta\"},\"index\":0,\"type\":\"content_block_delta\"}\n\nevent: error\ndata: {\"error\":{\"message\":\"upstream stream ended without a terminal event\",\"type\":\"overloaded_error\"},\"type\":\"error\"}\n\n",
+      "started": true,
+      "usage": {
+        "InputTokens": 0,
+        "OutputTokens": 0,
+        "CacheReadInputTokens": 0
+      },
+      "truncated": true
+    }
+  ]
+}

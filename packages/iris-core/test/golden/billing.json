@@ -1,0 +1,50 @@
+{
+  "estimateRequestMax": {
+    "body": "{\"model\":\"claude-sonnet-4-6\",\"max_tokens\":4096,\"messages\":[{\"role\":\"user\",\"content\":\"hello world\"}]}",
+    "maxUsd": 0.06234,
+    "model": "claude-sonnet-4-6",
+    "ok": true
+  },
+  "extractUsageAnthropicJSON": {
+    "fableUsd": 0.0435,
+    "input": "{\"id\":\"msg_1\",\"usage\":{\"input_tokens\":1000,\"output_tokens\":500,\"cache_creation_input_tokens\":300,\"cache_creation\":{\"ephemeral_5m_input_tokens\":200,\"ephemeral_1h_input_tokens\":100},\"cache_read_input_tokens\":4000}}",
+    "legacyOpus41Usd": 0.06525,
+    "opusUsd": 0.02175,
+    "sonnetUsd": 0.01305,
+    "usage": {
+      "InputTokens": 1000,
+      "OutputTokens": 500,
+      "CacheCreationInputTokens": 300,
+      "CacheCreation5m": 200,
+      "CacheCreation1h": 100,
+      "CacheReadInputTokens": 4000
+    }
+  },
+  "extractUsageAnthropicSSE": {
+    "haikuUsd": 0.003,
+    "input": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":1000,\"cache_creation_input_tokens\":200,\"cache_read_input_tokens\":5000}}}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":250}}\n\n",
+    "usage": {
+      "InputTokens": 1000,
+      "OutputTokens": 250,
+      "CacheCreationInputTokens": 200,
+      "CacheCreation5m": 0,
+      "CacheCreation1h": 0,
+      "CacheReadInputTokens": 5000
+    }
+  },
+  "extractUsageOpenAI": {
+    "input": "{\"id\":\"resp_1\",\"usage\":{\"input_tokens\":1000,\"output_tokens\":400,\"input_tokens_details\":{\"cached_tokens\":300}}}",
+    "knownOk": true,
+    "knownPriceUsd": 0.005825,
+    "unknownOk": false,
+    "unknownPriceUsd": 0,
+    "usage": {
+      "InputTokens": 700,
+      "OutputTokens": 400,
+      "CacheCreationInputTokens": 0,
+      "CacheCreation5m": 0,
+      "CacheCreation1h": 0,
+      "CacheReadInputTokens": 300
+    }
+  }
+}

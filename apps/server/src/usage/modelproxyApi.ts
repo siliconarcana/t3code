@@ -29,6 +29,8 @@ import {
   makeUsageLimits,
 } from "@lathe/provider-core/server/usageLimits";
 
+import { streamIrisV2Status } from "./irisV2Api.ts";
+
 const Runway = Schema.Struct({
   kind: Schema.Literals(["at", "idle", "beyondHorizon", "resetsFirst", "unknown", "disabled"]),
   at: Schema.optional(Schema.String),
@@ -463,6 +465,17 @@ export const makeModelproxyApi = Effect.gen(function* () {
             detail: "The gateway did not answer with a status stream.",
             unsupported: true,
           });
+        }
+        if (response.headers["x-iris-gateway-version"] === "2") {
+          return streamIrisV2Status(baseUrl, accessToken).pipe(
+            Stream.mapError(
+              () =>
+                new ModelproxyReadError({
+                  detail: "The Iris v2 status stream broke.",
+                  transient: true,
+                }),
+            ),
+          );
         }
         return response.stream.pipe(
           Stream.mapError(

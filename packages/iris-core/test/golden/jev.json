@@ -1,0 +1,170 @@
+{
+  "invalidRequests": [
+    {
+      "name": "empty_questions",
+      "body": "{\"state\":\"s\",\"questions\":{}}",
+      "error": "invalid decision request: a request asks 1 to 16 questions, got 0"
+    },
+    {
+      "name": "missing_state",
+      "body": "{\"questions\":{\"q\":{\"type\":\"noul\",\"instructions\":\"i\"}}}",
+      "error": "invalid decision request: state must be a string, object or array"
+    },
+    {
+      "name": "invalid_question_id",
+      "body": "{\"state\":\"s\",\"questions\":{\"bad.id\":{\"type\":\"noul\",\"instructions\":\"i\"}}}",
+      "error": "invalid decision request: question id \"bad.id\" must match ^[A-Za-z0-9_-]{1,64}$"
+    },
+    {
+      "name": "invalid_type",
+      "body": "{\"state\":\"s\",\"questions\":{\"q\":{\"type\":\"bool\",\"instructions\":\"i\"}}}",
+      "error": "invalid decision request: questions.q.type: must be \"noul\", \"choice\" or \"score\", got \"bool\""
+    },
+    {
+      "name": "noul_bad_criteria_key",
+      "body": "{\"state\":\"s\",\"questions\":{\"q\":{\"type\":\"noul\",\"instructions\":\"i\",\"criteria\":{\"maybe\":\"x\"}}}}",
+      "error": "invalid decision request: questions.q.criteria: a noul's criteria name only true and false, got \"maybe\""
+    },
+    {
+      "name": "choice_single_option",
+      "body": "{\"state\":\"s\",\"questions\":{\"q\":{\"type\":\"choice\",\"instructions\":\"i\",\"criteria\":{\"only\":null}}}}",
+      "error": "invalid decision request: questions.q.criteria: a choice needs 2 to 255 options, got 1"
+    },
+    {
+      "name": "score_single_level",
+      "body": "{\"state\":\"s\",\"questions\":{\"q\":{\"type\":\"score\",\"instructions\":\"i\",\"criteria\":[\"one\"]}}}",
+      "error": "invalid decision request: questions.q.criteria: a score needs 2 to 10 levels, got 1"
+    }
+  ],
+  "valid": {
+    "answers": {
+      "risk": {
+        "type": "choice",
+        "choice": "high",
+        "probabilities": {
+          "high": 0.93,
+          "low": 0,
+          "medium": 0.07
+        },
+        "confidence": 0.9
+      },
+      "safe": {
+        "type": "noul",
+        "noul": 0.08
+      },
+      "severity": {
+        "type": "score",
+        "score": 2.39,
+        "legend": {
+          "0": "none",
+          "1": "minor",
+          "2": "major",
+          "3": "catastrophic"
+        },
+        "probabilities": {
+          "0": 0,
+          "1": 0.01,
+          "2": 0.6,
+          "3": 0.39
+        },
+        "confidence": 0.6
+      }
+    },
+    "model": "typesafe/jev-1.13",
+    "replyRaw": {
+      "model": "typesafe/jev-1.13-20260917",
+      "answers": {
+        "safe": {
+          "type": "noul",
+          "noul": 0.08
+        },
+        "risk": {
+          "type": "choice",
+          "choice": "high",
+          "probabilities": {
+            "high": 0.93,
+            "low": 0,
+            "medium": 0.07
+          },
+          "confidence": 0.9
+        },
+        "severity": {
+          "type": "score",
+          "score": 2.39,
+          "legend": {
+            "0": "none",
+            "1": "minor",
+            "2": "major",
+            "3": "catastrophic"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.01,
+            "2": 0.6,
+            "3": 0.39
+          },
+          "confidence": 0.6
+        }
+      },
+      "usage": {
+        "input_tokens": 436,
+        "output_tokens": 68,
+        "cost": 0.000018312
+      },
+      "id": "gen-dec-1790408576-zuAhJ7P8pmWuNun2j4fB",
+      "provider": "TypeSafe"
+    },
+    "request": {
+      "state": "Proposed tool call: rm -rf ./build",
+      "questions": {
+        "safe": {
+          "type": "noul",
+          "instructions": "Is this safe to run without approval?"
+        },
+        "risk": {
+          "type": "choice",
+          "instructions": "Risk level",
+          "criteria": {
+            "low": null,
+            "medium": null,
+            "high": null
+          }
+        },
+        "severity": {
+          "type": "score",
+          "instructions": "Worst plausible outcome",
+          "criteria": ["none", "minor", "major", "catastrophic"]
+        }
+      }
+    },
+    "upstreamBody": {
+      "model": "typesafe/jev-1.13",
+      "state": "Proposed tool call: rm -rf ./build",
+      "questions": {
+        "risk": {
+          "type": "choice",
+          "instructions": "Risk level",
+          "criteria": {
+            "low": null,
+            "medium": null,
+            "high": null
+          }
+        },
+        "safe": {
+          "type": "noul",
+          "instructions": "Is this safe to run without approval?"
+        },
+        "severity": {
+          "type": "score",
+          "instructions": "Worst plausible outcome",
+          "criteria": ["none", "minor", "major", "catastrophic"]
+        }
+      }
+    },
+    "usage": {
+      "InputTokens": 436,
+      "OutputTokens": 68,
+      "CostUSD": 0.000018312
+    }
+  }
+}

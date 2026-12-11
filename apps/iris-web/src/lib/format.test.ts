@@ -1,0 +1,114 @@
+import { describe, expect, it } from "@effect/vitest";
+import type { AccountStatus, Route } from "@lathe/iris-contract/status";
+
+import {
+  deriveAccountDisplayWindows,
+  formatCountdown,
+  formatRunwayHours,
+  formatTokensCompact,
+  formatUsd,
+  getWindowBarTone,
+  joinRoutesWithFallbacks,
+  selectTightestWindow,
+} from "./format.ts";
+
+const NOW = 1_765_465_200_000;
+
+function makeAccount(overrides: Partial<AccountStatus> = {}): AccountStatus {
+  return {
+    id: "acc-1",
+    name: "claude-max-1",
+    provider: "anthropic",
+    type: "oauth",
+    priority: 1,
+    state: "live",
+    disabled: false,
+    pinned: false,
+    inflight: 2,
+    windows: [
+      { key: "7d", utilization: 0.48, hasData: true, resetsAt: NOW + 3 * 86_400_000 },
+      { key: "5h", utilization: 0.64, hasData: true, resetsAt: NOW + 102 * 60_000 },
+    ],
+    perModel: {
+      fable: { key: "fable", utilization: 0.31, hasData: true, resetsAt: NOW + 5 * 86_400_000 },
+    },
+    health: { state: "ok" },
+    ...overrides,
+  };
+}
+
+describe("@lathe/iris-web format helpers", () => {
+  it("orders 5h, 7d, and Fable windows consistently and picks tightest window", () => {
+    const account = makeAccount();
+    const windows = deriveAccountDisplayWindows(account);
+    expect(windows.map((w) => w.label)).toEqual(["5h", "7d", "Fable"]);
+    expect(selectTightestWindow(account)?.label).toBe("5h");
+  });
+
+  it("evaluates quota bar color thresholds against DisplaySettings", () => {
+    const display = { quotaBarAmberPercent: 70, quotaBarRedPercent: 90 };
+    expect(getWindowBarTone(0.64, display)).toBe("normal");
+    expect(getWindowBarTone(0.74, display)).toBe("warn");
+    expect(getWindowBarTone(0.95, display)).toBe("crit");
+  });
+
+  it("joins fallback routes inline onto model and codex routes", () => {
+    const routes: ReadonlyArray<Route> = [
+      {
+        kind: "model",
+        fromModel: "claude-opus-5-5",
+        toModel: "claude-opus-5-5",
+        provider: "anthropic",
+        updatedAt: NOW,
+      },
+      {
+        kind: "fallback",
+        fromModel: "claude-opus-5-5",
+        toModel: "anthropic/claude-opus-5-5",
+        provider: "openrouter",
+        pricing: { inputPerMillionUsd: 5, outputPerMillionUsd: 25 },
+        updatedAt: NOW,
+      },
+      {
+        kind: "codex",
+        fromModel: "gpt-5.5-codex",
+        toModel: "gpt-5.5-codex",
+        provider: "openai_codex",
+        updatedAt: NOW,
+      },
+      {
+        kind: "fallback",
+        fromModel: "gpt-5.5-codex",
+        toModel: "openai/gpt-5.5-codex",
+        provider: "openrouter",
+        updatedAt: NOW,
+      },
+      {
+        kind: "fallback",
+        fromModel: "orphan-model",
+        toModel: "openrouter/orphan",
+        provider: "openrouter",
+        updatedAt: NOW,
+      },
+    ];
+
+    const joined = joinRoutesWithFallbacks(routes);
+    expect(joined.modelRoutes).toHaveLength(1);
+    expect(joined.modelRoutes[0]?.fallback?.toModel).toBe("anthropic/claude-opus-5-5");
+    expect(joined.codexRoutes).toHaveLength(1);
+    expect(joined.codexRoutes[0]?.fallback?.toModel).toBe("openai/gpt-5.5-codex");
+    expect(joined.orphanFallbacks.map((r) => r.fromModel)).toEqual(["orphan-model"]);
+  });
+
+  it("formats countdowns, runways, tokens, and USD cleanly", () => {
+    expect(formatCountdown(NOW + 11 * 60_000 + 48_000, NOW)).toBe("11m 48s");
+    expect(formatCountdown(NOW + 3 * 86_400_000 + 14 * 3_600_000, NOW)).toBe("3d 14h");
+    expect(formatRunwayHours(18.4, false)).toBe("18 h");
+    expect(formatRunwayHours(6.6, false)).toBe("6.6 h");
+    expect(formatRunwayHours(undefined, true)).toBe("Exhausted");
+    expect(formatTokensCompact(48_200)).toBe("48.2k");
+    expect(formatTokensCompact(18_400_000)).toBe("18.4M");
+    expect(formatUsd(18.42)).toBe("$18.42");
+    expect(formatUsd(0.003)).toBe("$0.0030");
+  });
+});

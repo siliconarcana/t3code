@@ -1,0 +1,32 @@
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: iris-v2
+  namespace: o11y
+  labels:
+    app.kubernetes.io/name: iris-v2
+    app.kubernetes.io/part-of: iris
+spec:
+  jobName: iris-v2
+  metricsPath: /metrics
+  scheme: HTTPS
+  scrapeInterval: 30s
+  scrapeTimeout: 10s
+  authorization:
+    type: Bearer
+    credentials:
+      name: iris-metrics-scrape
+      key: token
+  staticConfigs:
+    - targets:
+        - iris.ainslies.us:443
+      labels:
+        service: iris
+        stage: prod
+        namespace: o11y
+    - targets:
+        - iris-staging.ainslies.us:443
+      labels:
+        service: iris
+        stage: staging
+        namespace: o11y

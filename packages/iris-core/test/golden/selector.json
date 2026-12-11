@@ -1,0 +1,83 @@
+{
+  "apiSpend": {
+    "capUsd": 10,
+    "window": "day"
+  },
+  "cases": [
+    {
+      "name": "sticky_under_threshold",
+      "model": "claude-sonnet-4-6",
+      "current": "sub-a",
+      "chosen": "sub-a",
+      "exhausted": false,
+      "reason": "sticky: current subscription under threshold"
+    },
+    {
+      "name": "rotate_over_threshold",
+      "model": "claude-sonnet-4-6",
+      "current": "sub-a",
+      "chosen": "sub-b",
+      "exhausted": false,
+      "reason": "rotated to subscription under the model-aware drain policy"
+    },
+    {
+      "name": "cooldown_skips_cooling_sub",
+      "model": "claude-sonnet-4-6",
+      "current": "sub-a",
+      "chosen": "sub-b",
+      "exhausted": false,
+      "reason": "rotated: current account cooling down after a transient failure"
+    },
+    {
+      "name": "spill_to_api_key_under_cap",
+      "model": "claude-sonnet-4-6",
+      "current": "sub-a",
+      "chosen": "api-1",
+      "exhausted": false,
+      "reason": "spilled to API-key account (subscriptions spent)"
+    },
+    {
+      "name": "exhausted_when_cap_hit",
+      "model": "claude-sonnet-4-6",
+      "current": "sub-a",
+      "chosen": "",
+      "exhausted": true,
+      "reason": "all subscriptions spent and API spend cap reached"
+    },
+    {
+      "name": "elapsed_reset_restores_headroom",
+      "model": "claude-sonnet-4-6",
+      "current": "sub-a",
+      "chosen": "sub-a",
+      "exhausted": false,
+      "reason": "sticky: current subscription under threshold"
+    },
+    {
+      "name": "fable_bucket_rotates_for_fable",
+      "model": "claude-fable-5",
+      "current": "sub-a",
+      "chosen": "sub-b",
+      "exhausted": false,
+      "reason": "rotated to subscription under the model-aware drain policy"
+    },
+    {
+      "name": "fable_bucket_spent_keeps_sub_for_sonnet",
+      "model": "claude-sonnet-4-6",
+      "current": "sub-a",
+      "chosen": "sub-a",
+      "exhausted": false,
+      "reason": "sticky: current subscription under threshold"
+    },
+    {
+      "name": "codex_credits_backstop",
+      "model": "gpt-5.4",
+      "current": "",
+      "chosen": "codex-a",
+      "exhausted": false,
+      "reason": "rotated to subscription under the model-aware drain policy"
+    }
+  ],
+  "fableThreshold": 0.85,
+  "now": "2026-12-11T15:00:00Z",
+  "threshold": 0.9
+}

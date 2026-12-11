@@ -1,0 +1,246 @@
+{
+  "request": {
+    "expected": {
+      "model": "gemini-4-neon",
+      "project": "proj-123",
+      "request": {
+        "contents": [
+          {
+            "parts": [
+              {
+                "text": "Read foo.txt"
+              }
+            ],
+            "role": "user"
+          },
+          {
+            "parts": [
+              {
+                "functionCall": {
+                  "args": {
+                    "path": "foo.txt"
+                  },
+                  "id": "toolu_1",
+                  "name": "read_file"
+                }
+              }
+            ],
+            "role": "model"
+          },
+          {
+            "parts": [
+              {
+                "functionResponse": {
+                  "id": "toolu_1",
+                  "name": "read_file",
+                  "response": {
+                    "output": "hello world"
+                  }
+                }
+              }
+            ],
+            "role": "user"
+          }
+        ],
+        "generationConfig": {
+          "maxOutputTokens": 4096,
+          "thinkingConfig": {
+            "includeThoughts": true,
+            "thinkingBudget": 2048
+          }
+        },
+        "systemInstruction": {
+          "parts": [
+            {
+              "text": "Be concise."
+            }
+          ],
+          "role": "user"
+        },
+        "toolConfig": {
+          "functionCallingConfig": {
+            "mode": "AUTO"
+          }
+        },
+        "tools": [
+          {
+            "functionDeclarations": [
+              {
+                "description": "Read a file",
+                "name": "read_file",
+                "parameters": {
+                  "properties": {
+                    "path": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": ["path"],
+                  "type": "object"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "requestId": "\u003cgenerated:agent-hex16\u003e",
+      "requestType": "agent",
+      "userAgent": "antigravity"
+    },
+    "input": {
+      "model": "gemini-4-neon",
+      "max_tokens": 4096,
+      "stream": true,
+      "system": [
+        {
+          "type": "text",
+          "text": "Be concise."
+        }
+      ],
+      "tools": [
+        {
+          "name": "read_file",
+          "description": "Read a file",
+          "input_schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "type": ["string", "null"],
+                "title": "Path"
+              }
+            },
+            "required": ["path"]
+          }
+        }
+      ],
+      "tool_choice": {
+        "type": "auto"
+      },
+      "thinking": {
+        "type": "enabled",
+        "budget_tokens": 2048
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Read foo.txt"
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "text": "let me check"
+            },
+            {
+              "type": "tool_use",
+              "id": "toolu_1",
+              "name": "read_file",
+              "input": {
+                "path": "foo.txt"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_1",
+              "content": "hello world"
+            }
+          ]
+        }
+      ]
+    },
+    "projectId": "proj-123",
+    "stream": true,
+    "targetModel": "gemini-4-neon"
+  },
+  "response": {
+    "expected": {
+      "content": [
+        {
+          "text": "Done",
+          "type": "text"
+        },
+        {
+          "id": "call_1",
+          "input": {
+            "dir": "."
+          },
+          "name": "ls",
+          "type": "tool_use"
+        }
+      ],
+      "id": "msg_r1",
+      "model": "gemini-4-neon",
+      "role": "assistant",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "type": "message",
+      "usage": {
+        "cache_read_input_tokens": 20,
+        "input_tokens": 80,
+        "output_tokens": 40
+      }
+    },
+    "input": {
+      "response": {
+        "responseId": "r1",
+        "candidates": [
+          {
+            "content": {
+              "role": "model",
+              "parts": [
+                {
+                  "thought": true,
+                  "text": "hmm"
+                },
+                {
+                  "text": "Done"
+                },
+                {
+                  "functionCall": {
+                    "id": "call_1",
+                    "name": "ls",
+                    "args": {
+                      "dir": "."
+                    }
+                  }
+                }
+              ]
+            },
+            "finishReason": "STOP"
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 100,
+          "cachedContentTokenCount": 20,
+          "candidatesTokenCount": 30,
+          "thoughtsTokenCount": 10
+        }
+      }
+    },
+    "model": "gemini-4-neon",
+    "usage": {
+      "InputTokens": 80,
+      "OutputTokens": 40,
+      "CacheReadInputTokens": 20
+    }
+  },
+  "stream": {
+    "model": "gemini-4-neon",
+    "sseIn": "data: {\"response\":{\"responseId\":\"r2\",\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"thought\":true,\"text\":\"plan\"},{\"text\":\"Hi \"}]}}]}}\n\ndata: {\"response\":{\"responseId\":\"r2\",\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"there\"}]},\"finishReason\":\"STOP\"}],\"usageMetadata\":{\"promptTokenCount\":50,\"candidatesTokenCount\":5}}}\n\n",
+    "sseOut": "event: message_start\ndata: {\"message\":{\"content\":[],\"id\":\"msg_r2\",\"model\":\"gemini-4-neon\",\"role\":\"assistant\",\"stop_reason\":null,\"stop_sequence\":null,\"type\":\"message\",\"usage\":{\"cache_read_input_tokens\":0,\"input_tokens\":0,\"output_tokens\":0}},\"type\":\"message_start\"}\n\nevent: content_block_start\ndata: {\"content_block\":{\"text\":\"\",\"type\":\"text\"},\"index\":0,\"type\":\"content_block_start\"}\n\nevent: content_block_delta\ndata: {\"delta\":{\"text\":\"Hi \",\"type\":\"text_delta\"},\"index\":0,\"type\":\"content_block_delta\"}\n\nevent: content_block_delta\ndata: {\"delta\":{\"text\":\"there\",\"type\":\"text_delta\"},\"index\":0,\"type\":\"content_block_delta\"}\n\nevent: content_block_stop\ndata: {\"index\":0,\"type\":\"content_block_stop\"}\n\nevent: message_delta\ndata: {\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"type\":\"message_delta\",\"usage\":{\"cache_read_input_tokens\":0,\"input_tokens\":50,\"output_tokens\":5}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n",
+    "started": true,
+    "usage": {
+      "InputTokens": 50,
+      "OutputTokens": 5,
+      "CacheReadInputTokens": 0
+    }
+  }
+}

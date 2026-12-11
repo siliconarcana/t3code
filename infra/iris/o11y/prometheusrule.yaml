@@ -1,0 +1,95 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: iris-alerts
+  namespace: o11y
+  labels:
+    app.kubernetes.io/name: iris-v2
+    app.kubernetes.io/part-of: iris
+spec:
+  groups:
+    - name: iris-v2.rules
+      interval: 30s
+      rules:
+        - alert: IrisDown
+          expr: absent(iris_up{stage="prod"} == 1) or iris_up{stage="prod"} == 0
+          for: 2m
+          labels:
+            severity: critical
+            service: iris
+            namespace: o11y
+          annotations:
+            summary: "Iris v2 production gateway is unreachable"
+            description: 'Prometheus has not observed iris_up{stage="prod"} == 1 for over 2 minutes (https://iris.ainslies.us/metrics).'
+
+        - alert: IrisAllProviderAccountsUnhealthy
+          expr: sum by (provider) (iris_account_healthy{stage="prod"}) == 0
+          for: 2m
+          labels:
+            severity: critical
+            service: iris
+            namespace: o11y
+          annotations:
+            summary: "All Iris v2 {{ $labels.provider }} accounts are unhealthy"
+            description: "Zero healthy accounts remain for provider {{ $labels.provider }} on https://iris.ainslies.us."
+
+        - alert: IrisAccountReauthRequired
+          expr: iris_account_reauth_required{stage="prod"} == 1
+          for: 5m
+          labels:
+            severity: warning
+            service: iris
+            namespace: o11y
+          annotations:
+            summary: "Iris account {{ $labels.account }} requires OAuth re-authentication"
+            description: "Account {{ $labels.account }} ({{ $labels.provider }}) is in reauthentication_required state. Relogin at https://iris.ainslies.us."
+
+        - alert: IrisHighErrorRate
+          expr: |
+            (
+              sum by (provider) (iris_request_errors_24h{stage="prod"})
+              /
+              clamp_min(sum by (provider) (iris_requests_24h{stage="prod"}), 1)
+            ) > 0.15
+            and sum by (provider) (iris_requests_24h{stage="prod"}) >= 10
+          for: 5m
+          labels:
+            severity: warning
+            service: iris
+            namespace: o11y
+          annotations:
+            summary: "Elevated 24h error rate on Iris provider {{ $labels.provider }}"
+            description: "Provider {{ $labels.provider }} has a 24h error ratio of {{ $value | humanizePercentage }} on https://iris.ainslies.us."
+
+        - alert: IrisFleetRunwayLow
+          expr: iris_fleet_runway_hours{stage="prod",scope="fleet"} >= 0 and iris_fleet_runway_hours{stage="prod",scope="fleet"} < 2
+          for: 10m
+          labels:
+            severity: warning
+            service: iris
+            namespace: o11y
+          annotations:
+            summary: 'Iris fleet quota runway below 2 hours ({{ $value | printf "%.1f" }}h)'
+            description: 'Estimated Claude fleet runway is {{ $value | printf "%.1f" }} hours at current burn rate. Inspect https://iris.ainslies.us.'
+
+        - alert: IrisBackupStale
+          expr: iris_backup_age_seconds{stage="prod"} > 93600 or iris_backup_age_seconds{stage="prod"} < 0
+          for: 15m
+          labels:
+            severity: warning
+            service: iris
+            namespace: o11y
+          annotations:
+            summary: "Iris v2 encrypted R2 backup is stale"
+            description: "Most recent encrypted R2 backup is {{ $value | humanizeDuration }} old (or missing). Trigger a snapshot from Settings -> Backups on https://iris.ainslies.us."
+
+        - alert: IrisOpenRouterDailySpendHigh
+          expr: iris_spend_usd_24h{stage="prod",provider="openrouter"} > 25
+          for: 10m
+          labels:
+            severity: warning
+            service: iris
+            namespace: o11y
+          annotations:
+            summary: 'Iris OpenRouter 24h billed spend exceeded $25 (${{ $value | printf "%.2f" }})'
+            description: 'Billed OpenRouter spend over the last 24h is ${{ $value | printf "%.2f" }} on https://iris.ainslies.us.'

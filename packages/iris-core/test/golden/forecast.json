@@ -1,0 +1,47 @@
+{
+  "accounts": {
+    "api-1": {
+      "spendRateUsdPerHour": 4.852030263919617
+    },
+    "sub-a": {
+      "windows": {
+        "5h": {
+          "ratePerHour": 0.29999999999999993,
+          "runway": {
+            "kind": "at",
+            "at": "2026-12-11T16:00:00Z"
+          }
+        }
+      }
+    },
+    "sub-b": {
+      "windows": {
+        "5h": {
+          "ratePerHour": 0,
+          "runway": {
+            "kind": "idle"
+          }
+        }
+      }
+    }
+  },
+  "forecast": {
+    "workloadRatePerHour": 0.29999999999999993,
+    "fableRatePerHour": 0,
+    "spendRateUsdPerHour": 4.852030263919617,
+    "apiSpendRateUsdPerHour": 4.852030263919617,
+    "fleet": {
+      "kind": "at",
+      "at": "2026-12-11T18:40:00Z"
+    },
+    "fable": {
+      "kind": "unknown"
+    },
+    "api": {
+      "kind": "at",
+      "at": "2026-12-11T17:53:07.4042944Z"
+    }
+  },
+  "now": "2026-12-11T15:00:00Z",
+  "t0": "2026-12-11T14:00:00Z"
+}

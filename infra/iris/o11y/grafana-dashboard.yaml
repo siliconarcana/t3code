@@ -1,0 +1,378 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: iris-v2-dashboard
+  namespace: o11y
+  labels:
+    grafana_dashboard: "1"
+    app.kubernetes.io/name: iris-v2
+    app.kubernetes.io/part-of: iris
+data:
+  iris-v2.json: |
+    {
+      "uid": "iris-v2-overview",
+      "title": "Iris v2 — LLM Gateway",
+      "description": "Production & staging telemetry for Iris v2 on Cloudflare Workers + SQLite Durable Objects + Fly egress shim",
+      "tags": ["iris", "llm", "cloudflare", "gateway"],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "30s",
+      "time": { "from": "now-6h", "to": "now" },
+      "templating": {
+        "list": [
+          {
+            "name": "stage",
+            "label": "Stage",
+            "type": "query",
+            "datasource": { "type": "prometheus", "uid": "prometheus" },
+            "query": "label_values(iris_up, stage)",
+            "current": { "selected": true, "text": "prod", "value": "prod" },
+            "refresh": 1,
+            "includeAll": false,
+            "multi": false
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Gateway Status",
+          "gridPos": { "x": 0, "y": 0, "w": 3, "h": 4 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "iris_up{stage=\"$stage\"}", "refId": "A" }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "mappings": [
+                { "type": "value", "options": { "1": { "text": "UP", "color": "green" }, "0": { "text": "DOWN", "color": "red" } } }
+              ],
+              "noValue": "DOWN",
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] }
+            }
+          },
+          "options": { "colorMode": "background", "graphMode": "none", "textMode": "value" }
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Healthy Accounts",
+          "gridPos": { "x": 3, "y": 0, "w": 3, "h": 4 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "sum(iris_account_healthy{stage=\"$stage\"})", "refId": "A" }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "yellow", "value": 2 }, { "color": "green", "value": 4 }] }
+            }
+          },
+          "options": { "colorMode": "value", "graphMode": "none" }
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Reauth Required",
+          "gridPos": { "x": 6, "y": 0, "w": 3, "h": 4 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "sum(iris_account_reauth_required{stage=\"$stage\"})", "refId": "A" }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 1 }] }
+            }
+          },
+          "options": { "colorMode": "background", "graphMode": "none" }
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "In-Flight Requests",
+          "gridPos": { "x": 9, "y": 0, "w": 3, "h": 4 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "iris_inflight_total{stage=\"$stage\"}", "refId": "A" }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] }
+            }
+          },
+          "options": { "colorMode": "value", "graphMode": "area" }
+        },
+        {
+          "id": 5,
+          "type": "stat",
+          "title": "Fleet Runway (h)",
+          "gridPos": { "x": 12, "y": 0, "w": 3, "h": 4 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "iris_fleet_runway_hours{stage=\"$stage\",scope=\"fleet\"}", "refId": "A" }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "h",
+              "decimals": 1,
+              "mappings": [
+                { "type": "range", "options": { "from": -100, "to": -0.001, "result": { "text": "Idle / >7d", "color": "green" } } }
+              ],
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "orange", "value": 2 }, { "color": "green", "value": 6 }] }
+            }
+          },
+          "options": { "colorMode": "value", "graphMode": "area" }
+        },
+        {
+          "id": 6,
+          "type": "stat",
+          "title": "24h Requests",
+          "gridPos": { "x": 15, "y": 0, "w": 3, "h": 4 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "sum(iris_requests_24h{stage=\"$stage\"})", "refId": "A" }
+          ],
+          "fieldConfig": { "defaults": { "unit": "short" } },
+          "options": { "colorMode": "value", "graphMode": "area" }
+        },
+        {
+          "id": 7,
+          "type": "stat",
+          "title": "24h List/Billed Spend",
+          "gridPos": { "x": 18, "y": 0, "w": 3, "h": 4 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "sum(iris_spend_usd_24h{stage=\"$stage\"})", "refId": "A" }
+          ],
+          "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 2 } },
+          "options": { "colorMode": "value", "graphMode": "area" }
+        },
+        {
+          "id": 8,
+          "type": "stat",
+          "title": "Last R2 Backup Age",
+          "gridPos": { "x": 21, "y": 0, "w": 3, "h": 4 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "iris_backup_age_seconds{stage=\"$stage\"}", "refId": "A" }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 86400 }, { "color": "red", "value": 93600 }] }
+            }
+          },
+          "options": { "colorMode": "value", "graphMode": "none" }
+        },
+
+        {
+          "id": 10,
+          "type": "timeseries",
+          "title": "Account 5h Quota Utilization",
+          "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "iris_account_utilization{stage=\"$stage\",window=\"5h\"} * 100",
+              "legendFormat": "{{account}} ({{provider}})",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100,
+              "custom": { "lineWidth": 2, "fillOpacity": 10 },
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 70 }, { "color": "red", "value": 90 }] }
+            }
+          },
+          "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"] } }
+        },
+        {
+          "id": 11,
+          "type": "timeseries",
+          "title": "Account 7d & Fable Quota Utilization",
+          "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "iris_account_utilization{stage=\"$stage\",window=~\"7d|fable\"} * 100",
+              "legendFormat": "{{account}} [{{window}}]",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100,
+              "custom": { "lineWidth": 2, "fillOpacity": 10 },
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 70 }, { "color": "red", "value": 90 }] }
+            }
+          },
+          "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"] } }
+        },
+
+        {
+          "id": 12,
+          "type": "table",
+          "title": "Account Health, Reauth & In-Flight",
+          "gridPos": { "x": 0, "y": 12, "w": 14, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "iris_account_healthy{stage=\"$stage\"}", "format": "table", "instant": true, "refId": "A" },
+            { "expr": "iris_account_reauth_required{stage=\"$stage\"}", "format": "table", "instant": true, "refId": "B" },
+            { "expr": "iris_account_inflight{stage=\"$stage\"}", "format": "table", "instant": true, "refId": "C" }
+          ],
+          "transformations": [
+            { "id": "merge", "options": {} },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": { "Time": true, "__name__": true, "domain": true, "instance": true, "job": true, "namespace": true, "service": true, "stage": true },
+                "renameByName": {
+                  "account": "Account",
+                  "provider": "Provider",
+                  "type": "Type",
+                  "Value #A": "Healthy",
+                  "Value #B": "Reauth Needed",
+                  "Value #C": "In-Flight"
+                }
+              }
+            }
+          ],
+          "fieldConfig": {
+            "overrides": [
+              {
+                "matcher": { "id": "byName", "options": "Healthy" },
+                "properties": [
+                  { "id": "mappings", "value": [{ "type": "value", "options": { "1": { "text": "OK", "color": "green" }, "0": { "text": "UNHEALTHY", "color": "red" } } }] },
+                  { "id": "custom.cellOptions", "value": { "type": "color-background" } }
+                ]
+              },
+              {
+                "matcher": { "id": "byName", "options": "Reauth Needed" },
+                "properties": [
+                  { "id": "mappings", "value": [{ "type": "value", "options": { "1": { "text": "REAUTH", "color": "orange" }, "0": { "text": "No", "color": "transparent" } } }] },
+                  { "id": "custom.cellOptions", "value": { "type": "color-background" } }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 13,
+          "type": "bargauge",
+          "title": "Banked Reset Credits by Account",
+          "gridPos": { "x": 14, "y": 12, "w": 10, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "iris_account_reset_credits{stage=\"$stage\",kind=~\"weekly|fable|usable_now\"} > 0",
+              "legendFormat": "{{account}} ({{kind}})",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "min": 0,
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }, { "color": "green", "value": 1 }] }
+            }
+          },
+          "options": { "orientation": "horizontal", "displayMode": "gradient" }
+        },
+
+        {
+          "id": 14,
+          "type": "timeseries",
+          "title": "24h Rolling Requests & Errors by Provider",
+          "gridPos": { "x": 0, "y": 20, "w": 12, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "iris_requests_24h{stage=\"$stage\"}", "legendFormat": "{{provider}} requests", "refId": "A" },
+            { "expr": "iris_request_errors_24h{stage=\"$stage\"}", "legendFormat": "{{provider}} errors", "refId": "B" }
+          ],
+          "fieldConfig": { "defaults": { "custom": { "lineWidth": 2, "fillOpacity": 15 } } }
+        },
+        {
+          "id": 15,
+          "type": "timeseries",
+          "title": "24h Spend by Provider (USD — Subscription List-Price vs OpenRouter Billed)",
+          "gridPos": { "x": 12, "y": 20, "w": 12, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "iris_spend_usd_24h{stage=\"$stage\"}", "legendFormat": "{{provider}}", "refId": "A" }
+          ],
+          "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 2, "custom": { "lineWidth": 2, "fillOpacity": 15 } } }
+        },
+
+        {
+          "id": 16,
+          "type": "timeseries",
+          "title": "24h Token Volume by Provider & Direction",
+          "gridPos": { "x": 0, "y": 28, "w": 12, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "iris_tokens_24h{stage=\"$stage\"}", "legendFormat": "{{provider}} · {{direction}}", "refId": "A" }
+          ],
+          "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2, "fillOpacity": 10 } } }
+        },
+        {
+          "id": 17,
+          "type": "timeseries",
+          "title": "24h Spend by Account (USD) & Burn Rate",
+          "gridPos": { "x": 12, "y": 28, "w": 12, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "iris_account_spend_usd_24h{stage=\"$stage\"}", "legendFormat": "{{account}} (24h)", "refId": "A" },
+            { "expr": "iris_fleet_spend_rate_usd_per_hour{stage=\"$stage\",scope=\"all\"}", "legendFormat": "Fleet burn $/hr", "refId": "B" }
+          ],
+          "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 2, "custom": { "lineWidth": 2 } } }
+        },
+
+        {
+          "id": 18,
+          "type": "timeseries",
+          "title": "Total Logged Requests Rate (req/min)",
+          "gridPos": { "x": 0, "y": 36, "w": 12, "h": 7 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "rate(iris_logged_requests_total{stage=\"$stage\"}[5m]) * 60", "legendFormat": "req/min", "refId": "A" }
+          ],
+          "fieldConfig": { "defaults": { "unit": "reqpm", "custom": { "lineWidth": 2, "fillOpacity": 20 } } }
+        },
+        {
+          "id": 19,
+          "type": "table",
+          "title": "Egress Policy & Routes",
+          "gridPos": { "x": 12, "y": 36, "w": 12, "h": 7 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "iris_egress_fly_mode{stage=\"$stage\"}", "format": "table", "instant": true, "refId": "A" }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": { "Time": true, "__name__": true, "domain": true, "instance": true, "job": true, "namespace": true, "service": true, "stage": true },
+                "renameByName": { "provider": "Provider", "Value": "Egress Mode" }
+              }
+            }
+          ],
+          "fieldConfig": {
+            "overrides": [
+              {
+                "matcher": { "id": "byName", "options": "Egress Mode" },
+                "properties": [
+                  { "id": "mappings", "value": [{ "type": "value", "options": { "1": { "text": "fly-relay (iad)", "color": "blue" }, "0": { "text": "direct", "color": "green" } } }] },
+                  { "id": "custom.cellOptions", "value": { "type": "color-background" } }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }

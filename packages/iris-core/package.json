@@ -1,0 +1,82 @@
+{
+  "name": "@lathe/iris-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    },
+    "./billing": {
+      "types": "./src/billing/index.ts",
+      "import": "./src/billing/index.ts"
+    },
+    "./codexshim": {
+      "types": "./src/codexshim/index.ts",
+      "import": "./src/codexshim/index.ts"
+    },
+    "./crypto": {
+      "types": "./src/crypto/index.ts",
+      "import": "./src/crypto/index.ts"
+    },
+    "./egress": {
+      "types": "./src/egress/index.ts",
+      "import": "./src/egress/index.ts"
+    },
+    "./egress/hmac": {
+      "types": "./src/egress/hmac.ts",
+      "import": "./src/egress/hmac.ts"
+    },
+    "./egress/transport": {
+      "types": "./src/egress/transport.ts",
+      "import": "./src/egress/transport.ts"
+    },
+    "./forecast": {
+      "types": "./src/forecast/index.ts",
+      "import": "./src/forecast/index.ts"
+    },
+    "./jev": {
+      "types": "./src/jev/index.ts",
+      "import": "./src/jev/index.ts"
+    },
+    "./message": {
+      "types": "./src/message/index.ts",
+      "import": "./src/message/index.ts"
+    },
+    "./quota": {
+      "types": "./src/quota/index.ts",
+      "import": "./src/quota/index.ts"
+    },
+    "./relogin": {
+      "types": "./src/relogin/index.ts",
+      "import": "./src/relogin/index.ts"
+    },
+    "./selector": {
+      "types": "./src/selector/index.ts",
+      "import": "./src/selector/index.ts"
+    },
+    "./translate/antigravity": {
+      "types": "./src/translate/antigravity/index.ts",
+      "import": "./src/translate/antigravity/index.ts"
+    },
+    "./translate/openai": {
+      "types": "./src/translate/openai/index.ts",
+      "import": "./src/translate/openai/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  },
+  "dependencies": {
+    "@lathe/iris-contract": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

@@ -176,6 +176,16 @@
         "src/preload.mjs",
       ],
     },
+    "apps/iris-web": {
+      "entry": ["src/main.tsx!"],
+    },
+    "infra/iris": {
+      // Alchemy loads src/worker.ts as the Worker entry and reads its default export.
+      "entry": ["alchemy.run.ts!", "scripts/migrate-from-go.ts", "src/worker.ts!"],
+    },
+    "infra/iris-egress": {
+      "entry": ["src/server.ts!"],
+    },
     "infra/relay": {
       // Alchemy loads src/worker.ts as the Worker entry and reads its default export.
       "entry": ["alchemy.run.ts!", "src/persistence/schema.ts!", "src/worker.ts!"],
