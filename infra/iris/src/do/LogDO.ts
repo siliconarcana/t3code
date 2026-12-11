@@ -3,6 +3,7 @@ import * as SqliteClient from "@effect/sql-sqlite-do/SqliteClient";
 import type { LogEntrySummary } from "@lathe/iris-contract/events";
 import type { SpendRollupQuery, SpendRollupResponse } from "@lathe/iris-contract/spend";
 import type * as Alchemy from "alchemy";
+import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 
 import * as LogStore from "./LogStore.ts";
@@ -20,6 +21,17 @@ export class LogDO extends Cloudflare.DurableObject<
     ) => Call<ReadonlyArray<LogEntrySummary>>;
     readonly countRequests: () => Call<number>;
     readonly pruneOlderThan: (cutoffMs: number) => Call<number>;
+    readonly importSpendRollupsBatch: (input: {
+      readonly batchId: string;
+      readonly rows: ReadonlyArray<LogStore.SpendRollupImportRow>;
+    }) => Call<{
+      readonly batchId: string;
+      readonly applied: boolean;
+      readonly rowsUpserted: number;
+    }>;
+    readonly importHistoricalRequestsBatch: (
+      rows: ReadonlyArray<LogStore.RequestLogInput>,
+    ) => Call<{ readonly insertedCount: number; readonly totalCount: number }>;
   }
 >()("LogDO") {}
 
@@ -58,6 +70,24 @@ export const layer = LogDO.make(
         }),
         pruneOlderThan: Effect.fn("LogDO.pruneOlderThan")(function* (cutoffMs: number) {
           return yield* run(LogStore.pruneOlderThan(cutoffMs));
+        }),
+        importSpendRollupsBatch: Effect.fn("LogDO.importSpendRollupsBatch")(function* (input: {
+          readonly batchId: string;
+          readonly rows: ReadonlyArray<LogStore.SpendRollupImportRow>;
+        }) {
+          const nowMs = yield* Clock.currentTimeMillis;
+          return yield* run(
+            LogStore.importSpendRollupsBatch({
+              batchId: input.batchId,
+              importedAtMs: nowMs,
+              rows: input.rows,
+            }),
+          );
+        }),
+        importHistoricalRequestsBatch: Effect.fn("LogDO.importHistoricalRequestsBatch")(function* (
+          rows: ReadonlyArray<LogStore.RequestLogInput>,
+        ) {
+          return yield* run(LogStore.importHistoricalRequestsBatch(rows));
         }),
       };
     });
