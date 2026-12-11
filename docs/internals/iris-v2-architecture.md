@@ -192,7 +192,6 @@ t3code-fork/
 │   │       │   ├── ConnectDO.ts
 │   │       │   └── HookInboxDO.ts
 │   │       ├── connect/        # Ported from infra/relay: tunnels, APNs/FCM queues, live activities, hooks
-│   │       ├── compat/v1.ts    # Temporary /api/* cutover shim (deleted after Lathe switches to v2)
 │   │       └── o11y.ts         # @libo11y/workers + @libo11y/effect setup & metrics
 │   │
 │   └── iris-egress/            # @lathe/iris-egress (Fly.io auto-suspend stateless streaming shim)
@@ -380,15 +379,9 @@ export class EgressTransport extends Context.Service<
     - `ForecastUpdated` (sent on 15s cadence only while subscribers are active)
     - `LogEntryAppended` (on `/v2/ws/logs` when Traffic Inspector is open)
 
-### 6.3 Temporary v1 Cutover Shim (`infra/iris/src/compat/v1.ts`)
+### 6.3 No v1 Surface
 
-Because you use Lathe daily to build this, Iris v2 ships with a clean, isolated v1 compatibility adapter mapping:
-
-- `GET /api/status` & `GET /api/status/stream` → projected from `GatewayDO.getSnapshot()` / delta stream
-- `POST /api/accounts/{name}/reset-credits/redeem` → calls v2 idempotent redeem RPC and awaits settlement
-- `POST/GET/DELETE /api/accounts/{name}/login...` → calls v2 relogin RPCs
-
-Lathe speaks only v2 (`/v2/ws` and `/v2/rpc`). The v1 `/api/status` shim in `compat/v1.ts` is removed in a follow-up once every Lathe server has updated.
+Iris serves no `/api/*` routes. Lathe reads status, redeems reset credits and logs pooled accounts in again through `/v2/rpc` and `/v2/ws` only, so a Lathe build from before the v2 cutover cannot read this gateway.
 
 ---
 

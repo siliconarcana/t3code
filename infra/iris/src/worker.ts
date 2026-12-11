@@ -29,7 +29,6 @@ import {
   keycloakJwksUrl,
   makeKeycloakAuthLayer,
 } from "./auth/keycloak.ts";
-import { projectSnapshotToV1Status } from "./compat/v1.ts";
 import {
   consumeApnsQueueStream,
   consumeFcmQueueStream,
@@ -136,7 +135,6 @@ const decodeUpdateSettingsPayload = Schema.decodeUnknownOption(IrisSettingsPatch
 const decodeListRecentRequestsPayload = Schema.decodeUnknownOption(ListRecentRequestsPayload);
 const decodeSpendQueryPayload = Schema.decodeUnknownOption(SpendQueryPayload);
 const decodeJsonUnknown = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
-const encodeJsonUnknown = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 
 function constantTimeStringEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
@@ -172,7 +170,6 @@ export const layer = IrisWorker.make(
           "/openrouter/*",
           "/antigravity/*",
           "/connect/*",
-          "/api/*",
         ],
       },
       domain: publicDomain,
@@ -524,26 +521,6 @@ export const layer = IrisWorker.make(
       if (url.pathname === "/v2/ws") {
         const httpReq = HttpServerRequest.fromWeb(request);
         return yield* provideAlchemy(getGatewayStub().fetch(httpReq));
-      }
-
-      if (url.pathname === "/api/status" && request.method === "GET") {
-        const snapshot = yield* provideAlchemy(getGatewayStub().getSnapshot());
-        return HttpServerResponse.jsonUnsafe(projectSnapshotToV1Status(snapshot), {
-          headers: { "x-iris-gateway-version": "2" },
-        });
-      }
-
-      if (url.pathname === "/api/status/stream" && request.method === "GET") {
-        const snapshot = yield* provideAlchemy(getGatewayStub().getSnapshot());
-        const v1 = projectSnapshotToV1Status(snapshot);
-        const encoded = `event: status\ndata: ${encodeJsonUnknown(v1)}\n\n: keepalive\n\n`;
-        return HttpServerResponse.text(encoded, {
-          headers: {
-            "content-type": "text/event-stream; charset=utf-8",
-            "cache-control": "no-cache",
-            "x-iris-gateway-version": "2",
-          },
-        });
       }
 
       if (url.pathname.startsWith("/v2/rpc/") && request.method === "POST") {
