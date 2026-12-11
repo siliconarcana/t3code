@@ -48,7 +48,6 @@ import {
   applyDevicePollOutcome,
   cancelReloginSession,
   checkIdentityMatch,
-  defaultMethodForProvider,
   expireReloginSession,
   generateOAuthState,
   generatePkce,
@@ -56,6 +55,7 @@ import {
   isSessionRetained,
   type ReloginSession,
   reopenPasteSession,
+  resolveReloginMethod,
   startDeviceRelogin,
   startPasteRelogin,
   submitPasteCode,
@@ -1743,11 +1743,14 @@ export const layer = GatewayDO.make(
             };
           }
 
-          const method = input.method ?? defaultMethodForProvider(account.provider);
+          const resolved = resolveReloginMethod(account.provider, input.method);
+          if (!resolved.ok) {
+            return { ok: false as const, code: resolved.code, detail: resolved.detail };
+          }
           const sessionId = yield* run(generateSessionId());
 
           let session: ReloginSession;
-          if (method === "device" || account.provider === "openai_codex") {
+          if (resolved.method === "device") {
             const deviceRes = yield* requestOpenAIDeviceCode().pipe(
               Effect.provide(layerEgress),
               Effect.result,

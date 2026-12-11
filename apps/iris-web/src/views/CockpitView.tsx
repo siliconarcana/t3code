@@ -221,6 +221,7 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                 {isReauth && wizardOpen ? (
                   <ReloginWizard
                     accountName={account.name}
+                    provider={account.provider}
                     activeSession={activeSession}
                     rpc={rpc}
                     nowMs={nowMs}

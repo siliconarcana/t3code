@@ -1,8 +1,9 @@
+import { reloginMethodForProvider } from "@lathe/iris-contract/relogin";
 import type { GatewaySnapshot } from "@lathe/iris-contract/status";
 import { useEffect, useRef, useState } from "react";
 
 import type { IrisRpcClient } from "../client/irisClient.ts";
-import { createClientRequestId } from "../lib/format.ts";
+import { createClientRequestId, providerLabel } from "../lib/format.ts";
 
 export interface CommandItem {
   readonly id: string;
@@ -145,13 +146,13 @@ export function CommandPalette({
     if (account.state === "reauthentication_required") {
       commands.push({
         id: `relogin-${account.id}`,
-        label: `Start device sign-in for ${account.name}`,
+        label: `Start ${providerLabel(account.provider)} sign-in for ${account.name}`,
         detail: "gateway.startRelogin",
         keywords: `relogin sign in auth ${account.name}`,
         run: async () => {
-          await rpc.startRelogin(account.name, "device");
+          await rpc.startRelogin(account.name, reloginMethodForProvider(account.provider));
           onNavigate("/");
-          onNotify(`Started device sign-in for ${account.name}`);
+          onNotify(`Started ${providerLabel(account.provider)} sign-in for ${account.name}`);
         },
       });
     }

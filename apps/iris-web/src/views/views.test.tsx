@@ -13,6 +13,7 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { createIrisRpcClient } from "../client/irisClient.ts";
+import { ReloginWizard } from "../components/ReloginWizard.tsx";
 import {
   gatewayConnectionStatusAtom,
   gatewaySnapshotAtom,
@@ -250,6 +251,90 @@ describe("@lathe/iris-web views", () => {
     expect(html).toContain("Suspended");
     expect(html).toContain("$18.42");
     expect(html).toContain("zeus");
+  });
+
+  it("links each signed-out account to its own provider's sign-in page", async () => {
+    const base = makeFullSnapshot();
+    const claudeAuthorizeUrl =
+      "https://claude.com/cai/oauth/authorize?code=true&state=s1&code_challenge=c1";
+    const registry = AtomRegistry.make();
+    registry.set(
+      gatewaySnapshotAtom,
+      makeFullSnapshot({
+        accounts: [
+          ...base.accounts,
+          {
+            id: "acc-c5",
+            name: "claude-pro-5",
+            provider: "anthropic",
+            type: "oauth",
+            priority: 5,
+            state: "reauthentication_required",
+            disabled: false,
+            pinned: false,
+            inflight: 0,
+            windows: [],
+            health: { state: "reauthentication_required" },
+          },
+        ],
+        activeLogins: [
+          {
+            sessionId: "0123456789abcdef",
+            accountName: "claude-pro-5",
+            provider: "anthropic",
+            method: "paste",
+            status: "awaiting_user",
+            authorizeUrl: claudeAuthorizeUrl,
+            createdAt: NOW,
+            expiresAt: NOW + 600_000,
+            updatedAt: NOW,
+          },
+          {
+            sessionId: "fedcba9876543210",
+            accountName: "codex-pro-2",
+            provider: "openai_codex",
+            method: "device",
+            status: "awaiting_user",
+            verificationUri: "https://auth.openai.com/codex/device",
+            userCode: "ABCD-EFGH",
+            createdAt: NOW,
+            expiresAt: NOW + 900_000,
+            updatedAt: NOW,
+          },
+        ],
+      }),
+    );
+
+    const html = await renderWithRouter(registry, () => (
+      <CockpitView rpc={noopRpc} onNotify={() => undefined} />
+    ));
+
+    const claudeLink = html.match(/<a [^>]*href="(https:\/\/claude\.com[^"]*)"[^>]*>([^<]*)</u);
+    expect(claudeLink?.[1]).toBe(claudeAuthorizeUrl.replaceAll("&", "&amp;"));
+    expect(claudeLink?.[2]).toContain("claude.com");
+    expect(claudeLink?.[0]).toContain('target="_blank"');
+    expect(html).toContain('href="https://auth.openai.com/codex/device"');
+    expect(html.match(/auth\.openai\.com/gu)).toHaveLength(2);
+    expect(html).not.toContain("Use device code instead");
+    expect(html).not.toContain("Paste a callback URL instead");
+  });
+
+  it("offers only the account provider's sign-in method before a session starts", () => {
+    const html = renderToStaticMarkup(
+      <ReloginWizard
+        accountName="claude-pro-5"
+        provider="anthropic"
+        activeSession={undefined}
+        rpc={noopRpc}
+        nowMs={NOW}
+        onClose={() => undefined}
+        onNotify={() => undefined}
+      />,
+    );
+
+    expect(html).toContain("Start Claude sign-in");
+    expect(html).not.toContain("Device code");
+    expect(html).not.toContain("OpenAI");
   });
 
   it("renders Routes with inline fallbacks, Codex Tool shim badge, and egress controls", () => {

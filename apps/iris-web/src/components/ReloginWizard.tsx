@@ -1,11 +1,35 @@
-import type { ReloginMethod, ReloginSessionView } from "@lathe/iris-contract/relogin";
+import { reloginMethodForProvider, type ReloginSessionView } from "@lathe/iris-contract/relogin";
+import type { ProviderId } from "@lathe/iris-contract/status";
 import { useState } from "react";
 
 import type { IrisRpcClient } from "../client/irisClient.ts";
-import { formatCountdown } from "../lib/format.ts";
+import { formatCountdown, providerLabel } from "../lib/format.ts";
+
+const PASTE_PLACEHOLDER: Partial<Record<ProviderId, string>> = {
+  anthropic: "Paste the code Claude shows after you approve (it contains a #)",
+  antigravity: "https://antigravity.google/oauth-callback?code=...",
+};
+
+function linkLabel(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return parsed.pathname === "/" ? parsed.host : `${parsed.host}${parsed.pathname}`;
+  } catch {
+    return url;
+  }
+}
+
+function hostLabel(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
 
 interface ReloginWizardProps {
   readonly accountName: string;
+  readonly provider: ProviderId;
   readonly activeSession: ReloginSessionView | undefined;
   readonly rpc: IrisRpcClient;
   readonly nowMs: number;
@@ -15,6 +39,7 @@ interface ReloginWizardProps {
 
 export function ReloginWizard({
   accountName,
+  provider,
   activeSession,
   rpc,
   nowMs,
@@ -28,13 +53,16 @@ export function ReloginWizard({
 
   const session = activeSession ?? localSession;
 
-  const startSession = async (method: ReloginMethod) => {
+  const label = providerLabel(provider);
+  const method = reloginMethodForProvider(provider);
+
+  const startSession = async () => {
     setBusy(true);
     setError(null);
     try {
       const started = await rpc.startRelogin(accountName, method);
       setLocalSession(started);
-      onNotify(`Started ${method} sign-in for ${accountName}`);
+      onNotify(`Started ${label} sign-in for ${accountName}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to start sign-in");
     } finally {
@@ -116,7 +144,9 @@ export function ReloginWizard({
             Sign in again for <span className="iris-mono">{accountName}</span>
           </div>
           <div className="text-[12.5px] text-[var(--fg-soft)]">
-            Choose device code (best for OpenAI / Codex) or paste callback URL.
+            {method === "device"
+              ? `Iris gets a one-time code to enter on ${label}'s sign-in page.`
+              : `Iris opens ${label}'s sign-in page; you paste back the code it gives you.`}
           </div>
           {error ? <div className="mt-1 text-[12px] text-[var(--destructive)]">{error}</div> : null}
         </div>
@@ -125,17 +155,9 @@ export function ReloginWizard({
             type="button"
             className="iris-btn iris-btn-primary"
             disabled={busy}
-            onClick={() => void startSession("device")}
+            onClick={() => void startSession()}
           >
-            {busy ? "Starting…" : "Device code"}
-          </button>
-          <button
-            type="button"
-            className="iris-btn"
-            disabled={busy}
-            onClick={() => void startSession("paste")}
-          >
-            Paste callback URL
+            {busy ? "Starting…" : `Start ${label} sign-in`}
           </button>
           <button type="button" className="iris-btn iris-btn-ghost" onClick={onClose}>
             Cancel
@@ -153,20 +175,19 @@ export function ReloginWizard({
         <div className="flex flex-wrap items-center justify-between gap-5">
           <ol className="m-0 flex-1 list-decimal space-y-1 pl-4 text-[13px]">
             <li>
-              Open{" "}
               {session.verificationUri ? (
                 <a
                   href={session.verificationUri}
                   target="_blank"
-                  rel="noreferrer"
-                  className="font-semibold text-[var(--foreground)] underline decoration-[var(--line)] underline-offset-2"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[var(--primary)] underline underline-offset-2"
                 >
-                  {session.verificationUri.replace(/^https?:\/\//u, "")}
+                  {`Open ${linkLabel(session.verificationUri)} ↗`}
                 </a>
               ) : (
-                <span className="font-semibold">the provider verification page</span>
+                <span className="font-semibold">Open {label}'s verification page</span>
               )}{" "}
-              as <span className="iris-mono">{accountName}</span>.
+              and sign in as <span className="iris-mono">{accountName}</span>.
             </li>
             <li className="text-[var(--fg-soft)]">
               Enter the code below. Expires in{" "}
@@ -199,44 +220,27 @@ export function ReloginWizard({
                 {busy ? "Checking…" : "Check approval"}
               </button>
             </div>
-            <button
-              type="button"
-              className="border-0 bg-transparent p-0 text-[12px] text-[var(--fg-soft)] underline hover:text-[var(--foreground)]"
-              disabled={busy}
-              onClick={() => void startSession("paste")}
-            >
-              Paste a callback URL instead
-            </button>
           </div>
         </div>
       ) : (
         <div className="space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+          <div className="flex flex-wrap items-center gap-2 text-[13px]">
+            {session.authorizeUrl ? (
+              <a
+                href={session.authorizeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="iris-btn iris-btn-primary no-underline"
+              >
+                {`Open ${hostLabel(session.authorizeUrl)} ↗`}
+              </a>
+            ) : (
+              <span className="font-semibold">Open {label}'s sign-in page</span>
+            )}
             <span>
-              1. Open{" "}
-              {session.authorizeUrl ? (
-                <a
-                  href={session.authorizeUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-semibold text-[var(--primary)] underline underline-offset-2"
-                >
-                  authorize page ↗
-                </a>
-              ) : (
-                "the authorize link"
-              )}{" "}
-              as <span className="iris-mono">{accountName}</span>, then paste the redirected
-              callback URL or code below.
+              Sign in as <span className="iris-mono">{accountName}</span>, approve, then paste{" "}
+              {session.provider === "anthropic" ? "the code it shows" : "the redirected URL"} below.
             </span>
-            <button
-              type="button"
-              className="border-0 bg-transparent p-0 text-[12px] text-[var(--fg-soft)] underline hover:text-[var(--foreground)]"
-              disabled={busy}
-              onClick={() => void startSession("device")}
-            >
-              Use device code instead
-            </button>
           </div>
           <div className="flex items-center gap-2">
             <input
@@ -244,7 +248,7 @@ export function ReloginWizard({
               className="iris-input iris-mono flex-1"
               value={codeInput}
               onChange={(event) => setCodeInput(event.target.value)}
-              placeholder="http://localhost:1455/auth/callback?code=..."
+              placeholder={PASTE_PLACEHOLDER[session.provider] ?? "Paste the code or callback URL"}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
