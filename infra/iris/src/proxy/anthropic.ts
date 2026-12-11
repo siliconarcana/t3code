@@ -1,6 +1,7 @@
 import type { ProviderId } from "@lathe/iris-contract/status";
 import {
   EMPTY_USAGE,
+  estimateProviderListPriceUsd,
   estimateUsd,
   extractUsage,
   extractUsageOpenAI,
@@ -616,8 +617,12 @@ export const handleAnthropicMessages = Effect.fn("iris.proxy.anthropic.messages"
       const onComplete = Effect.gen(function* () {
         const result = yield* Effect.promise(() => piped.usagePromise);
         const finishedAt = yield* Clock.currentTimeMillis;
-        const costEst = pricer?.estimateUsd(activeModel, result.usage);
-        const costUsd = costEst?.known ? costEst.usd : undefined;
+        const routeEst = pricer?.estimateUsd(activeModel, result.usage);
+        const listEst =
+          routeEst?.known === true
+            ? routeEst
+            : estimateProviderListPriceUsd(activeProvider, activeModel, result.usage);
+        const costUsd = listEst.known ? listEst.usd : undefined;
         yield* deps.coordinator.complete({
           leaseId: lease.leaseId,
           accountId: lease.credential.accountId,
@@ -668,8 +673,12 @@ export const handleAnthropicMessages = Effect.fn("iris.proxy.anthropic.messages"
       rawUsage.inputTokens === 0 && rawUsage.outputTokens === 0 && Either.isSuccess(translatedRes)
         ? extractUsage(translatedRes.success)
         : rawUsage;
-    const costEst = pricer?.estimateUsd(activeModel, usage);
-    const costUsd = costEst?.known ? costEst.usd : undefined;
+    const routeEst = pricer?.estimateUsd(activeModel, usage);
+    const listEst =
+      routeEst?.known === true
+        ? routeEst
+        : estimateProviderListPriceUsd(activeProvider, activeModel, usage);
+    const costUsd = listEst.known ? listEst.usd : undefined;
     const finishedAt = yield* Clock.currentTimeMillis;
     const responseStatus = Either.isSuccess(translatedRes) ? finalResponse.status : 502;
     const errorMsg = Either.isFailure(translatedRes) ? translatedRes.failure.message : undefined;
@@ -903,6 +912,12 @@ export const handleAnthropicMessages = Effect.fn("iris.proxy.anthropic.messages"
         const est = pricer.estimateUsd(activeModel, usage);
         if (est.known) {
           costUsd = est.usd;
+        }
+      }
+      if (costUsd === undefined) {
+        const fallbackEst = estimateProviderListPriceUsd(activeProvider, activeModel, usage);
+        if (fallbackEst.known) {
+          costUsd = fallbackEst.usd;
         }
       }
     }

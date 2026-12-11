@@ -24,6 +24,17 @@ export function providerLabel(provider: ProviderId): string {
   return PROVIDER_META[provider].label;
 }
 
+export function accountDisplayName(account: Pick<AccountStatus, "name" | "alias">): string {
+  return account.alias ?? account.name;
+}
+
+/** Logs and spend rollups are filed under the account name, so views look up its display name. */
+export function displayNamesByAccountName(
+  accounts: ReadonlyArray<Pick<AccountStatus, "name" | "alias">>,
+): ReadonlyMap<string, string> {
+  return new Map(accounts.map((account) => [account.name, accountDisplayName(account)] as const));
+}
+
 export function isProviderBilled(provider: ProviderId): boolean {
   return PROVIDER_META[provider].billed;
 }
@@ -69,17 +80,45 @@ export function formatRunwayHours(hours: number | undefined, exhausted: boolean)
   return `${(hours / 24).toFixed(1)} d`;
 }
 
+const INT_FORMATTER = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 0,
+});
+
+function formatFixedNumber(value: number, digits: number): string {
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
+}
+
+export function formatInt(count: number): string {
+  if (!Number.isFinite(count)) return "-";
+  return INT_FORMATTER.format(Math.round(count));
+}
+
 export function formatUsd(amount: number | undefined, precision?: number): string {
   if (amount === undefined || !Number.isFinite(amount)) return "-";
-  if (precision !== undefined) return `$${amount.toFixed(precision)}`;
-  if (amount > 0 && amount < 0.01) return `$${amount.toFixed(4)}`;
-  return `$${amount.toFixed(2)}`;
+  const digits = precision !== undefined ? precision : amount > 0 && amount < 0.01 ? 4 : 2;
+  const sign = amount < 0 ? "-" : "";
+  return `${sign}$${formatFixedNumber(Math.abs(amount), digits)}`;
 }
 
 export function formatTokensCompact(count: number): string {
-  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(count >= 10_000_000 ? 1 : 2)}M`;
-  if (count >= 1_000) return `${(count / 1_000).toFixed(1)}k`;
-  return String(count);
+  if (!Number.isFinite(count)) return "-";
+  const abs = Math.abs(count);
+  const sign = count < 0 ? "-" : "";
+  if (abs >= 1_000_000_000) {
+    const val = abs / 1_000_000_000;
+    return `${sign}${formatFixedNumber(val, val >= 10 ? 1 : 2)}B`;
+  }
+  if (abs >= 1_000_000) {
+    const val = abs / 1_000_000;
+    return `${sign}${formatFixedNumber(val, val >= 10 ? 1 : 2)}M`;
+  }
+  if (abs >= 1_000) {
+    return `${sign}${formatFixedNumber(abs / 1_000, 1)}k`;
+  }
+  return formatInt(count);
 }
 
 export function formatBytes(bytes: number): string {
@@ -171,6 +210,74 @@ export function selectTightestWindow(account: AccountStatus): DisplayWindow | un
   const windows = deriveAccountDisplayWindows(account);
   if (windows.length === 0) return undefined;
   return windows.reduce((max, cur) => (cur.utilization > max.utilization ? cur : max));
+}
+
+const AVAILABILITY_TIER: Record<AccountStatus["state"], number> = {
+  live: 0,
+  ready: 0,
+  cooling: 1,
+  pending_login: 2,
+  paused: 3,
+  entitlement_suspended: 4,
+  reauthentication_required: 4,
+};
+
+function accountSaturation(account: AccountStatus): number {
+  const windowPeak = selectTightestWindow(account)?.utilization ?? 0;
+  const spend = account.spend;
+  const spendRatio =
+    spend?.capUsd !== undefined && spend.capUsd > 0
+      ? Math.min(1, spend.spendUsd / spend.capUsd)
+      : 0;
+  return Math.max(windowPeak, spendRatio);
+}
+
+export function sortAccountsByAvailability(
+  accounts: ReadonlyArray<AccountStatus>,
+): ReadonlyArray<AccountStatus> {
+  return accounts.toSorted(
+    (a, b) =>
+      AVAILABILITY_TIER[a.state] - AVAILABILITY_TIER[b.state] ||
+      accountSaturation(a) - accountSaturation(b) ||
+      a.priority - b.priority ||
+      a.name.localeCompare(b.name),
+  );
+}
+
+const DEFAULT_NAME_PREFIX: Record<ProviderId, string> = {
+  anthropic: "claude",
+  openai_codex: "codex",
+  antigravity: "antigravity",
+  openrouter: "openrouter",
+  openai_api: "openai",
+};
+
+// Splits a name around the last number before any "@", e.g. "claude-4@x" -> ["claude-", 4, "@x"].
+function splitNumberedName(name: string): [string, number, string] | undefined {
+  const at = name.indexOf("@");
+  const local = at === -1 ? name : name.slice(0, at);
+  const match = /^(.*?)(\d+)(\D*)$/u.exec(local);
+  if (!match) return undefined;
+  return [match[1]!, Number(match[2]), `${match[3]!}${at === -1 ? "" : name.slice(at)}`];
+}
+
+export function suggestAccountName(
+  accounts: ReadonlyArray<AccountStatus>,
+  provider: ProviderId,
+): string {
+  let template: [string, string] = [`${DEFAULT_NAME_PREFIX[provider]}-`, ""];
+  let next = 1;
+  for (const account of accounts) {
+    if (account.provider !== provider) continue;
+    const parts = splitNumberedName(account.name);
+    if (parts && parts[1] + 1 > next) {
+      template = [parts[0], parts[2]];
+      next = parts[1] + 1;
+    }
+  }
+  const taken = new Set(accounts.map((account) => account.name.toLowerCase()));
+  while (taken.has(`${template[0]}${next}${template[1]}`.toLowerCase())) next += 1;
+  return `${template[0]}${next}${template[1]}`;
 }
 
 export interface JoinedModelRoute {

@@ -1,5 +1,10 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { ReloginMethod } from "@lathe/iris-contract/relogin";
+import {
+  AddAccountPayload,
+  RemoveAccountPayload,
+  UpdateAccountPayload,
+} from "@lathe/iris-contract/rpc";
 import { IrisSettingsPatch } from "@lathe/iris-contract/settings";
 import type { SpendRollupQuery } from "@lathe/iris-contract/spend";
 import { EgressMode, ProviderId, Route, RouteKind } from "@lathe/iris-contract/status";
@@ -42,6 +47,7 @@ import {
 } from "./deploymentConfig.ts";
 import * as ConnectDO from "./do/ConnectDO.ts";
 import * as GatewayDO from "./do/GatewayDO.ts";
+import type { AccountAdminResult } from "./do/GatewayDO.ts";
 import * as HookInboxDO from "./do/HookInboxDO.ts";
 import * as LogDO from "./do/LogDO.ts";
 import { makeEgressTransportLayer } from "./egress/EgressTransportLive.ts";
@@ -119,9 +125,73 @@ const SpendQueryPayload = Schema.Struct({
   accountType: Schema.optional(Schema.Literals(["oauth", "api_key"])),
   identity: Schema.optional(Schema.String),
 });
+const ImportHistoricalRollupsPayload = Schema.Struct({
+  batchId: Schema.String,
+  rows: Schema.Array(
+    Schema.Struct({
+      hourMs: Schema.Int,
+      kind: Schema.String,
+      provider: ProviderId,
+      model: Schema.String,
+      account: Schema.String,
+      accountType: Schema.Literals(["oauth", "api_key"]),
+      identity: Schema.String,
+      reqCount: Schema.Int,
+      errCount: Schema.Int,
+      inputTokens: Schema.Int,
+      outputTokens: Schema.Int,
+      cacheReadTokens: Schema.Int,
+      cacheCreationTokens: Schema.Int,
+      costUsd: Schema.Number,
+      costUnknownCount: Schema.Int,
+      questions: Schema.Int,
+    }),
+  ),
+});
+const ImportHistoricalRequestsPayload = Schema.Struct({
+  rows: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      timestampMs: Schema.Int,
+      kind: Schema.String,
+      provider: ProviderId,
+      model: Schema.String,
+      account: Schema.String,
+      accountType: Schema.Literals(["oauth", "api_key"]),
+      identity: Schema.String,
+      status: Schema.Int,
+      latencyMs: Schema.Int,
+      inputTokens: Schema.Int,
+      outputTokens: Schema.Int,
+      cacheReadTokens: Schema.Int,
+      cacheCreationTokens: Schema.Int,
+      costUsd: Schema.optional(Schema.Number),
+      questions: Schema.optional(Schema.Int),
+      error: Schema.optional(Schema.String),
+    }),
+  ),
+});
+
+const ACCOUNT_ADMIN_STATUS: Readonly<Record<string, number>> = {
+  account_not_found: 404,
+  name_taken: 409,
+  busy: 409,
+};
+
+function accountAdminResponse<A>(result: AccountAdminResult<A>) {
+  return result.ok
+    ? HttpServerResponse.jsonUnsafe(result.value)
+    : HttpServerResponse.jsonUnsafe(
+        { code: result.code, detail: result.detail },
+        { status: ACCOUNT_ADMIN_STATUS[result.code] ?? 400 },
+      );
+}
 
 const decodePinPayload = Schema.decodeUnknownOption(PinAccountPayload);
 const decodeSetDisabledPayload = Schema.decodeUnknownOption(SetDisabledPayload);
+const decodeAddAccountPayload = Schema.decodeUnknownOption(AddAccountPayload);
+const decodeRemoveAccountPayload = Schema.decodeUnknownOption(RemoveAccountPayload);
+const decodeUpdateAccountPayload = Schema.decodeUnknownOption(UpdateAccountPayload);
 const decodeUpsertRoutePayload = Schema.decodeUnknownOption(UpsertRoutePayload);
 const decodeDeleteRoutePayload = Schema.decodeUnknownOption(DeleteRoutePayload);
 const decodeSetEgressPayload = Schema.decodeUnknownOption(SetEgressPayload);
@@ -134,6 +204,12 @@ const decodeRedeemResetCreditPayload = Schema.decodeUnknownOption(RedeemResetCre
 const decodeUpdateSettingsPayload = Schema.decodeUnknownOption(IrisSettingsPatch);
 const decodeListRecentRequestsPayload = Schema.decodeUnknownOption(ListRecentRequestsPayload);
 const decodeSpendQueryPayload = Schema.decodeUnknownOption(SpendQueryPayload);
+const decodeImportHistoricalRollupsPayload = Schema.decodeUnknownOption(
+  ImportHistoricalRollupsPayload,
+);
+const decodeImportHistoricalRequestsPayload = Schema.decodeUnknownOption(
+  ImportHistoricalRequestsPayload,
+);
 const decodeJsonUnknown = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
 
 function constantTimeStringEqual(a: string, b: string): boolean {
@@ -567,6 +643,42 @@ export const layer = IrisWorker.make(
                 ),
               );
             }
+            case "gateway.addAccount": {
+              const payload = decodeAddAccountPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid addAccount payload" },
+                  { status: 400 },
+                );
+              }
+              return accountAdminResponse(
+                yield* provideAlchemy(getGatewayStub().addAccount(payload.value)),
+              );
+            }
+            case "gateway.updateAccount": {
+              const payload = decodeUpdateAccountPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid updateAccount payload" },
+                  { status: 400 },
+                );
+              }
+              return accountAdminResponse(
+                yield* provideAlchemy(getGatewayStub().updateAccount(payload.value)),
+              );
+            }
+            case "gateway.removeAccount": {
+              const payload = decodeRemoveAccountPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid removeAccount payload" },
+                  { status: 400 },
+                );
+              }
+              return accountAdminResponse(
+                yield* provideAlchemy(getGatewayStub().removeAccount(payload.value)),
+              );
+            }
             case "gateway.upsertRoute": {
               const payload = decodeUpsertRoutePayload(parsedBody);
               if (Option.isNone(payload)) {
@@ -796,6 +908,56 @@ export const layer = IrisWorker.make(
                 ),
               );
             }
+            case "ops.importHistoricalRollups": {
+              const payload = decodeImportHistoricalRollupsPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid importHistoricalRollups payload" },
+                  { status: 400 },
+                );
+              }
+              return HttpServerResponse.jsonUnsafe(
+                yield* provideAlchemy(getLogStub().importSpendRollupsBatch(payload.value)),
+              );
+            }
+            case "ops.importHistoricalRequests": {
+              const payload = decodeImportHistoricalRequestsPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid importHistoricalRequests payload" },
+                  { status: 400 },
+                );
+              }
+              return HttpServerResponse.jsonUnsafe(
+                yield* provideAlchemy(
+                  getLogStub().importHistoricalRequestsBatch(
+                    payload.value.rows.map((r) => ({
+                      id: r.id,
+                      timestampMs: r.timestampMs,
+                      kind: r.kind,
+                      provider: r.provider,
+                      model: r.model,
+                      account: r.account,
+                      accountType: r.accountType,
+                      identity: r.identity,
+                      status: r.status,
+                      latencyMs: r.latencyMs,
+                      inputTokens: r.inputTokens,
+                      outputTokens: r.outputTokens,
+                      cacheReadTokens: r.cacheReadTokens,
+                      cacheCreationTokens: r.cacheCreationTokens,
+                      ...(r.costUsd !== undefined ? { costUsd: r.costUsd } : {}),
+                      ...(r.questions !== undefined ? { questions: r.questions } : {}),
+                      ...(r.error !== undefined ? { error: r.error } : {}),
+                    })),
+                  ),
+                ),
+              );
+            }
+            case "ops.backfillUnknownCosts":
+              return HttpServerResponse.jsonUnsafe(
+                yield* provideAlchemy(getLogStub().backfillUnknownCosts()),
+              );
             default:
               return HttpServerResponse.jsonUnsafe(
                 { code: "not_found", detail: `Unknown RPC procedure '${procedure}'` },

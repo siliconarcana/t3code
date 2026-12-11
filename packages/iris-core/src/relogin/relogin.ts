@@ -1,8 +1,9 @@
 import type { ProviderId } from "@lathe/iris-contract/status";
-import type {
-  ReloginMethod,
-  ReloginSessionStatus,
-  ReloginSessionView,
+import {
+  reloginMethodForProvider,
+  type ReloginMethod,
+  type ReloginSessionStatus,
+  type ReloginSessionView,
 } from "@lathe/iris-contract/relogin";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -88,8 +89,24 @@ export function isTerminalReloginStatus(status: ReloginSessionStatus): boolean {
   );
 }
 
-export function defaultMethodForProvider(provider: ProviderId): ReloginMethod {
-  return provider === "openai_codex" ? "device" : "paste";
+export function resolveReloginMethod(
+  provider: ProviderId,
+  requested: ReloginMethod | undefined,
+):
+  | { readonly ok: true; readonly method: ReloginMethod }
+  | { readonly ok: false; readonly code: "wrong_mode"; readonly detail: string } {
+  const method = reloginMethodForProvider(provider);
+  if (requested === undefined || requested === method) {
+    return { ok: true, method };
+  }
+  return {
+    ok: false,
+    code: "wrong_mode",
+    detail:
+      method === "device"
+        ? "This account signs in with a device code"
+        : "This account signs in by pasting the code from its provider's sign-in page",
+  };
 }
 
 export function isSessionRetained(

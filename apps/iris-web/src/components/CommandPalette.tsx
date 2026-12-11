@@ -1,8 +1,16 @@
+import { useAtomSet } from "@effect/atom-react";
+import { reloginMethodForProvider } from "@lathe/iris-contract/relogin";
 import type { GatewaySnapshot } from "@lathe/iris-contract/status";
 import { useEffect, useRef, useState } from "react";
 
 import type { IrisRpcClient } from "../client/irisClient.ts";
-import { createClientRequestId } from "../lib/format.ts";
+import {
+  accountDisplayName,
+  createClientRequestId,
+  PROVIDER_ORDER,
+  providerLabel,
+} from "../lib/format.ts";
+import { addAccountProviderAtom, editAccountIdAtom } from "../state/uiAtoms.ts";
 
 export interface CommandItem {
   readonly id: string;
@@ -32,6 +40,8 @@ export function CommandPalette({
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const setAddingProvider = useAtomSet(addAccountProviderAtom);
+  const setEditingAccountId = useAtomSet(editAccountIdAtom);
 
   useEffect(() => {
     if (open) {
@@ -53,7 +63,7 @@ export function CommandPalette({
       id: "nav-routes",
       label: "Go to Routes & Egress",
       detail: "/routes",
-      keywords: "routes fallback codex egress fly shim",
+      keywords: "routes fallback codex egress relay direct fly",
       run: () => onNavigate("/routes"),
     },
     {
@@ -91,6 +101,16 @@ export function CommandPalette({
       keywords: "mini pwa compact window",
       run: () => onNavigate("/mini"),
     },
+    ...PROVIDER_ORDER.map((provider): CommandItem => ({
+      id: `add-account-${provider}`,
+      label: `Add ${providerLabel(provider)} account`,
+      detail: "gateway.addAccount",
+      keywords: `add new account sign in api key ${provider} ${providerLabel(provider)}`,
+      run: () => {
+        setAddingProvider(provider);
+        onNavigate("/");
+      },
+    })),
     {
       id: "ops-backup",
       label: "Take encrypted R2 snapshot now",
@@ -106,52 +126,64 @@ export function CommandPalette({
   ];
 
   for (const account of snapshot?.accounts ?? []) {
+    const displayName = accountDisplayName(account);
+    const names = account.alias === undefined ? account.name : `${account.name} ${account.alias}`;
+    commands.push({
+      id: `edit-${account.id}`,
+      label: `Edit ${displayName}`,
+      detail: "gateway.updateAccount",
+      keywords: `edit rename priority api key ${names} ${account.provider}`,
+      run: () => {
+        setEditingAccountId(account.id);
+        onNavigate("/");
+      },
+    });
     commands.push({
       id: `pin-${account.id}`,
-      label: account.pinned ? `Unpin ${account.name}` : `Pin ${account.name}`,
+      label: account.pinned ? `Unpin ${displayName}` : `Pin ${displayName}`,
       detail: "gateway.pinAccount",
-      keywords: `pin unpin ${account.name} ${account.provider}`,
+      keywords: `pin unpin ${names} ${account.provider}`,
       run: async () => {
         await rpc.pinAccount(account.pinned ? null : account.name);
-        onNotify(account.pinned ? `Unpinned ${account.name}` : `Pinned ${account.name}`);
+        onNotify(account.pinned ? `Unpinned ${displayName}` : `Pinned ${displayName}`);
       },
     });
     commands.push({
       id: `pause-${account.id}`,
-      label: account.disabled ? `Resume ${account.name}` : `Pause ${account.name}`,
+      label: account.disabled ? `Resume ${displayName}` : `Pause ${displayName}`,
       detail: "gateway.setAccountDisabled",
-      keywords: `pause resume disable enable ${account.name}`,
+      keywords: `pause resume disable enable ${names}`,
       run: async () => {
         await rpc.setAccountDisabled(account.name, !account.disabled);
-        onNotify(account.disabled ? `Resumed ${account.name}` : `Paused ${account.name}`);
+        onNotify(account.disabled ? `Resumed ${displayName}` : `Paused ${displayName}`);
       },
     });
     if ((account.resetCredits?.usableNow ?? 0) > 0) {
       commands.push({
         id: `redeem-${account.id}`,
-        label: `Redeem 7d reset credit on ${account.name}`,
+        label: `Redeem 7d reset credit on ${displayName}`,
         detail: `${account.resetCredits?.usableNow ?? 0} usable now`,
-        keywords: `redeem reset credit weekly ${account.name}`,
+        keywords: `redeem reset credit weekly ${names}`,
         run: async () => {
           await rpc.redeemResetCredit({
             requestId: createClientRequestId(),
             accountName: account.name,
             creditKind: "weekly",
           });
-          onNotify(`Redeeming 7d reset credit on ${account.name}`);
+          onNotify(`Redeeming 7d reset credit on ${displayName}`);
         },
       });
     }
     if (account.state === "reauthentication_required") {
       commands.push({
         id: `relogin-${account.id}`,
-        label: `Start device sign-in for ${account.name}`,
+        label: `Start ${providerLabel(account.provider)} sign-in for ${displayName}`,
         detail: "gateway.startRelogin",
-        keywords: `relogin sign in auth ${account.name}`,
+        keywords: `relogin sign in auth ${names}`,
         run: async () => {
-          await rpc.startRelogin(account.name, "device");
+          await rpc.startRelogin(account.name, reloginMethodForProvider(account.provider));
           onNavigate("/");
-          onNotify(`Started device sign-in for ${account.name}`);
+          onNotify(`Started ${providerLabel(account.provider)} sign-in for ${displayName}`);
         },
       });
     }

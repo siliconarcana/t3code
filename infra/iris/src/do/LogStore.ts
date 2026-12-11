@@ -8,6 +8,7 @@ import type {
   SpendRollupResponse,
   SpendRollupRow,
 } from "@lathe/iris-contract/spend";
+import { estimateProviderListPriceUsd } from "@lathe/iris-core/billing";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
@@ -51,6 +52,25 @@ export interface RecentRequestsQuery {
   readonly account?: string;
   readonly identity?: string;
   readonly errorsOnly?: boolean;
+}
+
+export interface SpendRollupImportRow {
+  readonly hourMs: number;
+  readonly kind: string;
+  readonly provider: ProviderId;
+  readonly model: string;
+  readonly account: string;
+  readonly accountType: AccountType;
+  readonly identity: string;
+  readonly reqCount: number;
+  readonly errCount: number;
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+  readonly cacheReadTokens: number;
+  readonly cacheCreationTokens: number;
+  readonly costUsd: number;
+  readonly costUnknownCount: number;
+  readonly questions: number;
 }
 
 export const migrate = Effect.gen(function* () {
@@ -109,6 +129,12 @@ export const migrate = Effect.gen(function* () {
       cost_unknown_count INTEGER NOT NULL DEFAULT 0,
       questions INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (hour_ms, kind, provider, model, account, account_type, identity)
+    )
+  `;
+  yield* sql`
+    CREATE TABLE IF NOT EXISTS import_batches (
+      batch_id TEXT PRIMARY KEY,
+      imported_at INTEGER NOT NULL
     )
   `;
 });
@@ -428,4 +454,171 @@ export const pruneOlderThan = Effect.fn("LogStore.pruneOlderThan")(function* (cu
   `;
   yield* sql`DELETE FROM quota_obs WHERE at < ${cutoffMs}`;
   return deletedRequests.length;
+});
+
+export const importSpendRollupsBatch = Effect.fn("LogStore.importSpendRollupsBatch")(
+  function* (input: {
+    readonly batchId: string;
+    readonly importedAtMs: number;
+    readonly rows: ReadonlyArray<SpendRollupImportRow>;
+  }) {
+    const sql = yield* SqlClient.SqlClient;
+    return yield* sql.withTransaction(
+      Effect.gen(function* () {
+        const existing = yield* sql<{ readonly batch_id: string }>`
+        SELECT batch_id FROM import_batches WHERE batch_id = ${input.batchId}
+      `;
+        if (existing.length > 0) {
+          return { batchId: input.batchId, applied: false, rowsUpserted: 0 };
+        }
+
+        yield* sql`
+        INSERT INTO import_batches (batch_id, imported_at)
+        VALUES (${input.batchId}, ${input.importedAtMs})
+      `;
+
+        for (const row of input.rows) {
+          yield* sql`
+          INSERT INTO spend_rollups_hourly (
+            hour_ms, kind, provider, model, account, account_type, identity,
+            req_count, err_count, input_tokens, output_tokens,
+            cache_read_tokens, cache_creation_tokens, cost_usd,
+            cost_unknown_count, questions
+          ) VALUES (
+            ${row.hourMs}, ${row.kind}, ${row.provider}, ${row.model},
+            ${row.account}, ${row.accountType}, ${row.identity},
+            ${row.reqCount}, ${row.errCount}, ${row.inputTokens}, ${row.outputTokens},
+            ${row.cacheReadTokens}, ${row.cacheCreationTokens}, ${row.costUsd},
+            ${row.costUnknownCount}, ${row.questions}
+          )
+          ON CONFLICT (hour_ms, kind, provider, model, account, account_type, identity)
+          DO UPDATE SET
+            req_count = req_count + excluded.req_count,
+            err_count = err_count + excluded.err_count,
+            input_tokens = input_tokens + excluded.input_tokens,
+            output_tokens = output_tokens + excluded.output_tokens,
+            cache_read_tokens = cache_read_tokens + excluded.cache_read_tokens,
+            cache_creation_tokens = cache_creation_tokens + excluded.cache_creation_tokens,
+            cost_usd = cost_usd + excluded.cost_usd,
+            cost_unknown_count = cost_unknown_count + excluded.cost_unknown_count,
+            questions = questions + excluded.questions
+        `;
+        }
+
+        return { batchId: input.batchId, applied: true, rowsUpserted: input.rows.length };
+      }),
+    );
+  },
+);
+
+export const importHistoricalRequestsBatch = Effect.fn("LogStore.importHistoricalRequestsBatch")(
+  function* (rows: ReadonlyArray<RequestLogInput>) {
+    const sql = yield* SqlClient.SqlClient;
+    return yield* sql.withTransaction(
+      Effect.gen(function* () {
+        let inserted = 0;
+        for (const entry of rows) {
+          const res = yield* sql<{ readonly id: string }>`
+            INSERT OR IGNORE INTO requests (
+              id, at, kind, provider, model, account, account_type, identity,
+              environment_id, trace_id, status, latency_ms, ttft_ms,
+              input_tokens, output_tokens, cache_read_tokens, cache_creation_tokens,
+              cost_usd, questions, error
+            ) VALUES (
+              ${entry.id}, ${entry.timestampMs}, ${entry.kind}, ${entry.provider},
+              ${entry.model}, ${entry.account}, ${entry.accountType}, ${entry.identity},
+              ${entry.environmentId ?? null}, ${entry.traceId ?? null}, ${entry.status},
+              ${entry.latencyMs}, ${entry.ttftMs ?? null}, ${entry.inputTokens},
+              ${entry.outputTokens}, ${entry.cacheReadTokens}, ${entry.cacheCreationTokens},
+              ${entry.costUsd ?? null}, ${entry.questions ?? 0}, ${entry.error ?? null}
+            )
+            RETURNING id
+          `;
+          if (res.length > 0) inserted += 1;
+        }
+        return { insertedCount: inserted, totalCount: rows.length };
+      }),
+    );
+  },
+);
+
+export const backfillUnknownCosts = Effect.fn("LogStore.backfillUnknownCosts")(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  return yield* sql.withTransaction(
+    Effect.gen(function* () {
+      const rollupCandidates = yield* sql<RollupHourlyRow>`
+        SELECT hour_ms, kind, provider, model, account, account_type, identity,
+               req_count, err_count, input_tokens, output_tokens,
+               cache_read_tokens, cache_creation_tokens, cost_usd,
+               cost_unknown_count, questions
+        FROM spend_rollups_hourly
+        WHERE cost_usd = 0
+          AND provider IN ('openai_codex', 'antigravity', 'openai_api')
+          AND (input_tokens > 0 OR output_tokens > 0 OR cache_read_tokens > 0 OR cache_creation_tokens > 0)
+      `;
+
+      let rollupsUpdated = 0;
+      let addedUsd = 0;
+      for (const row of rollupCandidates) {
+        const est = estimateProviderListPriceUsd(row.provider as ProviderId, row.model, {
+          inputTokens: row.input_tokens,
+          outputTokens: row.output_tokens,
+          cacheCreationInputTokens: row.cache_creation_tokens,
+          cacheCreation5m: 0,
+          cacheCreation1h: 0,
+          cacheReadInputTokens: row.cache_read_tokens,
+        });
+        if (!est.known || est.usd <= 0) continue;
+        yield* sql`
+          UPDATE spend_rollups_hourly
+          SET cost_usd = ${est.usd}, cost_unknown_count = 0
+          WHERE hour_ms = ${row.hour_ms}
+            AND kind = ${row.kind}
+            AND provider = ${row.provider}
+            AND model = ${row.model}
+            AND account = ${row.account}
+            AND account_type = ${row.account_type}
+            AND identity = ${row.identity}
+        `;
+        rollupsUpdated += 1;
+        addedUsd += est.usd;
+      }
+
+      const requestCandidates = yield* sql<{
+        readonly id: string;
+        readonly provider: ProviderId;
+        readonly model: string;
+        readonly input_tokens: number;
+        readonly output_tokens: number;
+        readonly cache_read_tokens: number;
+        readonly cache_creation_tokens: number;
+      }>`
+        SELECT id, provider, model, input_tokens, output_tokens,
+               cache_read_tokens, cache_creation_tokens
+        FROM requests
+        WHERE (cost_usd IS NULL OR cost_usd = 0)
+          AND provider IN ('openai_codex', 'antigravity', 'openai_api')
+          AND (input_tokens > 0 OR output_tokens > 0 OR cache_read_tokens > 0 OR cache_creation_tokens > 0)
+      `;
+
+      let requestsUpdated = 0;
+      for (const row of requestCandidates) {
+        const est = estimateProviderListPriceUsd(row.provider, row.model, {
+          inputTokens: row.input_tokens,
+          outputTokens: row.output_tokens,
+          cacheCreationInputTokens: row.cache_creation_tokens,
+          cacheCreation5m: 0,
+          cacheCreation1h: 0,
+          cacheReadInputTokens: row.cache_read_tokens,
+        });
+        if (!est.known || est.usd <= 0) continue;
+        yield* sql`
+          UPDATE requests SET cost_usd = ${est.usd} WHERE id = ${row.id}
+        `;
+        requestsUpdated += 1;
+      }
+
+      return { rollupsUpdated, requestsUpdated, addedUsd };
+    }),
+  );
 });

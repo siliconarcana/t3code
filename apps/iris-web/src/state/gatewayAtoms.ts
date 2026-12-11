@@ -26,7 +26,9 @@ export const irisSettingsAtom = Atom.make<IrisSettings>(
 export const attentionAccountsAtom = Atom.make((get) =>
   (get(gatewaySnapshotAtom)?.accounts ?? []).filter(
     (account) =>
-      account.state === "reauthentication_required" || account.state === "entitlement_suspended",
+      account.state === "reauthentication_required" ||
+      account.state === "pending_login" ||
+      account.state === "entitlement_suspended",
   ),
 );
 
@@ -89,6 +91,35 @@ export function applyGatewayDelta(snapshot: GatewaySnapshot, delta: GatewayDelta
               }
             : account,
         ),
+      };
+
+    case "AccountAdded":
+      return {
+        ...snapshot,
+        accounts: [
+          ...snapshot.accounts.filter((account) => account.id !== delta.account.id),
+          delta.account,
+        ],
+      };
+
+    case "AccountUpdated":
+      return {
+        ...snapshot,
+        accounts: snapshot.accounts.map((account) => {
+          if (account.id !== delta.accountId) return account;
+          const { alias: _previousAlias, ...rest } = account;
+          return {
+            ...rest,
+            ...(delta.alias !== undefined ? { alias: delta.alias } : {}),
+            priority: delta.priority,
+          };
+        }),
+      };
+
+    case "AccountRemoved":
+      return {
+        ...snapshot,
+        accounts: snapshot.accounts.filter((account) => account.id !== delta.accountId),
       };
 
     case "InflightDelta":

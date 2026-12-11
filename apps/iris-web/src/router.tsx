@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
+import { signOutBrowser } from "./auth/oidc.ts";
 import { irisRpcClient, type IrisRpcClient } from "./client/irisClient.ts";
 import { CommandPalette } from "./components/CommandPalette.tsx";
 import {
@@ -91,7 +92,7 @@ function IrisShell() {
         <Outlet />
       ) : (
         <div className="flex min-h-screen flex-col bg-[var(--background)] text-[var(--foreground)]">
-          <div className="mx-auto flex w-full max-w-[960px] flex-1 flex-col gap-[18px] px-4 py-4 sm:px-6">
+          <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-[18px] px-4 py-4 sm:px-6">
             <header className="flex flex-wrap items-center gap-3 sm:gap-4">
               <Link
                 to="/"
@@ -149,6 +150,13 @@ function IrisShell() {
                   />
                   <span className="hidden sm:inline">{connectionStatus}</span>
                 </span>
+                <button
+                  type="button"
+                  onClick={() => void signOutBrowser()}
+                  className="rounded-md border border-[var(--line)] bg-[var(--card)] px-2 py-1 text-[11.5px] text-[var(--fg-soft)] hover:text-[var(--foreground)]"
+                >
+                  Sign out
+                </button>
               </div>
             </header>
 

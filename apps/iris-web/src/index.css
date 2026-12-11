@@ -42,11 +42,11 @@
   --track: color-mix(in srgb, var(--foreground) 10%, transparent);
   --fill: color-mix(in srgb, var(--foreground) 55%, transparent);
 
-  /* CVD-validated provider palette (light) */
+  /* Provider palette (light) */
   --c-claude: #eb6834;
-  --c-codex: #2a78d6;
-  --c-ag: #1baf7a;
-  --c-or: #6250d6;
+  --c-codex: #d4d4d8;
+  --c-ag: #2a78d6;
+  --c-or: #1baf7a;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -77,11 +77,11 @@
     --info: #5aa9ff;
     --info-foreground: #60a5fa;
 
-    /* CVD-validated provider palette (dark) */
+    /* Provider palette (dark) */
     --c-claude: #d95926;
-    --c-codex: #3987e5;
-    --c-ag: #199e70;
-    --c-or: #9085e9;
+    --c-codex: #f5f5f5;
+    --c-ag: #3987e5;
+    --c-or: #199e70;
   }
 }
 
@@ -112,9 +112,9 @@
   --info: #5aa9ff;
   --info-foreground: #60a5fa;
   --c-claude: #d95926;
-  --c-codex: #3987e5;
-  --c-ag: #199e70;
-  --c-or: #9085e9;
+  --c-codex: #f5f5f5;
+  --c-ag: #3987e5;
+  --c-or: #199e70;
 }
 
 @layer base {

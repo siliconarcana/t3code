@@ -332,6 +332,28 @@ describe("applyIrisDelta", () => {
     expect(next.settings?.rotation.moveOffThresholdPercent).toBe(95);
   });
 
+  it("follows accounts added, renamed and removed from the cockpit", () => {
+    const deltas: GatewayDelta[] = [
+      { _tag: "AccountAdded", account: account("claude-9") },
+      {
+        _tag: "AccountUpdated",
+        accountId: "id-claude-9",
+        alias: "Spare",
+        priority: 7,
+        updatedAt: now + 1,
+      },
+      { _tag: "AccountRemoved", accountId: "id-zeus-pro", removedAt: now + 2 },
+    ];
+    const next = deltas.reduce(applyIrisDelta, snapshot);
+    const names = next.accounts.map((a) => a.name);
+    expect(names).toContain("claude-9");
+    expect(names).not.toContain("zeus-pro");
+    expect(next.accounts.find((a) => a.name === "claude-9")).toMatchObject({
+      alias: "Spare",
+      priority: 7,
+    });
+  });
+
   it("returns the same snapshot for a delta Lathe does not show", () => {
     const delta = {
       _tag: "LogEntryAppended",

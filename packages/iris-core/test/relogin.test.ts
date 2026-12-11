@@ -10,7 +10,6 @@ import {
   applyDevicePollOutcome,
   cancelReloginSession,
   completeReloginExchange,
-  defaultMethodForProvider,
   DEVICE_TTL_MS,
   EMAIL_CODE_MESSAGE,
   expireReloginSession,
@@ -22,6 +21,7 @@ import {
   parseAuthCode,
   PASTE_TTL_MS,
   reopenPasteSession,
+  resolveReloginMethod,
   RETENTION_MS,
   startDeviceRelogin,
   startPasteRelogin,
@@ -36,6 +36,17 @@ const CryptoTestLayer = Layer.mergeAll(SecureRandom.layerWebCrypto, Digest.layer
 const T0 = 1_791_288_000_000;
 
 describe("relogin state machine", () => {
+  it("signs each provider in with its own method and refuses another provider's flow", () => {
+    expect(resolveReloginMethod("anthropic", undefined)).toEqual({ ok: true, method: "paste" });
+    expect(resolveReloginMethod("antigravity", "paste")).toEqual({ ok: true, method: "paste" });
+    expect(resolveReloginMethod("openai_codex", undefined)).toEqual({ ok: true, method: "device" });
+
+    const claudeDevice = resolveReloginMethod("anthropic", "device");
+    expect(claudeDevice.ok).toBe(false);
+    if (!claudeDevice.ok) expect(claudeDevice.code).toBe("wrong_mode");
+    expect(resolveReloginMethod("openai_codex", "paste").ok).toBe(false);
+  });
+
   it("completes paste OAuth happy path and projects valid ReloginSessionView", () => {
     const started = startPasteRelogin({
       sessionId: "0123456789abcdef0123456789abcdef",
@@ -48,7 +59,6 @@ describe("relogin state machine", () => {
       nowMs: T0,
     });
 
-    expect(defaultMethodForProvider("anthropic")).toBe("paste");
     expect(started.status).toBe("awaiting_user");
     expect(started.expiresAt).toBe(T0 + PASTE_TTL_MS);
 
@@ -173,8 +183,6 @@ describe("relogin state machine", () => {
   });
 
   it("completes device OAuth happy path and handles pending, transient, denied, and wrong-mode", () => {
-    expect(defaultMethodForProvider("openai_codex")).toBe("device");
-
     const started = startDeviceRelogin({
       sessionId: "sess-dev-1",
       accountName: "codex-1",

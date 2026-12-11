@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { IrisRpcClient } from "../client/irisClient.ts";
 import { ProviderIcon } from "../components/ProviderIcon.tsx";
 import {
+  displayNamesByAccountName,
   formatLatencyMs,
   formatTimeOfDay,
   formatTokensCompact,
@@ -77,7 +78,11 @@ export function TrafficView({ rpc, onNotify }: TrafficViewProps) {
     return entry.identity ?? entry.environmentId ?? "-";
   };
 
-  const accounts = [...new Set(combinedLogs.map((l) => l.account))].toSorted();
+  const displayByAccount = displayNamesByAccountName(snapshot?.accounts ?? []);
+  const accountLabel = (account: string) => displayByAccount.get(account) ?? account;
+  const accounts = [...new Set(combinedLogs.map((l) => l.account))].toSorted((a, b) =>
+    accountLabel(a).localeCompare(accountLabel(b)),
+  );
   const machines = [
     ...new Set(combinedLogs.map((l) => callerLabel(l)).filter((m) => m !== "-")),
   ].toSorted();
@@ -147,7 +152,7 @@ export function TrafficView({ rpc, onNotify }: TrafficViewProps) {
             <option value="all">All</option>
             {accounts.map((account) => (
               <option key={account} value={account}>
-                {account}
+                {accountLabel(account)}
               </option>
             ))}
           </select>
@@ -262,7 +267,9 @@ export function TrafficView({ rpc, onNotify }: TrafficViewProps) {
                             <span className="iris-mono">{entry.model}</span>
                           </span>
                         </td>
-                        <td className="px-2 py-1.5 whitespace-nowrap">{entry.account}</td>
+                        <td className="px-2 py-1.5 whitespace-nowrap">
+                          {accountLabel(entry.account)}
+                        </td>
                         <td className="px-2 py-1.5 whitespace-nowrap text-[var(--fg-soft)]">
                           {callerLabel(entry)}
                         </td>
@@ -332,7 +339,7 @@ export function TrafficView({ rpc, onNotify }: TrafficViewProps) {
                       selected.status >= 400 ? "bg-[var(--warning)]" : "bg-[var(--success)]"
                     }`}
                   />
-                  <span className="font-medium">{selected.account}</span>
+                  <span className="font-medium">{accountLabel(selected.account)}</span>
                 </span>
                 <span className="iris-num text-[var(--fg-soft)]">
                   HTTP {selected.status} · {formatLatencyMs(selected.latencyMs)}

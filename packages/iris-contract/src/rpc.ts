@@ -14,7 +14,14 @@ import { ProviderId } from "./primitives.ts";
 import { ReloginMethod, ReloginSessionView } from "./relogin.ts";
 import { IrisSettings, IrisSettingsPatch } from "./settings.ts";
 import { SpendRollupQuery, SpendRollupResponse } from "./spend.ts";
-import { EgressMode, EgressPolicy, GatewaySnapshot, Route, RouteKind } from "./status.ts";
+import {
+  AccountStatus,
+  EgressMode,
+  EgressPolicy,
+  GatewaySnapshot,
+  Route,
+  RouteKind,
+} from "./status.ts";
 
 export const IrisRpcErrorCode = Schema.Literals([
   "unauthorized",
@@ -34,6 +41,33 @@ export class IrisRpcError extends Schema.TaggedError<IrisRpcError>()("IrisRpcErr
     return `${this.code}: ${this.detail}`;
   }
 }
+
+export const AddAccountPayload = Schema.Struct({
+  provider: ProviderId,
+  name: Schema.String,
+  apiKey: Schema.optional(Schema.String),
+});
+export type AddAccountPayload = typeof AddAccountPayload.Type;
+
+export const RemoveAccountPayload = Schema.Struct({ accountName: Schema.String });
+export type RemoveAccountPayload = typeof RemoveAccountPayload.Type;
+
+/** Omitted fields stay as they are. A null or blank alias goes back to showing the account name. */
+export const UpdateAccountPayload = Schema.Struct({
+  accountName: Schema.String,
+  alias: Schema.optional(Schema.NullOr(Schema.String)),
+  priority: Schema.optional(Schema.Number),
+  apiKey: Schema.optional(Schema.String),
+});
+export type UpdateAccountPayload = typeof UpdateAccountPayload.Type;
+
+export const UpdateAccountResult = Schema.Struct({
+  accountName: Schema.String,
+  alias: Schema.optional(Schema.String),
+  priority: Schema.Int,
+  keyReplaced: Schema.Boolean,
+});
+export type UpdateAccountResult = typeof UpdateAccountResult.Type;
 
 export const GatewayRpcGroup = RpcGroup.make(
   Rpc.make("gateway.getSnapshot", {
@@ -58,6 +92,21 @@ export const GatewayRpcGroup = RpcGroup.make(
       disabled: Schema.Boolean,
     },
     success: Schema.Struct({ accountName: Schema.String, disabled: Schema.Boolean }),
+    error: IrisRpcError,
+  }),
+  Rpc.make("gateway.addAccount", {
+    payload: AddAccountPayload,
+    success: AccountStatus,
+    error: IrisRpcError,
+  }),
+  Rpc.make("gateway.updateAccount", {
+    payload: UpdateAccountPayload,
+    success: UpdateAccountResult,
+    error: IrisRpcError,
+  }),
+  Rpc.make("gateway.removeAccount", {
+    payload: RemoveAccountPayload,
+    success: Schema.Struct({ accountName: Schema.String, removed: Schema.Boolean }),
     error: IrisRpcError,
   }),
   Rpc.make("gateway.upsertRoute", {

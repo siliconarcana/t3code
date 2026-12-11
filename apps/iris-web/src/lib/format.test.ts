@@ -4,12 +4,15 @@ import type { AccountStatus, Route } from "@lathe/iris-contract/status";
 import {
   deriveAccountDisplayWindows,
   formatCountdown,
+  formatInt,
   formatRunwayHours,
   formatTokensCompact,
   formatUsd,
   getWindowBarTone,
   joinRoutesWithFallbacks,
   selectTightestWindow,
+  sortAccountsByAvailability,
+  suggestAccountName,
 } from "./format.ts";
 
 const NOW = 1_765_465_200_000;
@@ -43,6 +46,67 @@ describe("@lathe/iris-web format helpers", () => {
     const windows = deriveAccountDisplayWindows(account);
     expect(windows.map((w) => w.label)).toEqual(["5h", "7d", "Fable"]);
     expect(selectTightestWindow(account)?.label).toBe("5h");
+  });
+
+  it("sorts accounts from most available to most saturated", () => {
+    const usage = (utilization: number) => [{ key: "5h", utilization, hasData: true }];
+    const accounts = [
+      makeAccount({ name: "signed-out", state: "reauthentication_required", windows: [] }),
+      makeAccount({ name: "busy", windows: usage(0.9), perModel: undefined }),
+      makeAccount({ name: "cooling", state: "cooling", windows: usage(0.2), perModel: undefined }),
+      makeAccount({ name: "paused", state: "paused", windows: usage(0.1), perModel: undefined }),
+      makeAccount({
+        name: "idle-low-priority",
+        priority: 4,
+        windows: usage(0.1),
+        perModel: undefined,
+      }),
+      makeAccount({ name: "idle", priority: 2, windows: usage(0.1), perModel: undefined }),
+      makeAccount({
+        name: "fable-capped",
+        windows: usage(0.05),
+        perModel: { fable: { key: "fable", utilization: 0.97, hasData: true } },
+      }),
+      makeAccount({
+        name: "metered",
+        provider: "openrouter",
+        type: "api_key",
+        windows: [],
+        perModel: undefined,
+        spend: { windowKey: "Today", spendUsd: 25, capUsd: 50 },
+      }),
+    ];
+
+    expect(sortAccountsByAvailability(accounts).map((a) => a.name)).toEqual([
+      "idle",
+      "idle-low-priority",
+      "metered",
+      "busy",
+      "fable-capped",
+      "cooling",
+      "paused",
+      "signed-out",
+    ]);
+  });
+
+  it("suggests the next free account name in the provider's own naming pattern", () => {
+    const named = (name: string, provider: AccountStatus["provider"] = "anthropic") =>
+      makeAccount({ name, provider });
+    expect(
+      suggestAccountName(
+        [
+          named("claude-2@ainslies.us"),
+          named("claude-4@ainslies.us"),
+          named("codex-7", "openai_codex"),
+        ],
+        "anthropic",
+      ),
+    ).toBe("claude-5@ainslies.us");
+    expect(suggestAccountName([named("codex-7", "openai_codex")], "openai_codex")).toBe("codex-8");
+    expect(suggestAccountName([], "antigravity")).toBe("antigravity-1");
+    expect(suggestAccountName([named("openrouter-1", "anthropic")], "openrouter")).toBe(
+      "openrouter-2",
+    );
   });
 
   it("evaluates quota bar color thresholds against DisplaySettings", () => {
@@ -108,7 +172,11 @@ describe("@lathe/iris-web format helpers", () => {
     expect(formatRunwayHours(undefined, true)).toBe("Exhausted");
     expect(formatTokensCompact(48_200)).toBe("48.2k");
     expect(formatTokensCompact(18_400_000)).toBe("18.4M");
+    expect(formatTokensCompact(100_523_080_160)).toBe("100.5B");
+    expect(formatInt(600_930)).toBe("600,930");
     expect(formatUsd(18.42)).toBe("$18.42");
+    expect(formatUsd(109_762.23)).toBe("$109,762.23");
+    expect(formatUsd(5_000, 0)).toBe("$5,000");
     expect(formatUsd(0.003)).toBe("$0.0030");
   });
 });

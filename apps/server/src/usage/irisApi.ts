@@ -383,6 +383,33 @@ export function applyIrisDelta(snapshot: GatewaySnapshot, delta: GatewayDelta): 
           observedAt: delta.observedAt,
         })),
       };
+    case "AccountAdded":
+      return {
+        ...snapshot,
+        accounts: [
+          ...snapshot.accounts.filter((account) => account.id !== delta.account.id),
+          delta.account,
+        ],
+      };
+    case "AccountUpdated":
+      return {
+        ...snapshot,
+        capturedAt: delta.updatedAt,
+        accounts: patchAccount(delta.accountId, (account) => {
+          const { alias: _previousAlias, ...rest } = account;
+          return {
+            ...rest,
+            ...(delta.alias !== undefined ? { alias: delta.alias } : {}),
+            priority: delta.priority,
+          };
+        }),
+      };
+    case "AccountRemoved":
+      return {
+        ...snapshot,
+        capturedAt: delta.removedAt,
+        accounts: snapshot.accounts.filter((account) => account.id !== delta.accountId),
+      };
     case "AccountStateChanged":
       return {
         ...snapshot,

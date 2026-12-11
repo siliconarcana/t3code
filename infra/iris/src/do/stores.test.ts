@@ -179,6 +179,99 @@ describe("@lathe/iris DO SQLite stores", () => {
             groupBy: "identity",
           });
           expect(postPruneRollup.totals.reqCount).toBe(2);
+
+          // Idempotent historical rollup import adds once and skips duplicate batchId.
+          const firstBatch = yield* LogStore.importSpendRollupsBatch({
+            batchId: "legacy-batch-1",
+            importedAtMs: TS + 200_000,
+            rows: [
+              {
+                hourMs: Math.floor(TS / 3_600_000) * 3_600_000,
+                kind: "messages",
+                provider: "anthropic",
+                model: "claude-opus-4-6",
+                account: "claude-1",
+                accountType: "oauth",
+                identity: "zeus",
+                reqCount: 10,
+                errCount: 0,
+                inputTokens: 50_000,
+                outputTokens: 5_000,
+                cacheReadTokens: 0,
+                cacheCreationTokens: 0,
+                costUsd: 1.5,
+                costUnknownCount: 0,
+                questions: 0,
+              },
+            ],
+          });
+          expect(firstBatch).toEqual({
+            batchId: "legacy-batch-1",
+            applied: true,
+            rowsUpserted: 1,
+          });
+          const dupBatch = yield* LogStore.importSpendRollupsBatch({
+            batchId: "legacy-batch-1",
+            importedAtMs: TS + 201_000,
+            rows: [
+              {
+                hourMs: Math.floor(TS / 3_600_000) * 3_600_000,
+                kind: "messages",
+                provider: "anthropic",
+                model: "claude-opus-4-6",
+                account: "claude-1",
+                accountType: "oauth",
+                identity: "zeus",
+                reqCount: 10,
+                errCount: 0,
+                inputTokens: 50_000,
+                outputTokens: 5_000,
+                cacheReadTokens: 0,
+                cacheCreationTokens: 0,
+                costUsd: 1.5,
+                costUnknownCount: 0,
+                questions: 0,
+              },
+            ],
+          });
+          expect(dupBatch.applied).toBe(false);
+
+          const mergedRollup = yield* LogStore.querySpendRollups({
+            fromMs: TS - 3_600_000,
+            toMs: TS + 3_600_000,
+            groupBy: "provider",
+          });
+          expect(mergedRollup.totals.reqCount).toBe(12);
+          expect(mergedRollup.totals.costUsd).toBeCloseTo(1.92);
+
+          // Historical request import populates Traffic without altering spend_rollups_hourly.
+          const reqImport = yield* LogStore.importHistoricalRequestsBatch([
+            {
+              id: "legacy_1",
+              timestampMs: TS - 10_000,
+              kind: "messages",
+              provider: "anthropic",
+              model: "claude-opus-4-6",
+              account: "claude-1",
+              accountType: "oauth",
+              identity: "zeus",
+              status: 200,
+              latencyMs: 500,
+              inputTokens: 1_000,
+              outputTokens: 200,
+              cacheReadTokens: 0,
+              cacheCreationTokens: 0,
+              costUsd: 0.1,
+            },
+          ]);
+          expect(reqImport.insertedCount).toBe(1);
+          expect(yield* LogStore.countRequests).toBe(1);
+          const afterReqImport = yield* LogStore.querySpendRollups({
+            fromMs: TS - 3_600_000,
+            toMs: TS + 3_600_000,
+            groupBy: "provider",
+          });
+          expect(afterReqImport.totals.reqCount).toBe(12);
         }),
       ),
   );

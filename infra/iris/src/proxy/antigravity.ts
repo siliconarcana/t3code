@@ -1,3 +1,4 @@
+import { estimateProviderListPriceUsd } from "@lathe/iris-core/billing";
 import { EgressTransport } from "@lathe/iris-core/egress/transport";
 import { extractModel } from "@lathe/iris-core/message";
 import { extractUsage as extractAntigravityUsage } from "@lathe/iris-core/translate/antigravity";
@@ -312,6 +313,18 @@ export const handleAntigravityRequest = Effect.fn("iris.proxy.antigravity")(func
       kind === "messages" && finalResponse.status >= 200 && finalResponse.status < 300
         ? extractAntigravityUsage(usageBytes)
         : { inputTokens: 0, outputTokens: 0, cacheReadInputTokens: 0 };
+    const costEst =
+      kind === "messages" && finalResponse.status >= 200 && finalResponse.status < 300
+        ? estimateProviderListPriceUsd("antigravity", model, {
+            inputTokens: usage.inputTokens,
+            outputTokens: usage.outputTokens,
+            cacheCreationInputTokens: 0,
+            cacheCreation5m: 0,
+            cacheCreation1h: 0,
+            cacheReadInputTokens: usage.cacheReadInputTokens,
+          })
+        : { usd: 0, known: false };
+    const costUsd = costEst.known ? costEst.usd : undefined;
 
     yield* deps.coordinator.complete({
       leaseId: lease.leaseId,
@@ -322,6 +335,7 @@ export const handleAntigravityRequest = Effect.fn("iris.proxy.antigravity")(func
       outputTokens: usage.outputTokens,
       cacheReadTokens: usage.cacheReadInputTokens,
       cacheCreationTokens: 0,
+      ...(costUsd !== undefined ? { costUsd } : {}),
     });
 
     yield* deps.logRecorder.appendRequest({
@@ -342,6 +356,7 @@ export const handleAntigravityRequest = Effect.fn("iris.proxy.antigravity")(func
       outputTokens: usage.outputTokens,
       cacheReadTokens: usage.cacheReadInputTokens,
       cacheCreationTokens: 0,
+      ...(costUsd !== undefined ? { costUsd } : {}),
     });
   });
 
