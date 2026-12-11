@@ -63,7 +63,7 @@ export function CommandPalette({
       id: "nav-routes",
       label: "Go to Routes & Egress",
       detail: "/routes",
-      keywords: "routes fallback codex egress fly shim",
+      keywords: "routes fallback codex egress relay direct fly",
       run: () => onNavigate("/routes"),
     },
     {

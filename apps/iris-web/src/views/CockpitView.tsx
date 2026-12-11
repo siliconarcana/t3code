@@ -66,7 +66,7 @@ function barFillClass(tone: "normal" | "warn" | "crit"): string {
 }
 
 function egressLabel(mode: "fly-relay" | "direct" | undefined): string {
-  return mode === "direct" ? "direct" : "Fly shim";
+  return mode === "direct" ? "Direct" : "Relay";
 }
 
 export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
@@ -164,7 +164,7 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
           </div>
         </div>
         <div className="border-t border-l border-[var(--line)] px-3.5 py-2.5 md:border-t-0">
-          <div className="text-[12.5px] text-[var(--fg-soft)]">Fly shim</div>
+          <div className="text-[12.5px] text-[var(--fg-soft)]">Relay</div>
           <div className="iris-num text-[19px] leading-snug font-semibold">
             {snapshot.egressPolicy.flyShimLastWakeMs !== undefined ? "Warm" : "Standby"}{" "}
             <small className="text-[13px] font-normal text-[var(--fg-soft)]">
