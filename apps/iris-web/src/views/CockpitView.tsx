@@ -5,9 +5,11 @@ import { useState } from "react";
 
 import type { IrisRpcClient } from "../client/irisClient.ts";
 import { AddAccountPanel } from "../components/AddAccountPanel.tsx";
+import { EditAccountPanel } from "../components/EditAccountPanel.tsx";
 import { ProviderIcon } from "../components/ProviderIcon.tsx";
 import { ReloginWizard } from "../components/ReloginWizard.tsx";
 import {
+  accountDisplayName,
   accountStateLabel,
   createClientRequestId,
   deriveAccountDisplayWindows,
@@ -25,7 +27,7 @@ import {
   gatewaySnapshotAtom,
   irisSettingsAtom,
 } from "../state/gatewayAtoms.ts";
-import { addAccountProviderAtom } from "../state/uiAtoms.ts";
+import { addAccountProviderAtom, editAccountIdAtom } from "../state/uiAtoms.ts";
 
 interface CockpitViewProps {
   readonly rpc: IrisRpcClient;
@@ -76,6 +78,7 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
   const [expandedDetailsId, setExpandedDetailsId] = useState<string | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [addingProvider, setAddingProvider] = useAtom(addAccountProviderAtom);
+  const [editingAccountId, setEditingAccountId] = useAtom(editAccountIdAtom);
 
   if (!snapshot) {
     return (
@@ -194,7 +197,7 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                 <div className="flex flex-wrap items-center gap-2.5 py-1.5">
                   <ProviderIcon provider={account.provider} size={15} />
                   <div className="min-w-0 flex-1 text-[13.5px]">
-                    <b className="font-semibold">{account.name}</b>{" "}
+                    <b className="font-semibold">{accountDisplayName(account)}</b>{" "}
                     {isPending
                       ? "is waiting for sign-in."
                       : isReauth
@@ -325,6 +328,8 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                   nowMs,
                 );
                 const isBusy = busyAccount === account.id;
+                const displayName = accountDisplayName(account);
+                const isEditing = editingAccountId === account.id;
 
                 return (
                   <div
@@ -334,7 +339,14 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                     {/* Account identity & honest state */}
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 truncate text-[14px] font-medium">
-                        <span className="truncate">{account.alias ?? account.name}</span>
+                        <button
+                          type="button"
+                          className="cursor-pointer truncate text-left hover:underline"
+                          aria-expanded={isEditing}
+                          onClick={() => setEditingAccountId(isEditing ? null : account.id)}
+                        >
+                          {displayName}
+                        </button>
                         {account.pinned ? <span className="iris-tag">Pinned</span> : null}
                       </div>
                       <div className="flex items-center gap-1.5 text-[12.5px] whitespace-nowrap text-[var(--fg-soft)]">
@@ -459,7 +471,7 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                                   creditKind: "weekly",
                                 });
                               },
-                              `Redeeming 7d reset credit on ${account.name}`,
+                              `Redeeming 7d reset credit on ${displayName}`,
                             )
                           }
                         >
@@ -486,7 +498,7 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                               async () => {
                                 await rpc.setAccountDisabled(account.name, false);
                               },
-                              `Resumed ${account.name}`,
+                              `Resumed ${displayName}`,
                             )
                           }
                         >
@@ -510,8 +522,8 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                                     await rpc.pinAccount(account.pinned ? null : account.name);
                                   },
                                   account.pinned
-                                    ? `Unpinned ${account.name}`
-                                    : `Pinned ${account.name}`,
+                                    ? `Unpinned ${displayName}`
+                                    : `Pinned ${displayName}`,
                                 )
                               }
                             >
@@ -528,7 +540,7 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                                 async () => {
                                   await rpc.setAccountDisabled(account.name, true);
                                 },
-                                `Paused ${account.name}`,
+                                `Paused ${displayName}`,
                               )
                             }
                           >
@@ -542,7 +554,7 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                           <button
                             type="button"
                             className="iris-btn iris-btn-danger px-2 py-1 text-[12px]"
-                            aria-label={`Confirm removing ${account.name} and its stored credential`}
+                            aria-label={`Confirm removing ${displayName} and its stored credential`}
                             disabled={isBusy}
                             ref={(button) => button?.focus()}
                             onBlur={() => setConfirmRemoveId(null)}
@@ -553,7 +565,7 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                                   setConfirmRemoveId(null);
                                   await rpc.removeAccount(account.name);
                                 },
-                                `Removed ${account.name}`,
+                                `Removed ${displayName}`,
                               )
                             }
                           >
@@ -571,6 +583,16 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                         )
                       ) : null}
                     </div>
+
+                    {isEditing ? (
+                      <EditAccountPanel
+                        key={account.id}
+                        account={account}
+                        rpc={rpc}
+                        onClose={() => setEditingAccountId(null)}
+                        onNotify={onNotify}
+                      />
+                    ) : null}
                   </div>
                 );
               })

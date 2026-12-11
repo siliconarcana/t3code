@@ -123,4 +123,23 @@ describe("@lathe/iris-web gatewayAtoms", () => {
     });
     expect(removed.accounts.map((a) => a.id)).toEqual(["acc-1"]);
   });
+
+  it("applies a rename and reorder, and clears the display name when the delta has none", () => {
+    const renamed = applyGatewayDelta(baseSnapshot, {
+      _tag: "AccountUpdated",
+      accountId: "acc-1",
+      alias: "Work Max",
+      priority: 4,
+      updatedAt: TS + 2_000,
+    });
+    expect(renamed.accounts[0]).toMatchObject({ alias: "Work Max", priority: 4 });
+
+    const cleared = applyGatewayDelta(renamed, {
+      _tag: "AccountUpdated",
+      accountId: "acc-1",
+      priority: 4,
+      updatedAt: TS + 3_000,
+    });
+    expect(cleared.accounts[0]).not.toHaveProperty("alias");
+  });
 });

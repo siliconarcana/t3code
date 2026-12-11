@@ -52,6 +52,23 @@ export type AddAccountPayload = typeof AddAccountPayload.Type;
 export const RemoveAccountPayload = Schema.Struct({ accountName: Schema.String });
 export type RemoveAccountPayload = typeof RemoveAccountPayload.Type;
 
+/** Omitted fields stay as they are. A null or blank alias goes back to showing the account name. */
+export const UpdateAccountPayload = Schema.Struct({
+  accountName: Schema.String,
+  alias: Schema.optional(Schema.NullOr(Schema.String)),
+  priority: Schema.optional(Schema.Number),
+  apiKey: Schema.optional(Schema.String),
+});
+export type UpdateAccountPayload = typeof UpdateAccountPayload.Type;
+
+export const UpdateAccountResult = Schema.Struct({
+  accountName: Schema.String,
+  alias: Schema.optional(Schema.String),
+  priority: Schema.Int,
+  keyReplaced: Schema.Boolean,
+});
+export type UpdateAccountResult = typeof UpdateAccountResult.Type;
+
 export const GatewayRpcGroup = RpcGroup.make(
   Rpc.make("gateway.getSnapshot", {
     success: GatewaySnapshot,
@@ -80,6 +97,11 @@ export const GatewayRpcGroup = RpcGroup.make(
   Rpc.make("gateway.addAccount", {
     payload: AddAccountPayload,
     success: AccountStatus,
+    error: IrisRpcError,
+  }),
+  Rpc.make("gateway.updateAccount", {
+    payload: UpdateAccountPayload,
+    success: UpdateAccountResult,
     error: IrisRpcError,
   }),
   Rpc.make("gateway.removeAccount", {
