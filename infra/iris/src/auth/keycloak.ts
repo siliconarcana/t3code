@@ -82,6 +82,21 @@ export function extractBearerToken(authorizationHeader: string | null | undefine
   return token.length > 0 ? token : null;
 }
 
+export function extractRequestToken(
+  request: Request,
+  options?: { readonly allowQueryToken?: boolean },
+): string | null {
+  const bearer = extractBearerToken(request.headers.get("authorization"));
+  if (bearer !== null) return bearer;
+  const apiKey = request.headers.get("x-api-key")?.trim();
+  if (apiKey && apiKey.length > 0) return apiKey;
+  if (options?.allowQueryToken) {
+    const queryToken = new URL(request.url).searchParams.get("token")?.trim();
+    if (queryToken && queryToken.length > 0) return queryToken;
+  }
+  return null;
+}
+
 export const makeKeycloakAuthLayer = (
   config: KeycloakVerifierConfig,
 ): Layer.Layer<KeycloakAuth, never, Jwks.Jwks | Signature.Signature> =>

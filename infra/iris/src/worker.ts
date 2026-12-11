@@ -1,5 +1,6 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import type { SpendRollupQuery } from "@lathe/iris-contract/spend";
+import { ReloginMethod } from "@lathe/iris-contract/relogin";
 import { EgressMode, ProviderId, Route, RouteKind } from "@lathe/iris-contract/status";
 import { IRIS_EGRESS_ALLOWED_HOSTS } from "@lathe/iris-core/egress/hmac";
 import * as Alchemy from "alchemy";
@@ -19,7 +20,12 @@ import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
-import { KeycloakAuth, keycloakJwksUrl, makeKeycloakAuthLayer } from "./auth/keycloak.ts";
+import {
+  extractRequestToken,
+  KeycloakAuth,
+  keycloakJwksUrl,
+  makeKeycloakAuthLayer,
+} from "./auth/keycloak.ts";
 import { projectSnapshotToV1Status } from "./compat/v1.ts";
 import {
   consumeApnsQueueStream,
@@ -73,6 +79,26 @@ const ImportLegacyPayload = Schema.Struct({
   configJson: Schema.String,
   stateJson: Schema.optional(Schema.String),
 });
+const StartReloginPayload = Schema.Struct({
+  accountName: Schema.String,
+  method: Schema.optional(ReloginMethod),
+});
+const SubmitReloginCodePayload = Schema.Struct({
+  sessionId: Schema.String,
+  codeOrUrl: Schema.String,
+});
+const SessionIdPayload = Schema.Struct({
+  sessionId: Schema.String,
+});
+const RestoreBackupPayload = Schema.Struct({
+  key: Schema.optional(Schema.String),
+});
+const ListRecentRequestsPayload = Schema.Struct({
+  limit: Schema.optional(Schema.Int),
+  provider: Schema.optional(ProviderId),
+  account: Schema.optional(Schema.String),
+  statusMin: Schema.optional(Schema.Int),
+});
 const SpendQueryPayload = Schema.Struct({
   fromMs: Schema.Int,
   toMs: Schema.Int,
@@ -91,6 +117,11 @@ const decodeUpsertRoutePayload = Schema.decodeUnknownOption(UpsertRoutePayload);
 const decodeDeleteRoutePayload = Schema.decodeUnknownOption(DeleteRoutePayload);
 const decodeSetEgressPayload = Schema.decodeUnknownOption(SetEgressPayload);
 const decodeImportLegacyPayload = Schema.decodeUnknownOption(ImportLegacyPayload);
+const decodeStartReloginPayload = Schema.decodeUnknownOption(StartReloginPayload);
+const decodeSubmitReloginCodePayload = Schema.decodeUnknownOption(SubmitReloginCodePayload);
+const decodeSessionIdPayload = Schema.decodeUnknownOption(SessionIdPayload);
+const decodeRestoreBackupPayload = Schema.decodeUnknownOption(RestoreBackupPayload);
+const decodeListRecentRequestsPayload = Schema.decodeUnknownOption(ListRecentRequestsPayload);
 const decodeSpendQueryPayload = Schema.decodeUnknownOption(SpendQueryPayload);
 const decodeJsonUnknown = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
 
@@ -144,7 +175,7 @@ export const layer = IrisWorker.make(
     const alchemyRuntimeContext: Alchemy.BaseRuntimeContext = yield* Cloudflare.Worker;
 
     const flyShimOrigin = yield* Config.String("IRIS_EGRESS_SHIM_URL").pipe(
-      Config.withDefault("https://iris-egress.fly.dev"),
+      Config.withDefault("https://iris-egress-ainslies.fly.dev"),
       Effect.orDie,
     );
     const egressSecretOption = yield* Config.option(Config.Redacted("EGRESS_SHARED_SECRET")).pipe(
@@ -184,7 +215,10 @@ export const layer = IrisWorker.make(
 
     const layerAuth = makeKeycloakAuthLayer({
       issuer: config.keycloakIssuer,
-      audience: config.keycloakAudience,
+      ...(config.keycloakAudience !== undefined ? { audience: config.keycloakAudience } : {}),
+      ...(config.keycloakRequiredRole !== undefined
+        ? { requiredRole: config.keycloakRequiredRole }
+        : {}),
     }).pipe(
       Layer.provide(
         Jwks.layerRemote({
@@ -349,7 +383,10 @@ export const layer = IrisWorker.make(
             mode: "keycloak-oidc",
             issuer: config.keycloakIssuer,
             clientId: config.keycloakClientId,
-            audience: config.keycloakAudience,
+            ...(config.keycloakAudience !== undefined ? { audience: config.keycloakAudience } : {}),
+            ...(config.keycloakRequiredRole !== undefined
+              ? { requiredRole: config.keycloakRequiredRole }
+              : {}),
           },
           gatewayVersion: snapshot.version,
           loggedRequests: requestCount,
@@ -363,9 +400,20 @@ export const layer = IrisWorker.make(
       }
 
       const auth = yield* KeycloakAuth;
-      const principalResult = yield* auth
-        .verifyAuthorizationHeader(request.headers.get("authorization"))
-        .pipe(Effect.result);
+      const rawToken = extractRequestToken(request, {
+        allowQueryToken: url.pathname === "/v2/ws",
+      });
+      if (rawToken === null) {
+        return HttpServerResponse.jsonUnsafe(
+          {
+            code: "unauthorized",
+            reason: "missing_token",
+            detail: "Missing Authorization: Bearer or x-api-key token",
+          },
+          { status: 401 },
+        );
+      }
+      const principalResult = yield* auth.verifyBearerToken(rawToken).pipe(Effect.result);
 
       if (Result.isFailure(principalResult)) {
         return HttpServerResponse.jsonUnsafe(
@@ -473,6 +521,68 @@ export const layer = IrisWorker.make(
               ),
             );
           }
+          case "gateway.startRelogin": {
+            const payload = decodeStartReloginPayload(parsedBody);
+            if (Option.isNone(payload)) {
+              return HttpServerResponse.jsonUnsafe(
+                { code: "invalid_argument", detail: "Invalid startRelogin payload" },
+                { status: 400 },
+              );
+            }
+            const res = yield* provideAlchemy(
+              getGatewayStub().startRelogin({
+                accountName: payload.value.accountName,
+                ...(payload.value.method !== undefined ? { method: payload.value.method } : {}),
+              }),
+            );
+            return HttpServerResponse.jsonUnsafe(res, { status: res.ok ? 200 : 400 });
+          }
+          case "gateway.submitReloginCode": {
+            const payload = decodeSubmitReloginCodePayload(parsedBody);
+            if (Option.isNone(payload)) {
+              return HttpServerResponse.jsonUnsafe(
+                { code: "invalid_argument", detail: "Invalid submitReloginCode payload" },
+                { status: 400 },
+              );
+            }
+            const res = yield* provideAlchemy(getGatewayStub().submitReloginCode(payload.value));
+            return HttpServerResponse.jsonUnsafe(res, { status: res.ok ? 200 : 400 });
+          }
+          case "gateway.pollReloginDevice": {
+            const payload = decodeSessionIdPayload(parsedBody);
+            if (Option.isNone(payload)) {
+              return HttpServerResponse.jsonUnsafe(
+                { code: "invalid_argument", detail: "Invalid pollReloginDevice payload" },
+                { status: 400 },
+              );
+            }
+            const res = yield* provideAlchemy(getGatewayStub().pollReloginDevice(payload.value));
+            return HttpServerResponse.jsonUnsafe(res, { status: res.ok ? 200 : 400 });
+          }
+          case "gateway.cancelRelogin": {
+            const payload = decodeSessionIdPayload(parsedBody);
+            if (Option.isNone(payload)) {
+              return HttpServerResponse.jsonUnsafe(
+                { code: "invalid_argument", detail: "Invalid cancelRelogin payload" },
+                { status: 400 },
+              );
+            }
+            const res = yield* provideAlchemy(getGatewayStub().cancelRelogin(payload.value));
+            return HttpServerResponse.jsonUnsafe(res, { status: res.ok ? 200 : 400 });
+          }
+          case "logs.listRecentRequests": {
+            const payload = decodeListRecentRequestsPayload(parsedBody);
+            const raw = Option.isSome(payload) ? payload.value : {};
+            const query = {
+              ...(raw.limit !== undefined ? { limit: raw.limit } : {}),
+              ...(raw.provider !== undefined ? { provider: raw.provider } : {}),
+              ...(raw.account !== undefined ? { account: raw.account } : {}),
+              ...(raw.statusMin !== undefined ? { statusMin: raw.statusMin } : {}),
+            };
+            return HttpServerResponse.jsonUnsafe(
+              yield* provideAlchemy(getLogStub().listRecentRequests(query)),
+            );
+          }
           case "logs.querySpendRollups": {
             const payload = decodeSpendQueryPayload(parsedBody);
             if (Option.isNone(payload)) {
@@ -499,6 +609,12 @@ export const layer = IrisWorker.make(
             return HttpServerResponse.jsonUnsafe(
               yield* provideAlchemy(getGatewayStub().listBackupSnapshots()),
             );
+          case "ops.restoreBackupSnapshot": {
+            const payload = decodeRestoreBackupPayload(parsedBody);
+            const key = Option.isSome(payload) ? payload.value.key : undefined;
+            const res = yield* provideAlchemy(getGatewayStub().restoreBackupSnapshot(key));
+            return HttpServerResponse.jsonUnsafe(res, { status: res.ok ? 200 : 404 });
+          }
           case "ops.importLegacyState": {
             const payload = decodeImportLegacyPayload(parsedBody);
             if (Option.isNone(payload)) {

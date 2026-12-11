@@ -1,4 +1,4 @@
-app = "iris-egress"
+app = "iris-egress-ainslies"
 primary_region = "iad"
 
 [build]

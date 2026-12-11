@@ -23,6 +23,7 @@
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
+    "@lathe/iris-egress": "workspace:*",
     "@lathe/shared": "workspace:*",
     "@types/node": "catalog:",
     "vite": "catalog:",

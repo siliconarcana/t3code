@@ -91,8 +91,25 @@ export const IrisDeploymentConfig = Effect.gen(function* () {
   const keycloakClientId = yield* Config.String("KEYCLOAK_CLIENT_ID").pipe(
     Config.withDefault("iris"),
   );
-  const keycloakAudience = yield* Config.String("KEYCLOAK_AUDIENCE").pipe(
-    Config.withDefault("iris"),
+  const keycloakAudience = Option.getOrUndefined(
+    yield* Config.String("KEYCLOAK_AUDIENCE").pipe(
+      Config.option,
+      Config.map(
+        Option.flatMap((value) => {
+          const trimmed = value.trim();
+          return trimmed.length > 0 ? Option.some(trimmed) : Option.none();
+        }),
+      ),
+    ),
+  );
+  const keycloakRequiredRole = Option.getOrUndefined(
+    yield* Config.String("KEYCLOAK_REQUIRED_ROLE").pipe(
+      Config.withDefault("iris-api"),
+      Config.map((value) => {
+        const trimmed = value.trim();
+        return trimmed.length > 0 ? Option.some(trimmed) : Option.none();
+      }),
+    ),
   );
 
   return {
@@ -104,5 +121,6 @@ export const IrisDeploymentConfig = Effect.gen(function* () {
     keycloakIssuer,
     keycloakClientId,
     keycloakAudience,
+    keycloakRequiredRole,
   };
 });

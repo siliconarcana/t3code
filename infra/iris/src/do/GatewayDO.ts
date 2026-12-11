@@ -3,6 +3,7 @@ import * as SqliteClient from "@effect/sql-sqlite-do/SqliteClient";
 import type { BackupSnapshotManifest } from "@lathe/iris-contract/backup";
 import type { ConnectedEnvironmentView } from "@lathe/iris-contract/connect";
 import type { GatewayDelta } from "@lathe/iris-contract/events";
+import type { ReloginMethod, ReloginSessionView } from "@lathe/iris-contract/relogin";
 import type {
   AccountState,
   AccountStatus,
@@ -17,12 +18,32 @@ import type {
 import {
   CredentialCryptoLayer,
   decryptCredential,
+  encryptCredential,
+  fingerprintCredential,
   parseCredentialKey,
 } from "@lathe/iris-core/crypto";
+import {
+  applyDevicePollOutcome,
+  cancelReloginSession,
+  checkIdentityMatch,
+  defaultMethodForProvider,
+  expireReloginSession,
+  generateOAuthState,
+  generatePkce,
+  generateSessionId,
+  isSessionRetained,
+  type ReloginSession,
+  reopenPasteSession,
+  startDeviceRelogin,
+  startPasteRelogin,
+  submitPasteCode,
+  toReloginSessionView,
+} from "@lathe/iris-core/relogin";
 import type * as Alchemy from "alchemy";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
 import * as Digest from "effect/crypto/Digest";
+import * as Mac from "effect/crypto/Mac";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
@@ -30,14 +51,34 @@ import * as Hex from "effect/encoding/Hex";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import * as Semaphore from "effect/Semaphore";
 
 import {
   exportGatewaySnapshot,
   importLegacyModelProxy,
   type LegacyImportReport,
+  type RestoredGatewaySnapshot,
+  restoreGatewaySnapshot,
 } from "../backup/index.ts";
-import { needsRefreshAt } from "../oauth/index.ts";
+import { makeEgressTransportLayer } from "../egress/EgressTransportLive.ts";
+import {
+  buildAnthropicAuthorizeUrl,
+  buildAntigravityAuthorizeUrl,
+  exchangeAnthropicCode,
+  exchangeAntigravityCode,
+  exchangeOpenAIDeviceGrant,
+  isTerminalOpenAIRefreshError,
+  isTerminalRefreshError,
+  needsRefreshAt,
+  type OAuthToken,
+  pollOpenAIDeviceCode,
+  refreshAnthropicToken,
+  refreshAntigravityToken,
+  refreshOpenAICodexToken,
+  requestOpenAIDeviceCode,
+} from "../oauth/index.ts";
 import type {
   AcquiredLease,
   LeaseAcquireInput,
@@ -74,10 +115,22 @@ const StoredCredentialJsonSchema = Schema.fromJsonString(
     apiKey: Schema.optional(Schema.String),
   }),
 );
+const encodeStoredCredentialJson = Schema.encodeSync(StoredCredentialJsonSchema);
 const decodeStoredCredentialJson = Schema.decodeUnknownOption(StoredCredentialJsonSchema);
+type StoredCredentialJson = typeof StoredCredentialJsonSchema.Type;
+
+export type ReloginActionResult =
+  | { readonly ok: true; readonly session: ReloginSessionView }
+  | { readonly ok: false; readonly code: string; readonly detail: string };
+
+export type RestoreBackupResult =
+  | { readonly ok: true; readonly restored: RestoredGatewaySnapshot }
+  | { readonly ok: false; readonly detail: string };
 
 const LEASE_TTL_MS = 10 * 60_000;
 const DEFAULT_COOLDOWN_MS = 60_000;
+const TRANSIENT_REFRESH_COOLDOWN_MS = 30_000;
+const BACKUP_ALARM_INTERVAL_MS = 6 * 60 * 60 * 1_000;
 
 interface ActiveLease {
   readonly leaseId: string;
@@ -159,11 +212,25 @@ export class GatewayDO extends Cloudflare.DurableObject<
     readonly completeLease: (input: LeaseCompletionInput) => Call<void>;
     readonly createBackupSnapshot: () => Call<BackupSnapshotManifest>;
     readonly listBackupSnapshots: () => Call<ReadonlyArray<BackupSnapshotManifest>>;
+    readonly restoreBackupSnapshot: (key?: string) => Call<RestoreBackupResult>;
+    readonly startRelogin: (input: {
+      readonly accountName: string;
+      readonly method?: ReloginMethod;
+    }) => Call<ReloginActionResult>;
+    readonly submitReloginCode: (input: {
+      readonly sessionId: string;
+      readonly codeOrUrl: string;
+    }) => Call<ReloginActionResult>;
+    readonly pollReloginDevice: (input: {
+      readonly sessionId: string;
+    }) => Call<ReloginActionResult>;
+    readonly cancelRelogin: (input: { readonly sessionId: string }) => Call<ReloginActionResult>;
     readonly importLegacyState: (input: {
       readonly configJson: string;
       readonly stateJson?: string;
     }) => Call<LegacyImportReport>;
     readonly fetch: Cloudflare.DurableObjectShape["fetch"];
+    readonly alarm: Cloudflare.DurableObjectShape["alarm"];
   }
 >()("GatewayDO") {}
 
@@ -174,23 +241,245 @@ export const layer = GatewayDO.make(
     const kekConfig = yield* Config.option(Config.Redacted("IRIS_CREDENTIAL_KEK")).pipe(
       Effect.orDie,
     );
+    const flyShimOrigin = yield* Config.String("IRIS_EGRESS_SHIM_URL").pipe(
+      Config.withDefault("https://iris-egress-ainslies.fly.dev"),
+      Effect.orDie,
+    );
+    const egressSecretOption = yield* Config.option(Config.Redacted("EGRESS_SHARED_SECRET")).pipe(
+      Effect.orDie,
+    );
+    const egressSharedSecret = Option.getOrElse(egressSecretOption, () =>
+      Redacted.make("iris-dev-egress-secret"),
+    );
 
     return Effect.gen(function* () {
       const layerSql = SqliteClient.layer({ storage: state.raw.storage });
-      const run = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-        effect.pipe(
-          Effect.provide(Layer.mergeAll(layerSql, CredentialCryptoLayer, Digest.layerWebCrypto)),
-          Effect.orDie,
-        );
+      const layerMac = Mac.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto));
+      const layerBase = Layer.mergeAll(
+        layerSql,
+        CredentialCryptoLayer,
+        Digest.layerWebCrypto,
+        layerMac,
+      );
+      const run = <A, E, R extends Layer.Success<typeof layerBase>>(
+        effect: Effect.Effect<A, E, R>,
+      ) => effect.pipe(Effect.provide(layerBase), Effect.orDie);
+      const layerEgress = makeEgressTransportLayer({
+        flyShimOrigin,
+        sharedSecret: egressSharedSecret,
+        resolveMode: Effect.fn("GatewayDO.resolveEgressMode")(function* (provider) {
+          const now = yield* Clock.currentTimeMillis;
+          const policy = yield* run(GatewayStore.getEgressPolicy(now));
+          return policy.providers[provider] ?? "fly-relay";
+        }),
+      }).pipe(Layer.provide(layerMac));
+
       yield* run(GatewayStore.migrate);
 
       let pinnedAccountName: string | null = null;
+      let lastBackupAt = 0;
       const activeLeases = new Map<string, ActiveLease>();
       const inflightByAccount = new Map<string, number>();
       const cooldownByAccount = new Map<string, number>();
       const circuitOpenByAccount = new Map<string, number>();
       const connectedEnvironments = new Map<string, ConnectedEnvironmentView>();
       const backupManifests: Array<BackupSnapshotManifest> = [];
+      const refreshSemaphores = new Map<string, Semaphore.Semaphore>();
+      const reloginSessions = new Map<string, ReloginSession>();
+
+      const getRefreshSemaphore = (accountId: string): Semaphore.Semaphore => {
+        const existing = refreshSemaphores.get(accountId);
+        if (existing) return existing;
+        const created = Semaphore.makeUnsafe(1);
+        refreshSemaphores.set(accountId, created);
+        return created;
+      };
+
+      const persistOAuthToken = Effect.fn("GatewayDO.persistOAuthToken")(function* (params: {
+        readonly account: GatewayStore.StoredAccount;
+        readonly existingCred?: StoredCredentialJson | undefined;
+        readonly token: OAuthToken;
+        readonly nowMs: number;
+      }) {
+        const updatedCred: StoredCredentialJson = {
+          type: "oauth",
+          accessToken: params.token.accessToken,
+          refreshToken: params.token.refreshToken || params.existingCred?.refreshToken || "",
+          expiresAt: params.token.expiresAt,
+          ...(params.token.identity.accountUuid !== undefined
+            ? { accountUuid: params.token.identity.accountUuid }
+            : params.existingCred?.accountUuid !== undefined
+              ? { accountUuid: params.existingCred.accountUuid }
+              : {}),
+          ...(params.token.identity.orgUuid !== undefined
+            ? { orgUuid: params.token.identity.orgUuid }
+            : params.existingCred?.orgUuid !== undefined
+              ? { orgUuid: params.existingCred.orgUuid }
+              : {}),
+          ...(params.token.identity.accountId !== undefined
+            ? { accountId: params.token.identity.accountId }
+            : params.existingCred?.accountId !== undefined
+              ? { accountId: params.existingCred.accountId }
+              : {}),
+          ...(params.token.identity.projectId !== undefined
+            ? { projectId: params.token.identity.projectId }
+            : params.existingCred?.projectId !== undefined
+              ? { projectId: params.existingCred.projectId }
+              : {}),
+        };
+
+        const encodedJson = encodeStoredCredentialJson(updatedCred);
+        yield* run(
+          Effect.gen(function* () {
+            const kek = yield* resolveKek();
+            const envelope = yield* encryptCredential({
+              accountId: params.account.id,
+              plaintext: Redacted.make(encodedJson),
+              key: kek,
+              keyVersion: 1,
+            });
+            const fingerprint = yield* fingerprintCredential(
+              Redacted.make(updatedCred.refreshToken || updatedCred.accessToken || encodedJson),
+            );
+            const cipherBytes = Base64.decode(envelope.ciphertext);
+            const ivBytes = Base64.decode(envelope.iv);
+            if (Result.isFailure(cipherBytes) || Result.isFailure(ivBytes)) {
+              return;
+            }
+            const extId = updatedCred.accountId ?? updatedCred.accountUuid;
+            yield* GatewayStore.putCredential({
+              accountId: params.account.id,
+              cipherBlob: cipherBytes.success,
+              iv: ivBytes.success,
+              keyVersion: envelope.keyVersion,
+              fingerprint,
+              ...(extId !== undefined ? { accountExtId: extId } : {}),
+              expiresAt: params.token.expiresAt,
+              updatedAt: params.nowMs,
+            });
+            yield* GatewayStore.upsertAccountHealth(
+              params.account.id,
+              { state: "ok" },
+              params.nowMs,
+            );
+          }),
+        );
+        return updatedCred;
+      });
+
+      const refreshOAuthCredential = Effect.fn("GatewayDO.refreshOAuthCredential")(function* (
+        account: GatewayStore.StoredAccount,
+        currentCred: StoredCredentialJson,
+      ) {
+        return yield* getRefreshSemaphore(account.id).withPermits(1)(
+          Effect.gen(function* () {
+            const now = yield* Clock.currentTimeMillis;
+            const latestStored = yield* run(GatewayStore.getCredential(account.id));
+            let latestCred = currentCred;
+            if (latestStored) {
+              const latestText = yield* run(
+                Effect.gen(function* () {
+                  const kek = yield* resolveKek();
+                  return yield* decryptCredential({
+                    accountId: account.id,
+                    envelope: {
+                      keyVersion: latestStored.keyVersion,
+                      iv: Base64.encode(latestStored.iv),
+                      ciphertext: Base64.encode(latestStored.cipherBlob),
+                    },
+                    keys: { [latestStored.keyVersion]: kek },
+                  });
+                }),
+              );
+              const parsedLatest = decodeStoredCredentialJson(Redacted.value(latestText));
+              if (Option.isSome(parsedLatest)) {
+                latestCred = parsedLatest.value;
+              }
+            }
+
+            if (
+              latestCred.expiresAt !== undefined &&
+              !needsRefreshAt(latestCred.expiresAt, 5 * 60_000, now)
+            ) {
+              return { ok: true as const, cred: latestCred };
+            }
+
+            const refreshToken = latestCred.refreshToken;
+            if (!refreshToken) {
+              return { ok: true as const, cred: latestCred };
+            }
+
+            const refreshEffect =
+              account.provider === "anthropic"
+                ? refreshAnthropicToken(refreshToken)
+                : account.provider === "openai_codex"
+                  ? refreshOpenAICodexToken(refreshToken)
+                  : account.provider === "antigravity"
+                    ? refreshAntigravityToken(refreshToken)
+                    : undefined;
+
+            if (!refreshEffect) {
+              return { ok: true as const, cred: latestCred };
+            }
+
+            const refreshResult = yield* refreshEffect.pipe(
+              Effect.provide(layerEgress),
+              Effect.result,
+            );
+
+            if (Result.isSuccess(refreshResult)) {
+              const updated = yield* persistOAuthToken({
+                account,
+                existingCred: latestCred,
+                token: refreshResult.success,
+                nowMs: now,
+              });
+              return { ok: true as const, cred: updated };
+            }
+
+            const err = refreshResult.failure;
+            const isTerminal =
+              account.provider === "openai_codex"
+                ? isTerminalOpenAIRefreshError(err)
+                : isTerminalRefreshError(err);
+
+            if (isTerminal) {
+              yield* run(
+                GatewayStore.upsertAccountHealth(
+                  account.id,
+                  {
+                    state: "reauthentication_required",
+                    message: err.message,
+                    detectedAt: now,
+                  },
+                  now,
+                ),
+              );
+              yield* broadcastDelta({
+                _tag: "AccountStateChanged",
+                accountId: account.id,
+                state: "reauthentication_required",
+                disabled: account.disabled,
+                pinned: pinnedAccountName === account.name,
+                health: {
+                  state: "reauthentication_required",
+                  message: err.message,
+                  detectedAt: now,
+                },
+                updatedAt: now,
+              });
+              return { ok: false as const, detail: err.message };
+            }
+
+            if (latestCred.expiresAt !== undefined && latestCred.expiresAt > now) {
+              return { ok: true as const, cred: latestCred };
+            }
+
+            cooldownByAccount.set(account.id, now + TRANSIENT_REFRESH_COOLDOWN_MS);
+            return { ok: false as const, detail: err.message };
+          }),
+        );
+      });
 
       const sweepExpiredLeases = (nowMs: number) => {
         for (const [leaseId, lease] of activeLeases) {
@@ -275,6 +564,19 @@ export const layer = GatewayDO.make(
           };
         });
 
+        const activeLogins: Array<ReloginSessionView> = [];
+        for (const [sessionId, session] of reloginSessions) {
+          const checked = expireReloginSession(session, now);
+          if (!isSessionRetained(checked, now)) {
+            reloginSessions.delete(sessionId);
+            continue;
+          }
+          if (checked !== session) {
+            reloginSessions.set(sessionId, checked);
+          }
+          activeLogins.push(toReloginSessionView(checked));
+        }
+
         const snapshot: GatewaySnapshot = {
           version: 2,
           capturedAt: now,
@@ -282,15 +584,15 @@ export const layer = GatewayDO.make(
           accounts,
           routes,
           egressPolicy,
-          activeLogins: [],
+          activeLogins,
           connectedEnvironments: [...connectedEnvironments.values()],
         };
         return snapshot;
       });
 
-      const doAcquireLease = Effect.fn("GatewayDO.doAcquireLease")(function* (
-        input: LeaseAcquireInput,
-      ) {
+      const doAcquireLease: (input: LeaseAcquireInput) => Call<LeaseAcquireResult> = Effect.fn(
+        "GatewayDO.doAcquireLease",
+      )(function* (input: LeaseAcquireInput) {
         const now = yield* Clock.currentTimeMillis;
         sweepExpiredLeases(now);
         const [accounts, routes, healths, quotas] = yield* run(
@@ -385,6 +687,23 @@ export const layer = GatewayDO.make(
           };
         }
 
+        let cred = parsedCred.value;
+        if (
+          cred.type === "oauth" &&
+          cred.refreshToken &&
+          cred.expiresAt !== undefined &&
+          needsRefreshAt(cred.expiresAt, 5 * 60_000, now)
+        ) {
+          const refreshed = yield* refreshOAuthCredential(chosen, cred);
+          if (!refreshed.ok) {
+            return yield* doAcquireLease({
+              ...input,
+              excludeAccountIds: [...(input.excludeAccountIds ?? []), chosen.id],
+            });
+          }
+          cred = refreshed.cred;
+        }
+
         const leaseBytes = yield* run(
           Effect.flatMap(SecureRandom.SecureRandom, (rng) => rng.randomBytes(12)),
         );
@@ -406,17 +725,6 @@ export const layer = GatewayDO.make(
           updatedAt: now,
         });
 
-        const cred = parsedCred.value;
-        if (
-          cred.type === "oauth" &&
-          cred.expiresAt !== undefined &&
-          needsRefreshAt(cred.expiresAt, 5 * 60_000, now)
-        ) {
-          yield* Effect.logDebug("Leased OAuth credential nearing expiry", {
-            accountId: chosen.id,
-            provider: chosen.provider,
-          });
-        }
         const okResult: LeaseAcquireResult = {
           ok: true,
           lease: {
@@ -469,11 +777,17 @@ export const layer = GatewayDO.make(
       });
 
       const runBackupSnapshot = Effect.fn("GatewayDO.runBackupSnapshot")(function* () {
+        const now = yield* Clock.currentTimeMillis;
         const exported = yield* run(exportGatewaySnapshot());
         yield* backupsBucket.put("snapshots/latest.bin", exported.bytes).pipe(Effect.orDie);
         yield* backupsBucket.put(exported.manifest.key, exported.bytes).pipe(Effect.orDie);
+        lastBackupAt = now;
         backupManifests.unshift(exported.manifest);
         if (backupManifests.length > 50) backupManifests.length = 50;
+        yield* Effect.tryPromise({
+          try: () => state.raw.storage.setAlarm(now + BACKUP_ALARM_INTERVAL_MS),
+          catch: () => undefined,
+        }).pipe(Effect.ignore);
         return exported.manifest;
       });
 
@@ -656,6 +970,352 @@ export const layer = GatewayDO.make(
           Effect.succeed(backupManifests),
         ),
 
+        restoreBackupSnapshot: Effect.fn("GatewayDO.restoreBackupSnapshot")(function* (
+          key?: string,
+        ) {
+          const objectKey = key && key.trim().length > 0 ? key.trim() : "snapshots/latest.bin";
+          const object = yield* backupsBucket.get(objectKey).pipe(Effect.orDie);
+          if (!object) {
+            return {
+              ok: false as const,
+              detail: `Backup object '${objectKey}' not found in R2`,
+            };
+          }
+          const rawBuffer = yield* object.arrayBuffer().pipe(Effect.orDie);
+          const restored = yield* run(restoreGatewaySnapshot(new Uint8Array(rawBuffer)));
+          return { ok: true as const, restored };
+        }),
+
+        startRelogin: Effect.fn("GatewayDO.startRelogin")(function* (input: {
+          readonly accountName: string;
+          readonly method?: ReloginMethod;
+        }) {
+          const now = yield* Clock.currentTimeMillis;
+          const accounts = yield* run(GatewayStore.listAccounts);
+          const account = accounts.find((a) => a.name === input.accountName);
+          if (!account) {
+            return {
+              ok: false as const,
+              code: "account_not_found",
+              detail: `Account '${input.accountName}' not found`,
+            };
+          }
+          if (account.type !== "oauth") {
+            return {
+              ok: false as const,
+              code: "wrong_mode",
+              detail: `Account '${account.name}' uses API key authentication`,
+            };
+          }
+
+          const method = input.method ?? defaultMethodForProvider(account.provider);
+          const sessionId = yield* run(generateSessionId());
+
+          let session: ReloginSession;
+          if (method === "device" || account.provider === "openai_codex") {
+            const deviceRes = yield* requestOpenAIDeviceCode().pipe(
+              Effect.provide(layerEgress),
+              Effect.result,
+            );
+            if (Result.isFailure(deviceRes)) {
+              return {
+                ok: false as const,
+                code: "provider_unavailable",
+                detail: deviceRes.failure.message,
+              };
+            }
+            session = startDeviceRelogin({
+              sessionId,
+              accountName: account.name,
+              provider: account.provider,
+              verificationUri: deviceRes.success.verificationUrl,
+              userCode: deviceRes.success.userCode,
+              deviceAuthId: deviceRes.success.deviceAuthId,
+              pollIntervalMs: deviceRes.success.intervalMs,
+              nowMs: now,
+            });
+          } else {
+            const [pkce, oauthState] = yield* run(
+              Effect.all([generatePkce(), generateOAuthState()]),
+            );
+            const authorizeUrl =
+              account.provider === "antigravity"
+                ? buildAntigravityAuthorizeUrl({ state: oauthState, challenge: pkce.challenge })
+                : buildAnthropicAuthorizeUrl({ state: oauthState, challenge: pkce.challenge });
+            session = startPasteRelogin({
+              sessionId,
+              accountName: account.name,
+              provider: account.provider,
+              authorizeUrl,
+              state: oauthState,
+              pkceVerifier: pkce.verifier,
+              pkceChallenge: pkce.challenge,
+              nowMs: now,
+            });
+          }
+
+          reloginSessions.set(sessionId, session);
+          const view = toReloginSessionView(session);
+          yield* broadcastDelta({ _tag: "LoginSessionUpdated", session: view });
+          return { ok: true as const, session: view };
+        }),
+
+        submitReloginCode: Effect.fn("GatewayDO.submitReloginCode")(function* (input: {
+          readonly sessionId: string;
+          readonly codeOrUrl: string;
+        }) {
+          const now = yield* Clock.currentTimeMillis;
+          const existing = reloginSessions.get(input.sessionId);
+          if (!existing) {
+            return {
+              ok: false as const,
+              code: "session_not_found",
+              detail: "login session not found or expired",
+            };
+          }
+
+          const submitted = submitPasteCode(existing, input.codeOrUrl, now);
+          reloginSessions.set(input.sessionId, submitted.session);
+          if (!submitted.ok) {
+            yield* broadcastDelta({
+              _tag: "LoginSessionUpdated",
+              session: toReloginSessionView(submitted.session),
+            });
+            return {
+              ok: false as const,
+              code: submitted.error.code,
+              detail: submitted.error.detail,
+            };
+          }
+
+          const exchangeRes =
+            submitted.session.provider === "antigravity"
+              ? yield* exchangeAntigravityCode({
+                  code: submitted.code,
+                  verifier: submitted.pkceVerifier,
+                }).pipe(Effect.provide(layerEgress), Effect.result)
+              : yield* exchangeAnthropicCode({
+                  code: submitted.code,
+                  state: submitted.state,
+                  verifier: submitted.pkceVerifier,
+                }).pipe(Effect.provide(layerEgress), Effect.result);
+
+          if (Result.isFailure(exchangeRes)) {
+            const reopened = reopenPasteSession(submitted.session, {
+              kind: "bad_code",
+              nowMs: now,
+            });
+            reloginSessions.set(input.sessionId, reopened);
+            yield* broadcastDelta({
+              _tag: "LoginSessionUpdated",
+              session: toReloginSessionView(reopened),
+            });
+            return {
+              ok: false as const,
+              code: "exchange_failed",
+              detail: exchangeRes.failure.message,
+            };
+          }
+
+          const mismatch = checkIdentityMatch({
+            accountName: submitted.session.accountName,
+            provider: submitted.session.provider,
+            expected: submitted.session.expectedIdentity,
+            actual: exchangeRes.success.identity,
+          });
+          if (mismatch) {
+            const failed: ReloginSession = {
+              ...submitted.session,
+              status: "failed",
+              errorCode: mismatch.code,
+              error: mismatch.detail,
+              updatedAt: now,
+              endedAt: now,
+            };
+            reloginSessions.set(input.sessionId, failed);
+            yield* broadcastDelta({
+              _tag: "LoginSessionUpdated",
+              session: toReloginSessionView(failed),
+            });
+            return { ok: false as const, code: mismatch.code, detail: mismatch.detail };
+          }
+
+          const accounts = yield* run(GatewayStore.listAccounts);
+          const account = accounts.find((a) => a.name === submitted.session.accountName);
+          if (!account) {
+            return {
+              ok: false as const,
+              code: "account_not_found",
+              detail: `Account '${submitted.session.accountName}' no longer exists`,
+            };
+          }
+
+          yield* persistOAuthToken({
+            account,
+            token: exchangeRes.success,
+            nowMs: now,
+          });
+          if (account.pendingLogin) {
+            yield* run(
+              GatewayStore.upsertAccount({ ...account, pendingLogin: false, updatedAt: now }),
+            );
+          }
+
+          const succeeded: ReloginSession = {
+            ...submitted.session,
+            status: "succeeded",
+            updatedAt: now,
+            endedAt: now,
+          };
+          reloginSessions.set(input.sessionId, succeeded);
+          const view = toReloginSessionView(succeeded);
+          yield* broadcastDelta({ _tag: "LoginSessionUpdated", session: view });
+          yield* broadcastDelta({
+            _tag: "AccountStateChanged",
+            accountId: account.id,
+            state: account.disabled ? "paused" : "ready",
+            disabled: account.disabled,
+            pinned: pinnedAccountName === account.name,
+            health: { state: "ok" },
+            updatedAt: now,
+          });
+          yield* runBackupSnapshot();
+          return { ok: true as const, session: view };
+        }),
+
+        pollReloginDevice: Effect.fn("GatewayDO.pollReloginDevice")(function* (input: {
+          readonly sessionId: string;
+        }) {
+          const now = yield* Clock.currentTimeMillis;
+          const existing = reloginSessions.get(input.sessionId);
+          if (!existing || !existing.deviceAuthId || !existing.userCode) {
+            return {
+              ok: false as const,
+              code: "session_not_found",
+              detail: "device login session not found or expired",
+            };
+          }
+
+          const pollRes = yield* pollOpenAIDeviceCode({
+            deviceAuthId: existing.deviceAuthId,
+            userCode: existing.userCode,
+          }).pipe(Effect.provide(layerEgress), Effect.result);
+
+          if (Result.isFailure(pollRes)) {
+            const err = pollRes.failure;
+            const outcome =
+              err._tag === "OpenAIDevicePendingError"
+                ? ({ kind: "pending" } as const)
+                : err._tag === "OpenAIDeviceStatusError" && err.isFinal
+                  ? ({ kind: "denied", detail: err.message } as const)
+                  : ({ kind: "transient_error" } as const);
+            const transition = applyDevicePollOutcome(existing, outcome, now);
+            reloginSessions.set(input.sessionId, transition.session);
+            const view = toReloginSessionView(transition.session);
+            if (transition.action === "stop") {
+              yield* broadcastDelta({ _tag: "LoginSessionUpdated", session: view });
+            }
+            return { ok: true as const, session: view };
+          }
+
+          const transition = applyDevicePollOutcome(existing, { kind: "approved" }, now);
+          reloginSessions.set(input.sessionId, transition.session);
+          if (transition.action !== "exchange") {
+            return { ok: true as const, session: toReloginSessionView(transition.session) };
+          }
+
+          const grantRes = yield* exchangeOpenAIDeviceGrant(pollRes.success).pipe(
+            Effect.provide(layerEgress),
+            Effect.result,
+          );
+          if (Result.isFailure(grantRes)) {
+            const failed: ReloginSession = {
+              ...transition.session,
+              status: "failed",
+              errorCode: "exchange_failed",
+              error: grantRes.failure.message,
+              updatedAt: now,
+              endedAt: now,
+            };
+            reloginSessions.set(input.sessionId, failed);
+            const view = toReloginSessionView(failed);
+            yield* broadcastDelta({ _tag: "LoginSessionUpdated", session: view });
+            return {
+              ok: false as const,
+              code: "exchange_failed",
+              detail: grantRes.failure.message,
+            };
+          }
+
+          const accounts = yield* run(GatewayStore.listAccounts);
+          const account = accounts.find((a) => a.name === existing.accountName);
+          if (!account) {
+            return {
+              ok: false as const,
+              code: "account_not_found",
+              detail: `Account '${existing.accountName}' no longer exists`,
+            };
+          }
+
+          yield* persistOAuthToken({
+            account,
+            token: grantRes.success,
+            nowMs: now,
+          });
+          if (account.pendingLogin) {
+            yield* run(
+              GatewayStore.upsertAccount({ ...account, pendingLogin: false, updatedAt: now }),
+            );
+          }
+
+          const succeeded: ReloginSession = {
+            ...transition.session,
+            status: "succeeded",
+            updatedAt: now,
+            endedAt: now,
+          };
+          reloginSessions.set(input.sessionId, succeeded);
+          const view = toReloginSessionView(succeeded);
+          yield* broadcastDelta({ _tag: "LoginSessionUpdated", session: view });
+          yield* broadcastDelta({
+            _tag: "AccountStateChanged",
+            accountId: account.id,
+            state: account.disabled ? "paused" : "ready",
+            disabled: account.disabled,
+            pinned: pinnedAccountName === account.name,
+            health: { state: "ok" },
+            updatedAt: now,
+          });
+          yield* runBackupSnapshot();
+          return { ok: true as const, session: view };
+        }),
+
+        cancelRelogin: Effect.fn("GatewayDO.cancelRelogin")(function* (input: {
+          readonly sessionId: string;
+        }) {
+          const now = yield* Clock.currentTimeMillis;
+          const existing = reloginSessions.get(input.sessionId);
+          if (!existing) {
+            return {
+              ok: false as const,
+              code: "session_not_found",
+              detail: "login session not found or expired",
+            };
+          }
+          const cancelled = cancelReloginSession(existing, now);
+          reloginSessions.set(input.sessionId, cancelled.session);
+          const view = toReloginSessionView(cancelled.session);
+          yield* broadcastDelta({ _tag: "LoginSessionUpdated", session: view });
+          if (!cancelled.ok) {
+            return {
+              ok: false as const,
+              code: cancelled.error.code,
+              detail: cancelled.error.detail,
+            };
+          }
+          return { ok: true as const, session: view };
+        }),
+
         importLegacyState: Effect.fn("GatewayDO.importLegacyState")(function* (input: {
           readonly configJson: string;
           readonly stateJson?: string;
@@ -680,6 +1340,26 @@ export const layer = GatewayDO.make(
           const snapshot = yield* buildSnapshot();
           yield* socket.send(encodeJsonUnknown({ _tag: "Snapshot", snapshot })).pipe(Effect.ignore);
           return response;
+        }),
+
+        alarm: Effect.fn("GatewayDO.alarm")(function* () {
+          const now = yield* Clock.currentTimeMillis;
+          for (const [sessionId, session] of reloginSessions) {
+            const checked = expireReloginSession(session, now);
+            if (!isSessionRetained(checked, now)) {
+              reloginSessions.delete(sessionId);
+            } else {
+              reloginSessions.set(sessionId, checked);
+            }
+          }
+          if (now - lastBackupAt >= BACKUP_ALARM_INTERVAL_MS) {
+            yield* runBackupSnapshot().pipe(Effect.ignore);
+          } else {
+            yield* Effect.tryPromise({
+              try: () => state.raw.storage.setAlarm(now + BACKUP_ALARM_INTERVAL_MS),
+              catch: () => undefined,
+            }).pipe(Effect.ignore);
+          }
         }),
       };
     });
