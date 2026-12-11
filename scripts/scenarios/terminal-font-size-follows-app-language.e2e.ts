@@ -1,5 +1,6 @@
 import { expect } from "e2e";
 
+import { FORK_MOBILE_DEV_CLIENT } from "../lib/forkMobileClient.ts";
 import { IOS, test } from "./lathe-mobile.ts";
 
 test(
@@ -14,7 +15,9 @@ test(
     await screen.getByText("Terminal work", { exact: false }).first().waitFor({ timeout: 120_000 });
 
     const openSettings = async (page: string) => {
-      await device.openLink(`t3code-dev://settings/${page}`, { app: "com.t3tools.t3code.dev" });
+      await device.openLink(`${FORK_MOBILE_DEV_CLIENT.scheme}://settings/${page}`, {
+        app: FORK_MOBILE_DEV_CLIENT.appId,
+      });
       await device.alert("accept").catch(() => {});
     };
     await openSettings("language");

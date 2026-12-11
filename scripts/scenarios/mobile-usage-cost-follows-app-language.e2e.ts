@@ -6,6 +6,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
 import { MOBILE, MOBILE_LATHE_HOME } from "../e2e.config.ts";
+import { FORK_MOBILE_DEV_CLIENT } from "../lib/forkMobileClient.ts";
 import { IOS, test } from "./lathe-mobile.ts";
 import { rpcClient, runPromise } from "./lathe.ts";
 
@@ -61,11 +62,15 @@ test("Mobile Usage formats costs in German", IOS, async ({ lathe, app, screen, d
   await app.clearState().catch(() => {});
   await lathe.open();
   await screen.getByText("demo", { exact: false }).first().waitFor({ timeout: 120_000 });
-  await device.openLink("t3code-dev://settings/language", { app: "com.t3tools.t3code.dev" });
+  await device.openLink(`${FORK_MOBILE_DEV_CLIENT.scheme}://settings/language`, {
+    app: FORK_MOBILE_DEV_CLIENT.appId,
+  });
   await device.alert("accept").catch(() => {});
   await screen.getByLabel("Deutsch", { exact: true }).tap();
   await screen.getByText("Sprache", { exact: true }).first().waitFor();
-  await device.openLink("t3code-dev://settings/usage?tab=usage", { app: "com.t3tools.t3code.dev" });
+  await device.openLink(`${FORK_MOBILE_DEV_CLIENT.scheme}://settings/usage?tab=usage`, {
+    app: FORK_MOBILE_DEV_CLIENT.appId,
+  });
   await device.alert("accept").catch(() => {});
   const cost = screen.getByText(/^(?:\$0\.02|0,02\s?\$)\*$/);
   await cost.waitFor();

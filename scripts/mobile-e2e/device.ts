@@ -5,10 +5,12 @@ import * as NodePath from "node:path";
 import * as NodeProcess from "node:process";
 import * as Schema from "effect/Schema";
 
+import { FORK_MOBILE_DEV_CLIENT } from "../lib/forkMobileClient.ts";
+
 import type { Snapshot } from "./checks.ts";
 import type { Pose } from "./poses.ts";
 
-export const BUNDLE_ID = "com.t3tools.t3code.dev";
+export const BUNDLE_ID = FORK_MOBILE_DEV_CLIENT.appId;
 
 export interface RunResult {
   readonly code: number;
@@ -181,7 +183,7 @@ export class Device {
       [
         "open",
         BUNDLE_ID,
-        `t3code-dev://expo-development-client/?url=${url}&disableOnboarding=1&disableFab=1&disableAutoLaunch=1`,
+        `${FORK_MOBILE_DEV_CLIENT.scheme}://expo-development-client/?url=${url}&disableOnboarding=1&disableFab=1&disableAutoLaunch=1`,
         // A real keyboard, so the layout under it is what people see.
         ...(this.pose.platform === "android" ? ["--no-test-ime"] : []),
       ],

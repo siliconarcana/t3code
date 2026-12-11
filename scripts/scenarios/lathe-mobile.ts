@@ -8,11 +8,11 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
 import { APP_DIR, MOBILE, MOBILE_LATHE_HOME } from "../e2e.config.ts";
+import { FORK_MOBILE_DEV_CLIENT } from "../lib/forkMobileClient.ts";
 import { run, ScenarioError } from "./shell.ts";
 import { makeState, runPromise, type LatheState } from "./lathe.ts";
 
-const APP_ID = "com.t3tools.t3code.dev";
-const SCHEME = "t3code-dev";
+const { appId: APP_ID, scheme: SCHEME, xcodeName } = FORK_MOBILE_DEV_CLIENT;
 
 export interface MobileLathe extends LatheState {
   /** Installs the dev client if the device lacks it, loads it from Metro, and pairs it. */
@@ -36,7 +36,7 @@ const devClientPath = Effect.gen(function* () {
     yield* HostProcess.HomeDirectory,
     ".cache/t3code/native-clients/artifacts/ios/development",
     fingerprint,
-    "LatheDev.app",
+    `${xcodeName}.app`,
   );
 });
 

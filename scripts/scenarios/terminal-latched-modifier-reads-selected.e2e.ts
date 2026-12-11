@@ -1,6 +1,7 @@
 import { expect } from "e2e";
 
 import { MOBILE } from "../e2e.config.ts";
+import { FORK_MOBILE_DEV_CLIENT } from "../lib/forkMobileClient.ts";
 import { environmentId, runPromise } from "./lathe.ts";
 import { IOS, test } from "./lathe-mobile.ts";
 
@@ -20,9 +21,12 @@ test(
     const environment = await runPromise(
       environmentId(`http://${MOBILE.host}:${MOBILE.serverPort}`),
     );
-    await device.openLink(`t3code-dev://threads/${environment}/${threadId}/terminal`, {
-      app: "com.t3tools.t3code.dev",
-    });
+    await device.openLink(
+      `${FORK_MOBILE_DEV_CLIENT.scheme}://threads/${environment}/${threadId}/terminal`,
+      {
+        app: FORK_MOBILE_DEV_CLIENT.appId,
+      },
+    );
     await device.alert("accept").catch(() => {});
 
     // The keyboard toolbar shows with the software keyboard; ctrl starts past its right edge.

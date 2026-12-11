@@ -16,6 +16,7 @@ import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import { Socket } from "effect/socket";
 
 import { poolError } from "../mobile-e2e/device.ts";
+import { FORK_MOBILE_DEV_CLIENT } from "../lib/forkMobileClient.ts";
 
 const InspectorTargets = Schema.Array(
   Schema.Struct({
@@ -30,8 +31,8 @@ export class DeviceError extends Schema.TaggedError<DeviceError>()("DeviceError"
   cause: Schema.optional(Schema.Defect()),
 }) {}
 
-export const APP_ID = "com.t3tools.t3code.dev";
-export const SCHEME = "t3code-dev";
+export const APP_ID = FORK_MOBILE_DEV_CLIENT.appId;
+export const SCHEME = FORK_MOBILE_DEV_CLIENT.scheme;
 
 export interface ProbeState {
   readonly route: {

@@ -12,6 +12,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Schedule from "effect/Schedule";
 
 import { run, ScenarioError } from "./scenarios/shell.ts";
+import { FORK_MOBILE_DEV_CLIENT } from "./lib/forkMobileClient.ts";
 
 // e2e loads this module for its values, so the paths and the host are resolved once, here.
 const resolved = await Effect.gen(function* () {
@@ -177,7 +178,7 @@ export default {
         session: "lathe-scenarios",
       }),
       app: {
-        bundleId: "com.t3tools.t3code.dev",
+        bundleId: FORK_MOBILE_DEV_CLIENT.appId,
         // Metro starts after the server listens, so it answering means both are up.
         readyUrl: `http://127.0.0.1:${MOBILE.metroPort}/status`,
         command: {

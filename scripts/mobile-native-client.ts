@@ -19,6 +19,8 @@ import { Argument, Command, Flag } from "effect/cli";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
+import { FORK_MOBILE_DEV_CLIENT } from "./lib/forkMobileClient.ts";
+
 export type NativePlatform = "ios" | "android";
 const NativeClientRecord = Schema.Struct({ fingerprint: Schema.String, binary: Schema.String });
 const encodeRecord = Schema.encodeEffect(Schema.fromJsonString(NativeClientRecord));
@@ -152,8 +154,8 @@ const clientApps = {
     name: "expo",
     directory: "apps/mobile",
     packageName: "@lathe/mobile",
-    bundleId: { ios: "com.t3tools.t3code.dev", android: "com.t3tools.t3code.dev" },
-    artifactNames: { ios: "T3CodeDev.app", android: "app-debug.apk" },
+    bundleId: { ios: FORK_MOBILE_DEV_CLIENT.appId, android: FORK_MOBILE_DEV_CLIENT.appId },
+    artifactNames: { ios: `${FORK_MOBILE_DEV_CLIENT.xcodeName}.app`, android: "app-debug.apk" },
     variant: "development",
     install: "vp run mobile:install",
     next: "start Metro with vp run dev:client",
@@ -810,9 +812,9 @@ const buildExpo = Effect.fn("nativeClient.buildExpo")(function* (
     [
       "xcodebuild",
       "-workspace",
-      path.join(app, "ios/T3CodeDev.xcworkspace"),
+      path.join(app, `ios/${FORK_MOBILE_DEV_CLIENT.xcodeName}.xcworkspace`),
       "-scheme",
-      "T3CodeDev",
+      FORK_MOBILE_DEV_CLIENT.xcodeName,
       ...simulatorBuild,
       "-derivedDataPath",
       output,
@@ -1397,7 +1399,7 @@ const installIntoSession = Effect.fn("nativeClient.installIntoSession")(function
         ...(app.name === "nitro"
           ? ["--relaunch", ...server.flatMap((argument) => ["--launch-args", argument])]
           : [
-              `t3code-dev://expo-development-client/?url=${url}&disableOnboarding=1&disableFab=1&disableAutoLaunch=1`,
+              `${FORK_MOBILE_DEV_CLIENT.scheme}://expo-development-client/?url=${url}&disableOnboarding=1&disableFab=1&disableAutoLaunch=1`,
             ]),
         ...target,
       ],

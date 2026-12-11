@@ -27,6 +27,7 @@ import {
   waitForPort,
 } from "./mobile-showcase.ts";
 import { SHOWCASE_ENVIRONMENTS } from "./mobile-showcase-environment.ts";
+import { FORK_MOBILE_DEV_CLIENT } from "./lib/forkMobileClient.ts";
 
 const REPO_ROOT = NodePath.resolve(NodePath.dirname(NodeURL.fileURLToPath(import.meta.url)), "..");
 
@@ -220,7 +221,7 @@ async function main() {
         "start",
         "--dev-client",
         "--scheme",
-        "t3code-dev",
+        FORK_MOBILE_DEV_CLIENT.scheme,
         "--lan",
         "--port",
         String(metroPort),
