@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "sourceRepo": "modelproxy",
+  "files": [
+    "antigravity_translate.json",
+    "billing.json",
+    "codexshim.json",
+    "forecast.json",
+    "jev.json",
+    "message.json",
+    "openai_translate.json",
+    "quota.json",
+    "selector.json"
+  ]
+}

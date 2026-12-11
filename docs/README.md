@@ -69,6 +69,7 @@ anything.
 - [Terminal runtime](./internals/terminal-runtime.md)
 - [Fork schema](./internals/fork-schema.md)
 - [Upstream sync](./internals/fork-upstream-sync.md)
+- [Iris v2 architecture](./internals/iris-v2-architecture.md)
 
 ### Runbooks
 

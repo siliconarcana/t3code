@@ -1,0 +1,97 @@
+{
+  "cases": [
+    {
+      "name": "unchanged_plain_tools",
+      "input": "{\"model\":\"m\",\"input\":[],\"tools\":[{\"type\":\"function\",\"name\":\"shell\",\"parameters\":{\"type\":\"object\"}}],\"tool_choice\":\"auto\"}",
+      "expected": "{\"model\":\"m\",\"input\":[],\"tools\":[{\"type\":\"function\",\"name\":\"shell\",\"parameters\":{\"type\":\"object\"}}],\"tool_choice\":\"auto\"}",
+      "changed": false,
+      "flattened": 0,
+      "shortened": 0,
+      "dropped": null,
+      "reverseMap": null
+    },
+    {
+      "name": "flatten_namespace_and_restore",
+      "input": "{\"model\":\"m\",\"input\":[],\"tools\":[{\"type\":\"function\",\"name\":\"shell\",\"parameters\":{}},{\"type\":\"namespace\",\"name\":\"mcp__calendar\",\"description\":\"Read and manage calendar.\",\"tools\":[{\"type\":\"function\",\"name\":\"create_event\",\"strict\":false,\"parameters\":{\"type\":\"object\"}},{\"type\":\"custom\",\"name\":\"draft\",\"format\":{\"type\":\"text\"}}]}],\"tool_choice\":\"auto\",\"stream\":true}",
+      "expected": "{\"model\":\"m\",\"input\":[],\"tools\":[{\"type\":\"function\",\"name\":\"shell\",\"parameters\":{}},{\"type\":\"function\",\"name\":\"mcp__calendar__create_event\",\"description\":\"mcp__calendar tools: Read and manage calendar.\",\"strict\":false,\"parameters\":{\"type\":\"object\"}},{\"type\":\"custom\",\"name\":\"mcp__calendar__draft\",\"format\":{\"type\":\"text\"}}],\"tool_choice\":\"auto\",\"stream\":true}",
+      "changed": true,
+      "flattened": 2,
+      "shortened": 0,
+      "dropped": null,
+      "reverseMap": {
+        "mcp__calendar__create_event": {
+          "name": "create_event",
+          "namespace": "mcp__calendar"
+        },
+        "mcp__calendar__draft": {
+          "name": "draft",
+          "namespace": "mcp__calendar"
+        }
+      },
+      "restoreIn": "{\"id\":\"resp_1\",\"output\":[{\"type\":\"function_call\",\"name\":\"mcp__calendar__create_event\",\"arguments\":\"{}\",\"call_id\":\"c1\"},{\"type\":\"custom_tool_call\",\"name\":\"mcp__calendar__draft\",\"input\":\"hello\",\"call_id\":\"c2\"}]}",
+      "restoreOut": "{\"id\":\"resp_1\",\"output\":[{\"type\":\"function_call\",\"name\":\"create_event\",\"namespace\":\"mcp__calendar\",\"arguments\":\"{}\",\"call_id\":\"c1\"},{\"type\":\"custom_tool_call\",\"name\":\"draft\",\"namespace\":\"mcp__calendar\",\"input\":\"hello\",\"call_id\":\"c2\"}]}",
+      "streamIn": "event: response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"item\":{\"type\":\"function_call\",\"name\":\"mcp__calendar__create_event\",\"arguments\":\"\",\"call_id\":\"c1\"}}\n\nevent: response.output_item.done\ndata: {\"type\":\"response.output_item.done\",\"item\":{\"type\":\"function_call\",\"name\":\"mcp__calendar__create_event\",\"arguments\":\"{}\",\"call_id\":\"c1\"}}\n\n",
+      "streamOut": "event: response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"item\":{\"type\":\"function_call\",\"name\":\"create_event\",\"namespace\":\"mcp__calendar\",\"arguments\":\"\",\"call_id\":\"c1\"}}\n\nevent: response.output_item.done\ndata: {\"type\":\"response.output_item.done\",\"item\":{\"type\":\"function_call\",\"name\":\"create_event\",\"namespace\":\"mcp__calendar\",\"arguments\":\"{}\",\"call_id\":\"c1\"}}\n\n"
+    },
+    {
+      "name": "default_functions_namespace_bare",
+      "input": "{\"tools\":[{\"type\":\"namespace\",\"name\":\"functions\",\"description\":\"\",\"tools\":[{\"type\":\"function\",\"name\":\"shell\"}]}],\"input\":[{\"type\":\"function_call\",\"name\":\"shell\",\"namespace\":\"functions\",\"arguments\":\"{}\",\"call_id\":\"c1\"}]}",
+      "expected": "{\"tools\":[{\"type\":\"function\",\"name\":\"shell\"}],\"input\":[{\"type\":\"function_call\",\"name\":\"shell\",\"arguments\":\"{}\",\"call_id\":\"c1\"}]}",
+      "changed": true,
+      "flattened": 1,
+      "shortened": 0,
+      "dropped": null,
+      "reverseMap": null
+    },
+    {
+      "name": "drop_hosted_web_search_and_shorten_over_64",
+      "input": "{\"model\":\"m\",\"tools\":[{\"type\":\"web_search\"},{\"type\":\"namespace\",\"name\":\"mcp__very_long_namespace_identifier_for_testing\",\"tools\":[{\"type\":\"function\",\"name\":\"extremely_long_tool_method_name_that_exceeds_sixty_four_characters\"}]}]}",
+      "expected": "{\"model\":\"m\",\"tools\":[{\"type\":\"function\",\"name\":\"mcp__very_long_namespace_identifier_for_testing__extr_c3414b486f\"}]}",
+      "changed": true,
+      "flattened": 1,
+      "shortened": 1,
+      "dropped": ["web_search"],
+      "reverseMap": {
+        "mcp__very_long_namespace_identifier_for_testing__extr_c3414b486f": {
+          "name": "extremely_long_tool_method_name_that_exceeds_sixty_four_characters",
+          "namespace": "mcp__very_long_namespace_identifier_for_testing"
+        }
+      }
+    },
+    {
+      "name": "real_codex_request_tools_snapshot",
+      "input": "{\"model\":\"moonshotai/kimi-k3\",\"instructions\":\"You are Codex, based on GPT-5. You are running as a coding agent in the Codex CLI on a user's computer.\",\"input\":[{\"type\":\"message\",\"role\":\"developer\",\"content\":[{\"type\":\"input_text\",\"text\":\"<permissions instructions>Filesystem sandboxing is workspace-write.</permissions instructions>\"}]},{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"book a meeting and ask the explorer agent to check the repo\"}]},{\"type\":\"reasoning\",\"summary\":[],\"content\":null,\"encrypted_content\":\"gAAAAABo-opaque\"},{\"type\":\"function_call\",\"name\":\"create_event\",\"namespace\":\"mcp__calendar\",\"arguments\":\"{\\\"title\\\":\\\"sync\\\"}\",\"call_id\":\"call_cal_1\"},{\"type\":\"function_call_output\",\"call_id\":\"call_cal_1\",\"output\":\"created event evt_42\"},{\"type\":\"function_call\",\"name\":\"send_message\",\"namespace\":\"collaboration\",\"arguments\":\"{\\\"agent\\\":\\\"explorer\\\",\\\"message\\\":\\\"check the repo\\\"}\",\"call_id\":\"call_agent_1\"},{\"type\":\"function_call_output\",\"call_id\":\"call_agent_1\",\"output\":\"queued\"},{\"type\":\"function_call\",\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":[\\\"ls\\\"]}\",\"call_id\":\"call_shell_1\"},{\"type\":\"function_call_output\",\"call_id\":\"call_shell_1\",\"output\":\"README.md\\n\"},{\"type\":\"custom_tool_call\",\"status\":\"completed\",\"call_id\":\"call_patch_1\",\"name\":\"apply_patch\",\"input\":\"*** Begin Patch\\n*** Add File: a.txt\\n+a\\n*** End Patch\\n\"},{\"type\":\"custom_tool_call_output\",\"call_id\":\"call_patch_1\",\"output\":\"Success. Updated the following files:\\nA a.txt\\n\"},{\"type\":\"custom_tool_call\",\"status\":\"completed\",\"call_id\":\"call_py_1\",\"name\":\"exec\",\"namespace\":\"mcp__python\",\"input\":\"print(1)\"},{\"type\":\"custom_tool_call_output\",\"call_id\":\"call_py_1\",\"name\":\"exec\",\"output\":\"1\\n\"},{\"type\":\"function_call\",\"name\":\"create_event_with_attendees_and_conference_link\",\"namespace\":\"mcp__codex_apps__google_calendar\",\"arguments\":\"{}\",\"call_id\":\"call_gcal_1\"},{\"type\":\"function_call_output\",\"call_id\":\"call_gcal_1\",\"output\":\"ok\"},{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"Booked.\"}]},{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"now search the web for the agenda\"}]}],\"tools\":[{\"type\":\"function\",\"name\":\"shell\",\"description\":\"Runs a shell command and returns its output.\",\"strict\":false,\"parameters\":{\"type\":\"object\",\"properties\":{\"command\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"The command to execute\"},\"workdir\":{\"type\":\"string\"}},\"required\":[\"command\"],\"additionalProperties\":false}},{\"type\":\"function\",\"name\":\"update_plan\",\"description\":\"Updates the task plan.\",\"strict\":false,\"parameters\":{\"type\":\"object\",\"properties\":{\"plan\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"step\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"}},\"required\":[\"step\",\"status\"],\"additionalProperties\":false}}},\"required\":[\"plan\"],\"additionalProperties\":false}},{\"type\":\"custom\",\"name\":\"apply_patch\",\"description\":\"Use the `apply_patch` tool to edit files.\",\"format\":{\"type\":\"grammar\",\"syntax\":\"lark\",\"definition\":\"start: begin_patch hunk+ end_patch\\nbegin_patch: \\\"*** Begin Patch\\\" LF\\n\"}},{\"type\":\"web_search\",\"external_web_access\":false},{\"type\":\"namespace\",\"name\":\"collaboration\",\"description\":\"Tools in the collaboration namespace.\",\"tools\":[{\"type\":\"function\",\"name\":\"followup_task\",\"description\":\"Give a spawned agent a follow-up task.\",\"strict\":false,\"parameters\":{\"type\":\"object\",\"properties\":{\"agent\":{\"type\":\"string\"},\"task\":{\"type\":\"string\"}},\"required\":[\"agent\",\"task\"],\"additionalProperties\":false}},{\"type\":\"function\",\"name\":\"send_message\",\"description\":\"Send a message to another agent.\",\"strict\":false,\"parameters\":{\"type\":\"object\",\"properties\":{\"agent\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}},\"required\":[\"agent\",\"message\"],\"additionalProperties\":false}}]},{\"type\":\"namespace\",\"name\":\"mcp__calendar\",\"description\":\"Tools in the mcp__calendar namespace.\",\"tools\":[{\"type\":\"function\",\"name\":\"create_event\",\"description\":\"Create a calendar event.\",\"strict\":false,\"parameters\":{\"type\":\"object\",\"properties\":{\"title\":{\"type\":\"string\"}},\"required\":[\"title\"]}},{\"type\":\"function\",\"name\":\"list_events\",\"description\":\"List calendar events.\",\"strict\":false,\"parameters\":{\"type\":\"object\",\"properties\":{}}}]},{\"type\":\"namespace\",\"name\":\"mcp__codex_apps__google_calendar\",\"description\":\"Tools in the mcp__codex_apps__google_calendar namespace.\",\"tools\":[{\"type\":\"function\",\"name\":\"create_event_with_attendees_and_conference_link\",\"description\":\"Create an event with attendees.\",\"strict\":false,\"parameters\":{\"type\":\"object\",\"properties\":{}}}]},{\"type\":\"namespace\",\"name\":\"mcp__python\",\"description\":\"Tools in the mcp__python namespace.\",\"tools\":[{\"type\":\"custom\",\"name\":\"exec\",\"description\":\"Run Python source.\",\"format\":{\"type\":\"text\"}}]}],\"tool_choice\":\"auto\",\"parallel_tool_calls\":true,\"reasoning\":{\"effort\":\"medium\",\"summary\":\"auto\"},\"store\":false,\"stream\":true,\"include\":[\"reasoning.encrypted_content\"],\"prompt_cache_key\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"max_output_tokens\":32768}",
+      "expected": "{\"model\":\"moonshotai/kimi-k3\",\"instructions\":\"You are Codex, based on GPT-5. You are running as a coding agent in the Codex CLI on a user's computer.\",\"input\":[{\"type\":\"message\",\"role\":\"developer\",\"content\":[{\"type\":\"input_text\",\"text\":\"<permissions instructions>Filesystem sandboxing is workspace-write.</permissions instructions>\"}]},{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"book a meeting and ask the explorer agent to check the repo\"}]},{\"type\":\"reasoning\",\"summary\":[],\"content\":null,\"encrypted_content\":\"gAAAAABo-opaque\"},{\"type\":\"function_call\",\"name\":\"mcp__calendar__create_event\",\"arguments\":\"{\\\"title\\\":\\\"sync\\\"}\",\"call_id\":\"call_cal_1\"},{\"type\":\"function_call_output\",\"call_id\":\"call_cal_1\",\"output\":\"created event evt_42\"},{\"type\":\"function_call\",\"name\":\"collaboration__send_message\",\"arguments\":\"{\\\"agent\\\":\\\"explorer\\\",\\\"message\\\":\\\"check the repo\\\"}\",\"call_id\":\"call_agent_1\"},{\"type\":\"function_call_output\",\"call_id\":\"call_agent_1\",\"output\":\"queued\"},{\"type\":\"function_call\",\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":[\\\"ls\\\"]}\",\"call_id\":\"call_shell_1\"},{\"type\":\"function_call_output\",\"call_id\":\"call_shell_1\",\"output\":\"README.md\\n\"},{\"type\":\"custom_tool_call\",\"status\":\"completed\",\"call_id\":\"call_patch_1\",\"name\":\"apply_patch\",\"input\":\"*** Begin Patch\\n*** Add File: a.txt\\n+a\\n*** End Patch\\n\"},{\"type\":\"custom_tool_call_output\",\"call_id\":\"call_patch_1\",\"output\":\"Success. Updated the following files:\\nA a.txt\\n\"},{\"type\":\"custom_tool_call\",\"status\":\"completed\",\"call_id\":\"call_py_1\",\"name\":\"mcp__python__exec\",\"input\":\"print(1)\"},{\"type\":\"custom_tool_call_output\",\"call_id\":\"call_py_1\",\"name\":\"mcp__python__exec\",\"output\":\"1\\n\"},{\"type\":\"function_call\",\"name\":\"mcp__codex_apps__google_calendar__create_event_with_a_cce33188e4\",\"arguments\":\"{}\",\"call_id\":\"call_gcal_1\"},{\"type\":\"function_call_output\",\"call_id\":\"call_gcal_1\",\"output\":\"ok\"},{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"Booked.\"}]},{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"now search the web for the agenda\"}]}],\"tools\":[{\"type\":\"function\",\"name\":\"shell\",\"description\":\"Runs a shell command and returns its output.\",\"strict\":false,\"parameters\":{\"type\":\"object\",\"properties\":{\"command\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"The command to execute\"},\"workdir\":{\"type\":\"string\"}},\"required\":[\"command\"],\"additionalProperties\":false}},{\"type\":\"function\",\"name\":\"update_plan\",\"description\":\"Updates the task plan.\",\"strict\":false,\"parameters\":{\"type\":\"object\",\"properties\":{\"plan\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"step\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"}},\"required\":[\"step\",\"status\"],\"additionalProperties\":false}}},\"required\":[\"plan\"],\"additionalProperties\":false}},{\"type\":\"custom\",\"name\":\"apply_patch\",\"description\":\"Use the `apply_patch` tool to edit files.\",\"format\":{\"type\":\"grammar\",\"syntax\":\"lark\",\"definition\":\"start: begin_patch hunk+ end_patch\\nbegin_patch: \\\"*** Begin Patch\\\" LF\\n\"}},{\"type\":\"function\",\"name\":\"collaboration__followup_task\",\"description\":\"Give a spawned agent a follow-up task.\",\"strict\":false,\"parameters\":{\"type\":\"object\",\"properties\":{\"agent\":{\"type\":\"string\"},\"task\":{\"type\":\"string\"}},\"required\":[\"agent\",\"task\"],\"additionalProperties\":false}},{\"type\":\"function\",\"name\":\"collaboration__send_message\",\"description\":\"Send a message to another agent.\",\"strict\":false,\"parameters\":{\"type\":\"object\",\"properties\":{\"agent\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}},\"required\":[\"agent\",\"message\"],\"additionalProperties\":false}},{\"type\":\"function\",\"name\":\"mcp__calendar__create_event\",\"description\":\"Create a calendar event.\",\"strict\":false,\"parameters\":{\"type\":\"object\",\"properties\":{\"title\":{\"type\":\"string\"}},\"required\":[\"title\"]}},{\"type\":\"function\",\"name\":\"mcp__calendar__list_events\",\"description\":\"List calendar events.\",\"strict\":false,\"parameters\":{\"type\":\"object\",\"properties\":{}}},{\"type\":\"function\",\"name\":\"mcp__codex_apps__google_calendar__create_event_with_a_cce33188e4\",\"description\":\"Create an event with attendees.\",\"strict\":false,\"parameters\":{\"type\":\"object\",\"properties\":{}}},{\"type\":\"custom\",\"name\":\"mcp__python__exec\",\"description\":\"Run Python source.\",\"format\":{\"type\":\"text\"}}],\"tool_choice\":\"auto\",\"parallel_tool_calls\":true,\"reasoning\":{\"effort\":\"medium\",\"summary\":\"auto\"},\"store\":false,\"stream\":true,\"include\":[\"reasoning.encrypted_content\"],\"prompt_cache_key\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"max_output_tokens\":32768}",
+      "changed": true,
+      "flattened": 6,
+      "shortened": 1,
+      "dropped": ["web_search"],
+      "reverseMap": {
+        "collaboration__followup_task": {
+          "name": "followup_task",
+          "namespace": "collaboration"
+        },
+        "collaboration__send_message": {
+          "name": "send_message",
+          "namespace": "collaboration"
+        },
+        "mcp__calendar__create_event": {
+          "name": "create_event",
+          "namespace": "mcp__calendar"
+        },
+        "mcp__calendar__list_events": {
+          "name": "list_events",
+          "namespace": "mcp__calendar"
+        },
+        "mcp__codex_apps__google_calendar__create_event_with_a_cce33188e4": {
+          "name": "create_event_with_attendees_and_conference_link",
+          "namespace": "mcp__codex_apps__google_calendar"
+        },
+        "mcp__python__exec": {
+          "name": "exec",
+          "namespace": "mcp__python"
+        }
+      }
+    }
+  ]
+}

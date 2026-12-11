@@ -1,0 +1,90 @@
+{
+  "modelFamilies": {
+    "claude-fable-5-20260901": "fable",
+    "claude-haiku-4-5-20251001": "haiku",
+    "claude-mythos-5": "fable",
+    "claude-opus-4-6": "opus",
+    "claude-sonnet-4-6": "sonnet",
+    "gpt-5.4": ""
+  },
+  "parseAndClassify": [
+    {
+      "name": "percentage_and_unix_reset",
+      "headers": {
+        "anthropic-ratelimit-unified-5h-reset": "1797000000",
+        "anthropic-ratelimit-unified-5h-status": "allowed",
+        "anthropic-ratelimit-unified-5h-utilization": "42.5",
+        "anthropic-ratelimit-unified-7d-reset": "2026-12-18T00:00:00Z",
+        "anthropic-ratelimit-unified-7d-status": "allowed_warning",
+        "anthropic-ratelimit-unified-7d-utilization": "0.81",
+        "anthropic-ratelimit-unified-7d_fable-remaining": "0.25",
+        "anthropic-ratelimit-unified-7d_fable-reset": "1797600000",
+        "anthropic-ratelimit-unified-status": "allowed"
+      },
+      "snapshot": {
+        "Status": "allowed",
+        "Windows": {
+          "5h": {
+            "Key": "5h",
+            "Status": "allowed",
+            "Utilization": 0.425,
+            "HasUtil": true,
+            "ResetAt": "2026-12-11T06:40:00-08:00"
+          },
+          "7d": {
+            "Key": "7d",
+            "Status": "allowed_warning",
+            "Utilization": 0.81,
+            "HasUtil": true,
+            "ResetAt": "2026-12-18T00:00:00Z"
+          },
+          "7d_fable": {
+            "Key": "7d_fable",
+            "Status": "",
+            "Utilization": 0.75,
+            "HasUtil": true,
+            "ResetAt": "2026-12-18T05:20:00-08:00"
+          }
+        }
+      },
+      "classifyKind": "RateLimit",
+      "classifyRetryAfterSeconds": 0
+    },
+    {
+      "name": "quota_rejection_429",
+      "headers": {
+        "anthropic-ratelimit-unified-5h-status": "rejected",
+        "anthropic-ratelimit-unified-5h-utilization": "1.0",
+        "anthropic-ratelimit-unified-status": "rejected",
+        "retry-after": "120"
+      },
+      "snapshot": {
+        "Status": "rejected",
+        "Windows": {
+          "5h": {
+            "Key": "5h",
+            "Status": "rejected",
+            "Utilization": 1,
+            "HasUtil": true,
+            "ResetAt": "0001-01-01T00:00:00Z"
+          }
+        }
+      },
+      "classifyKind": "QuotaRejection",
+      "classifyRetryAfterSeconds": 0
+    },
+    {
+      "name": "transient_rpm_rate_limit_429",
+      "headers": {
+        "anthropic-ratelimit-unified-status": "allowed",
+        "retry-after": "15"
+      },
+      "snapshot": {
+        "Status": "allowed",
+        "Windows": {}
+      },
+      "classifyKind": "RateLimit",
+      "classifyRetryAfterSeconds": 15
+    }
+  ]
+}

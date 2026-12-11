@@ -1,0 +1,137 @@
+{
+  "extract": [
+    {
+      "name": "basic_legacy_user_id",
+      "body": "{\"model\":\"claude-opus-4-6\",\"metadata\":{\"user_id\":\"user_abc_account_11111111-2222-3333-4444-555555555555_session_sess-99\"}}",
+      "model": "claude-opus-4-6",
+      "userId": "user_abc_account_11111111-2222-3333-4444-555555555555_session_sess-99",
+      "sessionId": ""
+    },
+    {
+      "name": "json_user_id",
+      "body": "{\"model\":\"claude-sonnet-4-6[1m]\",\"metadata\":{\"user_id\":\"{\\\"device_id\\\":\\\"d1\\\",\\\"account_uuid\\\":\\\"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\\\",\\\"session_id\\\":\\\"s-42\\\"}\"}}",
+      "model": "claude-sonnet-4-6[1m]",
+      "userId": "{\"device_id\":\"d1\",\"account_uuid\":\"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\",\"session_id\":\"s-42\"}",
+      "sessionId": "s-42"
+    },
+    {
+      "name": "no_metadata",
+      "body": "{\"model\":\"claude-haiku-4-5-20251001\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}",
+      "model": "claude-haiku-4-5-20251001",
+      "userId": "",
+      "sessionId": ""
+    },
+    {
+      "name": "malformed",
+      "body": "{\"model\":",
+      "model": "",
+      "userId": "",
+      "sessionId": ""
+    }
+  ],
+  "insertField": [
+    {
+      "name": "insert_missing_field",
+      "body": "{\"model\":\"m\",\"input\":[]}",
+      "key": "max_output_tokens",
+      "value": "4096",
+      "expected": "{\"max_output_tokens\":4096,\"model\":\"m\",\"input\":[]}",
+      "inserted": true
+    },
+    {
+      "name": "existing_field_untouched",
+      "body": "{\"model\":\"m\",\"max_output_tokens\":1024}",
+      "key": "max_output_tokens",
+      "value": "4096",
+      "expected": "{\"model\":\"m\",\"max_output_tokens\":1024}",
+      "inserted": false
+    },
+    {
+      "name": "empty_object",
+      "body": "{}",
+      "key": "max_output_tokens",
+      "value": "4096",
+      "expected": "{\"max_output_tokens\":4096}",
+      "inserted": true
+    }
+  ],
+  "rewriteAccountUUID": [
+    {
+      "name": "legacy_segment_replaced",
+      "body": "{\"model\":\"m\",\"metadata\":{\"user_id\":\"user_x_account_11111111-2222-3333-4444-555555555555_session_s1\"}}",
+      "uuid": "99999999-8888-7777-6666-555555555555",
+      "expected": "{\"model\":\"m\",\"metadata\":{\"user_id\":\"user_x_account_99999999-8888-7777-6666-555555555555_session_s1\"}}",
+      "unchanged": false
+    },
+    {
+      "name": "legacy_segment_same_noop",
+      "body": "{\"model\":\"m\",\"metadata\":{\"user_id\":\"user_x_account_11111111-2222-3333-4444-555555555555_session_s1\"}}",
+      "uuid": "11111111-2222-3333-4444-555555555555",
+      "expected": "{\"model\":\"m\",\"metadata\":{\"user_id\":\"user_x_account_11111111-2222-3333-4444-555555555555_session_s1\"}}",
+      "unchanged": true
+    },
+    {
+      "name": "json_user_id_replaced",
+      "body": "{\"model\":\"m\",\"metadata\":{\"user_id\":\"{\\\"account_uuid\\\":\\\"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\\\",\\\"session_id\\\":\\\"s1\\\"}\"}}",
+      "uuid": "12345678-1234-1234-1234-1234567890ab",
+      "expected": "{\"model\":\"m\",\"metadata\":{\"user_id\":\"{\\\"account_uuid\\\":\\\"12345678-1234-1234-1234-1234567890ab\\\",\\\"session_id\\\":\\\"s1\\\"}\"}}",
+      "unchanged": false
+    },
+    {
+      "name": "empty_uuid_noop",
+      "body": "{\"model\":\"m\",\"metadata\":{\"user_id\":\"user_x_account_11111111-2222-3333-4444-555555555555_session_s1\"}}",
+      "uuid": "",
+      "expected": "{\"model\":\"m\",\"metadata\":{\"user_id\":\"user_x_account_11111111-2222-3333-4444-555555555555_session_s1\"}}",
+      "unchanged": true
+    },
+    {
+      "name": "no_uuid_in_body",
+      "body": "{\"model\":\"m\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}",
+      "uuid": "12345678-1234-1234-1234-1234567890ab",
+      "expected": "{\"model\":\"m\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}",
+      "unchanged": true
+    }
+  ],
+  "setModel": [
+    {
+      "name": "simple_rename",
+      "body": "{\"model\":\"claude-opus-4-6\",\"max_tokens\":100}",
+      "target": "gpt-5.4",
+      "expected": "{\"model\":\"gpt-5.4\",\"max_tokens\":100}",
+      "ok": true
+    },
+    {
+      "name": "nested_model_preserved",
+      "body": "{\"messages\":[{\"role\":\"user\",\"content\":\"{\\\"model\\\":\\\"other\\\"}\"}],\"model\":\"claude-opus-4-6\"}",
+      "target": "openrouter/model",
+      "expected": "{\"messages\":[{\"role\":\"user\",\"content\":\"{\\\"model\\\":\\\"other\\\"}\"}],\"model\":\"openrouter/model\"}",
+      "ok": true
+    },
+    {
+      "name": "already_target",
+      "body": "{\"model\":\"same\",\"max_tokens\":10}",
+      "target": "same",
+      "expected": "{\"model\":\"same\",\"max_tokens\":10}",
+      "ok": true
+    },
+    {
+      "name": "missing_model",
+      "body": "{\"max_tokens\":10}",
+      "target": "gpt-5.4",
+      "expected": "{\"max_tokens\":10}",
+      "ok": false
+    }
+  ],
+  "stripModelSuffix": [
+    {
+      "name": "strip_1m_suffix",
+      "body": "{\"model\":\"claude-opus-4-6[1m]\",\"max_tokens\":100}",
+      "expected": "{\"model\":\"claude-opus-4-6\",\"max_tokens\":100}"
+    },
+    {
+      "name": "no_suffix_unchanged",
+      "body": "{\"model\":\"claude-opus-4-6\",\"max_tokens\":100}",
+      "expected": "{\"model\":\"claude-opus-4-6\",\"max_tokens\":100}"
+    }
+  ]
+}

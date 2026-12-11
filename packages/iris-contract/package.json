@@ -1,0 +1,51 @@
+{
+  "name": "@lathe/iris-contract",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    },
+    "./backup": {
+      "types": "./src/backup.ts",
+      "import": "./src/backup.ts"
+    },
+    "./connect": {
+      "types": "./src/connect.ts",
+      "import": "./src/connect.ts"
+    },
+    "./events": {
+      "types": "./src/events.ts",
+      "import": "./src/events.ts"
+    },
+    "./relogin": {
+      "types": "./src/relogin.ts",
+      "import": "./src/relogin.ts"
+    },
+    "./rpc": {
+      "types": "./src/rpc.ts",
+      "import": "./src/rpc.ts"
+    },
+    "./spend": {
+      "types": "./src/spend.ts",
+      "import": "./src/spend.ts"
+    },
+    "./status": {
+      "types": "./src/status.ts",
+      "import": "./src/status.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  },
+  "dependencies": {
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
