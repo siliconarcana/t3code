@@ -21,6 +21,7 @@ import * as Option from "effect/Option";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Schema from "effect/Schema";
 
+import { getAccessToken, refreshAccessToken } from "../auth/oidc.ts";
 import {
   applyGatewayDelta,
   gatewayConnectionStatusAtom,
@@ -41,6 +42,7 @@ const decodeWsEnvelope = Schema.decodeUnknownOption(WsEnvelopeSchema);
 export interface IrisRpcClientOptions {
   readonly baseUrl?: string;
   readonly getToken?: () => string | undefined;
+  readonly onUnauthorized?: () => Promise<string | undefined>;
   readonly fetcher?: typeof fetch;
 }
 
@@ -75,19 +77,28 @@ export function createIrisRpcClient(options: IrisRpcClientOptions = {}) {
   const runFetch = options.fetcher ?? fetch;
 
   async function call<TResponse>(procedure: string, payload?: unknown): Promise<TResponse> {
-    const headers: Record<string, string> = {
-      "content-type": "application/json",
+    const send = async (tokenOverride?: string) => {
+      const headers: Record<string, string> = {
+        "content-type": "application/json",
+      };
+      const token = tokenOverride ?? options.getToken?.();
+      if (token) {
+        headers.authorization = `Bearer ${token}`;
+      }
+      return runFetch(`${base}/v2/rpc/${encodeURIComponent(procedure)}`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload ?? {}),
+      });
     };
-    const token = options.getToken?.();
-    if (token) {
-      headers.authorization = `Bearer ${token}`;
-    }
 
-    const res = await runFetch(`${base}/v2/rpc/${encodeURIComponent(procedure)}`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload ?? {}),
-    });
+    let res = await send();
+    if (res.status === 401 && options.onUnauthorized) {
+      const refreshed = await options.onUnauthorized();
+      if (refreshed) {
+        res = await send(refreshed);
+      }
+    }
 
     if (!res.ok) {
       let code = "http_error";
@@ -168,7 +179,10 @@ export function createIrisRpcClient(options: IrisRpcClientOptions = {}) {
 
 export type IrisRpcClient = ReturnType<typeof createIrisRpcClient>;
 
-export const irisRpcClient: IrisRpcClient = createIrisRpcClient();
+export const irisRpcClient: IrisRpcClient = createIrisRpcClient({
+  getToken: getAccessToken,
+  onUnauthorized: async () => (await refreshAccessToken())?.accessToken,
+});
 
 export function applyWsFrameToRegistry(registry: AtomRegistry.AtomRegistry, raw: string): boolean {
   const parsed = decodeWsEnvelope(raw);
@@ -193,7 +207,7 @@ export function applyWsFrameToRegistry(registry: AtomRegistry.AtomRegistry, raw:
 
 export function connectGatewayWebSocket(params: {
   readonly registry: AtomRegistry.AtomRegistry;
-  readonly wsUrl: string;
+  readonly wsUrl: string | (() => string | undefined);
 }): () => void {
   let closed = false;
   let attempt = 0;
@@ -202,9 +216,15 @@ export function connectGatewayWebSocket(params: {
 
   const connect = () => {
     if (closed) return;
+    const resolvedUrl = typeof params.wsUrl === "function" ? params.wsUrl() : params.wsUrl;
+    if (!resolvedUrl) {
+      params.registry.set(gatewayConnectionStatusAtom, "reconnecting");
+      timer = setTimeout(connect, 1_500);
+      return;
+    }
     params.registry.set(gatewayConnectionStatusAtom, attempt === 0 ? "connecting" : "reconnecting");
 
-    const ws = new WebSocket(params.wsUrl);
+    const ws = new WebSocket(resolvedUrl);
     socket = ws;
 
     ws.onopen = () => {
