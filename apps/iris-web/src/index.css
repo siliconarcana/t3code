@@ -1,5 +1,328 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light dark;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "Inter Variable", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Lathe light tokens */
+  --background: #ffffff;
+  --foreground: #18181b;
+  --card: #fafafa;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --border: #e4e4e7;
+  --input: #d4d4d8;
+  --ring: var(--primary);
+  --success: #10b981;
+  --success-foreground: #047857;
+  --warning: #f59e0b;
+  --warning-foreground: #b45309;
+  --warning-surface: color-mix(in srgb, var(--warning) 10%, transparent);
+  --destructive: #ef4444;
+  --destructive-foreground: #b91c1c;
+  --destructive-surface: color-mix(in srgb, var(--destructive) 8%, transparent);
+  --info: #3b82f6;
+  --info-foreground: #1d4ed8;
+  --radius: 10px;
+
+  /* Semantic foreground hierarchy and hairline geometry */
+  --fg-soft: color-mix(in srgb, var(--foreground) 68%, transparent);
+  --fg-faint: color-mix(in srgb, var(--foreground) 48%, transparent);
+  --line: var(--border);
+  --track: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --fill: color-mix(in srgb, var(--foreground) 55%, transparent);
+
+  /* CVD-validated provider palette (light) */
+  --c-claude: #eb6834;
+  --c-codex: #2a78d6;
+  --c-ag: #1baf7a;
+  --c-or: #6250d6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    color-scheme: dark;
+    --background: #000000;
+    --foreground: #f5f5f5;
+    --card: #0e0e10;
+    --card-foreground: #f5f5f5;
+    --popover: #111114;
+    --popover-foreground: #f5f5f5;
+    --primary: oklch(0.571 0.21 264);
+    --primary-foreground: #ffffff;
+    --secondary: rgb(255 255 255 / 5%);
+    --secondary-foreground: #f5f5f5;
+    --muted: rgb(255 255 255 / 4%);
+    --muted-foreground: #a3a3a3;
+    --border: rgb(255 255 255 / 9%);
+    --input: rgb(255 255 255 / 13%);
+    --success: #3ecf8e;
+    --success-foreground: #34d399;
+    --warning: #f2a93b;
+    --warning-foreground: #fbbf24;
+    --warning-surface: color-mix(in srgb, var(--warning) 14%, transparent);
+    --destructive: #f2555a;
+    --destructive-foreground: #f87171;
+    --destructive-surface: color-mix(in srgb, var(--destructive) 14%, transparent);
+    --info: #5aa9ff;
+    --info-foreground: #60a5fa;
+
+    /* CVD-validated provider palette (dark) */
+    --c-claude: #d95926;
+    --c-codex: #3987e5;
+    --c-ag: #199e70;
+    --c-or: #9085e9;
+  }
+}
+
+.dark {
   color-scheme: dark;
+  --background: #000000;
+  --foreground: #f5f5f5;
+  --card: #0e0e10;
+  --card-foreground: #f5f5f5;
+  --popover: #111114;
+  --popover-foreground: #f5f5f5;
+  --primary: oklch(0.571 0.21 264);
+  --primary-foreground: #ffffff;
+  --secondary: rgb(255 255 255 / 5%);
+  --secondary-foreground: #f5f5f5;
+  --muted: rgb(255 255 255 / 4%);
+  --muted-foreground: #a3a3a3;
+  --border: rgb(255 255 255 / 9%);
+  --input: rgb(255 255 255 / 13%);
+  --success: #3ecf8e;
+  --success-foreground: #34d399;
+  --warning: #f2a93b;
+  --warning-foreground: #fbbf24;
+  --warning-surface: color-mix(in srgb, var(--warning) 14%, transparent);
+  --destructive: #f2555a;
+  --destructive-foreground: #f87171;
+  --destructive-surface: color-mix(in srgb, var(--destructive) 14%, transparent);
+  --info: #5aa9ff;
+  --info-foreground: #60a5fa;
+  --c-claude: #d95926;
+  --c-codex: #3987e5;
+  --c-ag: #199e70;
+  --c-or: #9085e9;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+.iris-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.iris-mono {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.iris-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--foreground);
+  border-radius: 6px;
+  padding: 4px 11px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    opacity 120ms ease;
+}
+
+.iris-btn:hover:not(:disabled) {
+  background: var(--secondary);
+  border-color: color-mix(in srgb, var(--foreground) 20%, transparent);
+}
+
+.iris-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.iris-btn-primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: transparent;
+}
+
+.iris-btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 90%, var(--foreground));
+  border-color: transparent;
+}
+
+.iris-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--fg-soft);
+}
+
+.iris-btn-ghost:hover:not(:disabled) {
+  background: var(--secondary);
+  color: var(--foreground);
+  border-color: transparent;
+}
+
+.iris-btn-danger {
+  color: var(--destructive);
+  border-color: color-mix(in srgb, var(--destructive) 35%, var(--line));
+}
+
+.iris-btn-danger:hover:not(:disabled) {
+  background: var(--destructive-surface);
+}
+
+.iris-seg {
+  display: inline-flex;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.iris-seg-btn {
+  border: 0;
+  background: transparent;
+  border-radius: 5px;
+  padding: 2px 10px;
+  font-size: 12.5px;
+  color: var(--fg-soft);
+  white-space: nowrap;
+}
+
+.iris-seg-btn[data-active="true"] {
+  background: color-mix(in srgb, var(--foreground) 14%, transparent);
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.iris-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12.5px;
+  color: var(--fg-soft);
+  white-space: nowrap;
+}
+
+.iris-chip[data-active="true"] {
+  border-color: color-mix(in srgb, var(--primary) 60%, transparent);
+  color: var(--foreground);
+}
+
+.iris-tag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11.5px;
+  color: var(--fg-soft);
+  background: var(--secondary);
+  padding: 0 6px;
+  border-radius: 9px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.iris-tag-primary {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.iris-switch {
+  width: 34px;
+  height: 19px;
+  border-radius: 999px;
+  border: 0;
+  padding: 0;
+  background: color-mix(in srgb, var(--foreground) 18%, transparent);
+  position: relative;
+  flex: none;
+  transition: background 150ms ease;
+}
+
+.iris-switch[data-checked],
+.iris-switch[aria-checked="true"] {
+  background: var(--primary);
+}
+
+.iris-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--foreground);
+  transition:
+    left 150ms ease,
+    background 150ms ease;
+}
+
+.iris-switch[data-checked] .iris-switch-thumb,
+.iris-switch[aria-checked="true"] .iris-switch-thumb {
+  left: 17px;
+  background: var(--primary-foreground);
+}
+
+.iris-input {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 13px;
+  color: var(--foreground);
+}
+
+.iris-input:focus {
+  outline: none;
+  border-color: var(--ring);
+}
+
+/* Container-adaptive /mini companion layout */
+.iris-mini-container {
+  container-type: inline-size;
 }

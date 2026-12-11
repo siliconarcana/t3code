@@ -1,8 +1,11 @@
-import type { GatewayDelta } from "@lathe/iris-contract/events";
+import type { GatewayDelta, LogEntrySummary } from "@lathe/iris-contract/events";
+import { defaultIrisSettings, type IrisSettings } from "@lathe/iris-contract/settings";
 import type { GatewaySnapshot } from "@lathe/iris-contract/status";
 import * as Atom from "effect/reactivity/Atom";
 
 export type GatewayConnectionStatus = "disconnected" | "connecting" | "connected" | "reconnecting";
+
+export const MAX_RECENT_LOGS = 200;
 
 export const gatewayConnectionStatusAtom = Atom.keepAlive(
   Atom.make<GatewayConnectionStatus>("disconnected"),
@@ -10,9 +13,41 @@ export const gatewayConnectionStatusAtom = Atom.keepAlive(
 
 export const gatewaySnapshotAtom = Atom.keepAlive(Atom.make<GatewaySnapshot | null>(null));
 
+export const recentLogsAtom = Atom.keepAlive(Atom.make<ReadonlyArray<LogEntrySummary>>([]));
+
 export const inflightTotalAtom = Atom.make((get) => get(gatewaySnapshotAtom)?.inflightTotal ?? 0);
 
 export const accountsCountAtom = Atom.make((get) => get(gatewaySnapshotAtom)?.accounts.length ?? 0);
+
+export const irisSettingsAtom = Atom.make<IrisSettings>(
+  (get) => get(gatewaySnapshotAtom)?.settings ?? defaultIrisSettings(),
+);
+
+export const attentionAccountsAtom = Atom.make((get) =>
+  (get(gatewaySnapshotAtom)?.accounts ?? []).filter(
+    (account) =>
+      account.state === "reauthentication_required" || account.state === "entitlement_suspended",
+  ),
+);
+
+export function mergeRecentLogs(
+  existing: ReadonlyArray<LogEntrySummary>,
+  incoming: ReadonlyArray<LogEntrySummary>,
+  maxItems: number = MAX_RECENT_LOGS,
+): ReadonlyArray<LogEntrySummary> {
+  const byId = new Map<string, LogEntrySummary>();
+  for (const item of incoming) {
+    byId.set(item.id, item);
+  }
+  for (const item of existing) {
+    if (!byId.has(item.id)) {
+      byId.set(item.id, item);
+    }
+  }
+  const merged = [...byId.values()];
+  merged.sort((a, b) => b.timestampMs - a.timestampMs);
+  return merged.slice(0, maxItems);
+}
 
 export function applyGatewayDelta(snapshot: GatewaySnapshot, delta: GatewayDelta): GatewaySnapshot {
   switch (delta._tag) {

@@ -1,6 +1,13 @@
-import type { BackupSnapshotManifest } from "@lathe/iris-contract/backup";
-import { GatewayDelta } from "@lathe/iris-contract/events";
+import type {
+  BackupRestoreResult,
+  BackupSnapshotManifest,
+  LegacyImportPreview,
+  LegacyImportResult,
+} from "@lathe/iris-contract/backup";
+import type { ConnectedEnvironmentView } from "@lathe/iris-contract/connect";
+import { GatewayDelta, type LogEntrySummary } from "@lathe/iris-contract/events";
 import type { ReloginMethod, ReloginSessionView } from "@lathe/iris-contract/relogin";
+import type { IrisSettings, IrisSettingsPatch } from "@lathe/iris-contract/settings";
 import type { SpendRollupQuery, SpendRollupResponse } from "@lathe/iris-contract/spend";
 import {
   type EgressMode,
@@ -18,6 +25,8 @@ import {
   applyGatewayDelta,
   gatewayConnectionStatusAtom,
   gatewaySnapshotAtom,
+  mergeRecentLogs,
+  recentLogsAtom,
 } from "../state/gatewayAtoms.ts";
 
 const WsEnvelopeSchema = Schema.fromJsonString(
@@ -43,6 +52,22 @@ export class IrisApiError extends Schema.TaggedError<IrisApiError>()("IrisApiErr
   override get message(): string {
     return `${this.code} (${this.status}): ${this.detail}`;
   }
+}
+
+type ReloginEnvelope =
+  | ReloginSessionView
+  | { readonly ok: true; readonly session: ReloginSessionView };
+
+function unwrapReloginSession(raw: ReloginEnvelope): ReloginSessionView {
+  if ("session" in raw) return raw.session;
+  return raw;
+}
+
+export interface ListRecentRequestsParams {
+  readonly limit?: number;
+  readonly provider?: ProviderId;
+  readonly account?: string;
+  readonly statusMin?: number;
 }
 
 export function createIrisRpcClient(options: IrisRpcClientOptions = {}) {
@@ -103,19 +128,47 @@ export function createIrisRpcClient(options: IrisRpcClientOptions = {}) {
         "gateway.redeemResetCredit",
         params,
       ),
-    startRelogin: (accountName: string, method: ReloginMethod) =>
-      call<ReloginSessionView>("gateway.startRelogin", { accountName, method }),
-    submitReloginCode: (sessionId: string, codeOrUrl: string) =>
-      call<ReloginSessionView>("gateway.submitReloginCode", { sessionId, codeOrUrl }),
+    startRelogin: async (accountName: string, method?: ReloginMethod) =>
+      unwrapReloginSession(
+        await call<ReloginEnvelope>("gateway.startRelogin", {
+          accountName,
+          ...(method !== undefined ? { method } : {}),
+        }),
+      ),
+    submitReloginCode: async (sessionId: string, codeOrUrl: string) =>
+      unwrapReloginSession(
+        await call<ReloginEnvelope>("gateway.submitReloginCode", { sessionId, codeOrUrl }),
+      ),
+    pollReloginDevice: async (sessionId: string) =>
+      unwrapReloginSession(await call<ReloginEnvelope>("gateway.pollReloginDevice", { sessionId })),
     cancelRelogin: (sessionId: string) =>
-      call<{ readonly cancelled: boolean }>("gateway.cancelRelogin", { sessionId }),
+      call<{ readonly ok?: boolean; readonly cancelled?: boolean }>("gateway.cancelRelogin", {
+        sessionId,
+      }),
+    getSettings: () => call<IrisSettings>("gateway.getSettings"),
+    updateSettings: (patch: IrisSettingsPatch) =>
+      call<IrisSettings>("gateway.updateSettings", patch),
+    listRecentRequests: (params: ListRecentRequestsParams = {}) =>
+      call<ReadonlyArray<LogEntrySummary>>("logs.listRecentRequests", params),
     querySpendRollups: (query: SpendRollupQuery) =>
       call<SpendRollupResponse>("logs.querySpendRollups", query),
+    listEnvironments: () =>
+      call<ReadonlyArray<ConnectedEnvironmentView>>("connect.listEnvironments"),
     createBackupSnapshot: () => call<BackupSnapshotManifest>("ops.createBackupSnapshot"),
     listBackupSnapshots: () =>
       call<ReadonlyArray<BackupSnapshotManifest>>("ops.listBackupSnapshots"),
+    restoreBackupSnapshot: (key?: string) =>
+      call<BackupRestoreResult>("ops.restoreBackupSnapshot", key !== undefined ? { key } : {}),
+    previewLegacyImport: (params: { readonly configJson: string; readonly stateJson?: string }) =>
+      call<LegacyImportPreview>("ops.previewLegacyImport", params),
+    importLegacyState: (params: { readonly configJson: string; readonly stateJson?: string }) =>
+      call<LegacyImportResult>("ops.importLegacyState", params),
   };
 }
+
+export type IrisRpcClient = ReturnType<typeof createIrisRpcClient>;
+
+export const irisRpcClient: IrisRpcClient = createIrisRpcClient();
 
 export function applyWsFrameToRegistry(registry: AtomRegistry.AtomRegistry, raw: string): boolean {
   const parsed = decodeWsEnvelope(raw);
@@ -125,6 +178,11 @@ export function applyWsFrameToRegistry(registry: AtomRegistry.AtomRegistry, raw:
   if (envelope._tag === "Snapshot") {
     registry.set(gatewaySnapshotAtom, envelope.snapshot);
     return true;
+  }
+
+  if (envelope.delta._tag === "LogEntryAppended") {
+    const existing = registry.get(recentLogsAtom);
+    registry.set(recentLogsAtom, mergeRecentLogs(existing, [envelope.delta.entry]));
   }
 
   const current = registry.get(gatewaySnapshotAtom);
