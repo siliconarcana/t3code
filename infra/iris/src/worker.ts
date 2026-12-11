@@ -119,6 +119,52 @@ const SpendQueryPayload = Schema.Struct({
   accountType: Schema.optional(Schema.Literals(["oauth", "api_key"])),
   identity: Schema.optional(Schema.String),
 });
+const ImportHistoricalRollupsPayload = Schema.Struct({
+  batchId: Schema.String,
+  rows: Schema.Array(
+    Schema.Struct({
+      hourMs: Schema.Int,
+      kind: Schema.String,
+      provider: ProviderId,
+      model: Schema.String,
+      account: Schema.String,
+      accountType: Schema.Literals(["oauth", "api_key"]),
+      identity: Schema.String,
+      reqCount: Schema.Int,
+      errCount: Schema.Int,
+      inputTokens: Schema.Int,
+      outputTokens: Schema.Int,
+      cacheReadTokens: Schema.Int,
+      cacheCreationTokens: Schema.Int,
+      costUsd: Schema.Number,
+      costUnknownCount: Schema.Int,
+      questions: Schema.Int,
+    }),
+  ),
+});
+const ImportHistoricalRequestsPayload = Schema.Struct({
+  rows: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      timestampMs: Schema.Int,
+      kind: Schema.String,
+      provider: ProviderId,
+      model: Schema.String,
+      account: Schema.String,
+      accountType: Schema.Literals(["oauth", "api_key"]),
+      identity: Schema.String,
+      status: Schema.Int,
+      latencyMs: Schema.Int,
+      inputTokens: Schema.Int,
+      outputTokens: Schema.Int,
+      cacheReadTokens: Schema.Int,
+      cacheCreationTokens: Schema.Int,
+      costUsd: Schema.optional(Schema.Number),
+      questions: Schema.optional(Schema.Int),
+      error: Schema.optional(Schema.String),
+    }),
+  ),
+});
 
 const decodePinPayload = Schema.decodeUnknownOption(PinAccountPayload);
 const decodeSetDisabledPayload = Schema.decodeUnknownOption(SetDisabledPayload);
@@ -134,6 +180,12 @@ const decodeRedeemResetCreditPayload = Schema.decodeUnknownOption(RedeemResetCre
 const decodeUpdateSettingsPayload = Schema.decodeUnknownOption(IrisSettingsPatch);
 const decodeListRecentRequestsPayload = Schema.decodeUnknownOption(ListRecentRequestsPayload);
 const decodeSpendQueryPayload = Schema.decodeUnknownOption(SpendQueryPayload);
+const decodeImportHistoricalRollupsPayload = Schema.decodeUnknownOption(
+  ImportHistoricalRollupsPayload,
+);
+const decodeImportHistoricalRequestsPayload = Schema.decodeUnknownOption(
+  ImportHistoricalRequestsPayload,
+);
 const decodeJsonUnknown = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
 
 function constantTimeStringEqual(a: string, b: string): boolean {
@@ -793,6 +845,52 @@ export const layer = IrisWorker.make(
                       ? { stateJson: payload.value.stateJson }
                       : {}),
                   }),
+                ),
+              );
+            }
+            case "ops.importHistoricalRollups": {
+              const payload = decodeImportHistoricalRollupsPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid importHistoricalRollups payload" },
+                  { status: 400 },
+                );
+              }
+              return HttpServerResponse.jsonUnsafe(
+                yield* provideAlchemy(getLogStub().importSpendRollupsBatch(payload.value)),
+              );
+            }
+            case "ops.importHistoricalRequests": {
+              const payload = decodeImportHistoricalRequestsPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid importHistoricalRequests payload" },
+                  { status: 400 },
+                );
+              }
+              return HttpServerResponse.jsonUnsafe(
+                yield* provideAlchemy(
+                  getLogStub().importHistoricalRequestsBatch(
+                    payload.value.rows.map((r) => ({
+                      id: r.id,
+                      timestampMs: r.timestampMs,
+                      kind: r.kind,
+                      provider: r.provider,
+                      model: r.model,
+                      account: r.account,
+                      accountType: r.accountType,
+                      identity: r.identity,
+                      status: r.status,
+                      latencyMs: r.latencyMs,
+                      inputTokens: r.inputTokens,
+                      outputTokens: r.outputTokens,
+                      cacheReadTokens: r.cacheReadTokens,
+                      cacheCreationTokens: r.cacheCreationTokens,
+                      ...(r.costUsd !== undefined ? { costUsd: r.costUsd } : {}),
+                      ...(r.questions !== undefined ? { questions: r.questions } : {}),
+                      ...(r.error !== undefined ? { error: r.error } : {}),
+                    })),
+                  ),
                 ),
               );
             }
