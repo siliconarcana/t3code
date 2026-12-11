@@ -6,6 +6,7 @@ import { EgressMode, ProviderId, Route, RouteKind } from "@lathe/iris-contract/s
 import { IRIS_EGRESS_ALLOWED_HOSTS } from "@lathe/iris-core/egress/hmac";
 import * as Alchemy from "alchemy";
 import * as Cause from "effect/Cause";
+import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
 import * as Digest from "effect/crypto/Digest";
 import * as Mac from "effect/crypto/Mac";
@@ -45,6 +46,8 @@ import * as GatewayDO from "./do/GatewayDO.ts";
 import * as HookInboxDO from "./do/HookInboxDO.ts";
 import * as LogDO from "./do/LogDO.ts";
 import { makeEgressTransportLayer } from "./egress/EgressTransportLive.ts";
+import { renderIrisPrometheusMetrics } from "./o11y/metrics.ts";
+import { exportOtlpSpan } from "./o11y/otlp.ts";
 import {
   handleAnthropicMessages,
   handleAntigravityRequest,
@@ -135,6 +138,15 @@ const decodeSpendQueryPayload = Schema.decodeUnknownOption(SpendQueryPayload);
 const decodeJsonUnknown = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
 const encodeJsonUnknown = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 
+function constantTimeStringEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 const PushJobSigningSecret = Alchemy.makeRandom("IrisPushJobSigningSecret", { bytes: 32 });
 
 export class IrisWorker extends Cloudflare.Worker<IrisWorker, {}>()("IrisWorker") {}
@@ -152,6 +164,7 @@ export const layer = IrisWorker.make(
         notFoundHandling: "single-page-application" as const,
         runWorkerFirst: [
           "/healthz",
+          "/metrics",
           "/v1/*",
           "/v2/*",
           "/alpha/*",
@@ -203,6 +216,15 @@ export const layer = IrisWorker.make(
       Config.withDefault("typesafe/jev-1.13"),
       Effect.orDie,
     );
+    const metricsTokenOption = yield* Config.option(Config.Redacted("IRIS_METRICS_TOKEN")).pipe(
+      Effect.orDie,
+    );
+    const otlpEndpointOption = yield* Config.option(
+      Config.String("OTEL_EXPORTER_OTLP_ENDPOINT"),
+    ).pipe(Effect.orDie);
+    const otlpAuthHeaderOption = yield* Config.option(
+      Config.Redacted("OTEL_EXPORTER_OTLP_AUTH_HEADER"),
+    ).pipe(Effect.orDie);
 
     void apnsSender;
     void fcmSender;
@@ -403,6 +425,66 @@ export const layer = IrisWorker.make(
           loggedRequests: requestCount,
           connectedEnvironments: environments.length,
           egressAllowedHosts: IRIS_EGRESS_ALLOWED_HOSTS.size,
+        });
+      }
+
+      if (url.pathname === "/metrics" && request.method === "GET") {
+        const rawMetricsToken = extractRequestToken(request, { allowQueryToken: false });
+        const staticAuthorized =
+          rawMetricsToken !== null &&
+          Option.isSome(metricsTokenOption) &&
+          constantTimeStringEqual(rawMetricsToken, Redacted.value(metricsTokenOption.value));
+
+        if (!staticAuthorized) {
+          if (rawMetricsToken === null) {
+            return HttpServerResponse.text("unauthorized\n", { status: 401 });
+          }
+          const auth = yield* KeycloakAuth;
+          const verified = yield* auth.verifyBearerToken(rawMetricsToken).pipe(Effect.result);
+          if (Result.isFailure(verified)) {
+            return HttpServerResponse.text("unauthorized\n", { status: 401 });
+          }
+        }
+
+        const nowMs = yield* Clock.currentTimeMillis;
+        const fromMs = nowMs - 24 * 60 * 60 * 1000;
+        const [snapshot, backups, totalLoggedRequests, providerRollup24h, accountRollup24h] =
+          yield* provideAlchemy(
+            Effect.all([
+              getGatewayStub().getSnapshot(),
+              getGatewayStub().listBackupSnapshots(),
+              getLogStub().countRequests(),
+              getLogStub().querySpendRollups({
+                fromMs,
+                toMs: nowMs,
+                groupBy: "provider",
+                bucket: "total",
+              }),
+              getLogStub().querySpendRollups({
+                fromMs,
+                toMs: nowMs,
+                groupBy: "account",
+                bucket: "total",
+              }),
+            ]),
+          );
+
+        const metricsBody = renderIrisPrometheusMetrics({
+          stage: config.stage,
+          domain: config.publicDomain,
+          snapshot,
+          providerRollup24h,
+          accountRollup24h,
+          backups,
+          totalLoggedRequests,
+          nowMs,
+        });
+
+        return HttpServerResponse.text(metricsBody, {
+          headers: {
+            "content-type": "text/plain; version=0.0.4; charset=utf-8",
+            "cache-control": "no-store",
+          },
         });
       }
 
@@ -618,6 +700,10 @@ export const layer = IrisWorker.make(
               }
               return HttpServerResponse.jsonUnsafe(res.settings);
             }
+            case "gateway.probeNow":
+              return HttpServerResponse.jsonUnsafe(
+                yield* provideAlchemy(getGatewayStub().probeNow()),
+              );
             case "gateway.redeemResetCredit": {
               const payload = decodeRedeemResetCreditPayload(parsedBody);
               if (Option.isNone(payload)) {
@@ -757,25 +843,63 @@ export const layer = IrisWorker.make(
       };
 
       const runProxy = Effect.fn("iris.worker.runProxy")(function* (
+        spanName: string,
         effect: Effect.Effect<
           { readonly response: Response; readonly onComplete: Effect.Effect<void> },
           never,
           never
         >,
       ) {
+        const startMs = yield* Clock.currentTimeMillis;
         const handled = yield* effect;
-        yield* executionContext.waitUntil(handled.onComplete.pipe(Effect.ignore));
+        const endMs = yield* Clock.currentTimeMillis;
+        const completion = Option.isSome(otlpEndpointOption)
+          ? handled.onComplete.pipe(
+              Effect.andThen(
+                exportOtlpSpan(
+                  {
+                    endpoint: otlpEndpointOption.value,
+                    ...(Option.isSome(otlpAuthHeaderOption)
+                      ? { authHeader: Redacted.value(otlpAuthHeaderOption.value) }
+                      : {}),
+                    serviceName: "iris-gateway",
+                    serviceStage: config.stage,
+                  },
+                  {
+                    name: spanName,
+                    startMs,
+                    endMs,
+                    statusOk: handled.response.status < 500,
+                    attributes: {
+                      "http.method": request.method,
+                      "http.route": url.pathname,
+                      "http.status_code": handled.response.status,
+                      "iris.identity": principal.identity,
+                    },
+                  },
+                ).pipe(
+                  Effect.provide(
+                    Layer.mergeAll(SecureRandom.layerWebCrypto, FetchHttpClient.layer),
+                  ),
+                ),
+              ),
+              Effect.ignore,
+            )
+          : handled.onComplete.pipe(Effect.ignore);
+        yield* executionContext.waitUntil(completion);
         return HttpServerResponse.fromWeb(handled.response);
       });
 
       if (url.pathname === "/v1/messages" || url.pathname === "/v1/messages/count_tokens") {
         return yield* runProxy(
+          "iris.proxy.anthropic",
           handleAnthropicMessages(request, proxyDeps).pipe(Effect.provide(layerRuntime)),
         );
       }
 
       if (url.pathname === "/v1/jev/decide" || url.pathname === "/alpha/decisions") {
         return yield* runProxy(
+          "iris.proxy.jev",
           handleJevDecide(request, { enabled: jevEnabled, model: jevModel }, proxyDeps).pipe(
             Effect.provide(layerRuntime),
           ),
@@ -784,18 +908,21 @@ export const layer = IrisWorker.make(
 
       if (url.pathname.startsWith("/codex/v1/")) {
         return yield* runProxy(
+          "iris.proxy.codex",
           handleCodexRequest(request, proxyDeps).pipe(Effect.provide(layerRuntime)),
         );
       }
 
       if (url.pathname.startsWith("/openrouter/v1/")) {
         return yield* runProxy(
+          "iris.proxy.openrouter",
           handleOpenRouterRequest(request, proxyDeps).pipe(Effect.provide(layerRuntime)),
         );
       }
 
       if (url.pathname.startsWith("/antigravity/")) {
         return yield* runProxy(
+          "iris.proxy.antigravity",
           handleAntigravityRequest(request, proxyDeps).pipe(Effect.provide(layerRuntime)),
         );
       }

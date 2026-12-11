@@ -20,6 +20,8 @@ import type {
   ProviderId,
   Route,
   RouteKind,
+  Runway,
+  RunwayEstimate,
   UsageWindow,
 } from "@lathe/iris-contract/status";
 import {
@@ -29,6 +31,19 @@ import {
   fingerprintCredential,
   parseCredentialKey,
 } from "@lathe/iris-core/crypto";
+import {
+  createTracker,
+  HOUR_MS,
+  KIND_AT,
+  type Runway as CoreRunway,
+  type WindowInput,
+} from "@lathe/iris-core/forecast";
+import {
+  InMemorySelectorState,
+  modelClass,
+  Selector,
+  type SelectorAccount,
+} from "@lathe/iris-core/selector";
 import {
   applyDevicePollOutcome,
   cancelReloginSession,
@@ -86,6 +101,12 @@ import {
   refreshOpenAICodexToken,
   requestOpenAIDeviceCode,
 } from "../oauth/index.ts";
+import {
+  probeAnthropicUsage,
+  probeCodexResetCredits,
+  redeemAnthropicResetCreditUpstream,
+  redeemCodexResetCreditUpstream,
+} from "../probe/quotaProbe.ts";
 import type {
   AcquiredLease,
   LeaseAcquireInput,
@@ -143,13 +164,38 @@ export type UpdateSettingsResult =
   | { readonly ok: false; readonly code: string; readonly detail: string };
 
 export type RedeemResetCreditResult =
-  | { readonly ok: true; readonly accepted: boolean; readonly requestId: string }
+  | {
+      readonly ok: true;
+      readonly accepted: boolean;
+      readonly requestId: string;
+      readonly outcome?: string;
+    }
   | { readonly ok: false; readonly code: string; readonly detail: string };
+
+export interface ProbeSweepResult {
+  readonly probedCount: number;
+  readonly updatedCount: number;
+  readonly computedAt: number;
+}
 
 const LEASE_TTL_MS = 10 * 60_000;
 const DEFAULT_COOLDOWN_MS = 60_000;
 const TRANSIENT_REFRESH_COOLDOWN_MS = 30_000;
 const BACKUP_ALARM_INTERVAL_MS = 6 * 60 * 60 * 1_000;
+const MIN_PROBE_TICK_MS = 5_000;
+const RESET_ATTEMPT_TTL_MS = 24 * 60 * 60 * 1_000;
+
+function coreRunwayToEstimate(r: CoreRunway, nowMs: number): RunwayEstimate {
+  if (r.kind === KIND_AT && r.atMs !== undefined) {
+    const remainingMs = Math.max(0, r.atMs - nowMs);
+    return {
+      exhaustsAt: Math.round(r.atMs),
+      hoursRemaining: Math.round((remainingMs / HOUR_MS) * 100) / 100,
+      exhausted: remainingMs <= 0,
+    };
+  }
+  return { exhausted: false };
+}
 
 interface ActiveLease {
   readonly leaseId: string;
@@ -234,6 +280,7 @@ export class GatewayDO extends Cloudflare.DurableObject<
     readonly restoreBackupSnapshot: (key?: string) => Call<RestoreBackupResult>;
     readonly getSettings: () => Call<IrisSettings>;
     readonly updateSettings: (patch: IrisSettingsPatch) => Call<UpdateSettingsResult>;
+    readonly probeNow: () => Call<ProbeSweepResult>;
     readonly redeemResetCredit: (input: {
       readonly requestId: string;
       readonly accountName: string;
@@ -315,6 +362,17 @@ export const layer = GatewayDO.make(
       const connectedEnvironments = new Map<string, ConnectedEnvironmentView>();
       const refreshSemaphores = new Map<string, Semaphore.Semaphore>();
       const reloginSessions = new Map<string, ReloginSession>();
+      const forecastTracker = createTracker();
+      const stickyAccountByClass = new Map<string, string>();
+      const lastProbeAttemptByAccount = new Map<string, number>();
+      const grantIdsByAccount = new Map<
+        string,
+        { readonly weekly?: string | undefined; readonly fable?: string | undefined }
+      >();
+      const resetAttempts = new Map<
+        string,
+        { readonly kind: string; readonly outcome: string; readonly at: number }
+      >();
 
       const getRefreshSemaphore = (accountId: string): Semaphore.Semaphore => {
         const existing = refreshSemaphores.get(accountId);
@@ -540,6 +598,222 @@ export const layer = GatewayDO.make(
           ? parseCredentialKey(kekConfig.value)
           : parseCredentialKey(Redacted.make("0".repeat(64)));
 
+      const computeContractRunway = (params: {
+        readonly storedAccounts: ReadonlyArray<GatewayStore.StoredAccount>;
+        readonly quotas: ReadonlyMap<string, GatewayStore.StoredQuotaState>;
+        readonly healths: ReadonlyMap<string, { readonly state: string }>;
+        readonly settings: IrisSettings;
+        readonly nowMs: number;
+      }): Runway => {
+        const threshold = params.settings.rotation.moveOffThresholdPercent / 100;
+        const fableThreshold = Math.min(0.98, threshold);
+        const forecastAccounts = params.storedAccounts.map((acct) => {
+          const q = params.quotas.get(acct.id);
+          const h = params.healths.get(acct.id);
+          const windows: Record<string, WindowInput> = {};
+          if (q?.has5h && q.util5h !== undefined) {
+            windows["5h"] = {
+              util: q.util5h,
+              ...(q.reset5h !== undefined ? { resetMs: q.reset5h } : {}),
+            };
+          }
+          if (q?.has7d && q.util7d !== undefined) {
+            windows["7d"] = {
+              util: q.util7d,
+              ...(q.reset7d !== undefined ? { resetMs: q.reset7d } : {}),
+            };
+          }
+          for (const [fam, w] of Object.entries(q?.perModel ?? {})) {
+            if (w.hasData) {
+              windows[fam] = {
+                util: w.utilization,
+                ...(w.resetsAt !== undefined ? { resetMs: w.resetsAt } : {}),
+              };
+            }
+          }
+          const healthy =
+            !acct.disabled &&
+            !acct.pendingLogin &&
+            h?.state !== "reauthentication_required" &&
+            h?.state !== "entitlement_suspended";
+          return {
+            name: acct.name,
+            provider: acct.provider,
+            subscription: acct.type === "oauth",
+            enabled: healthy,
+            windows,
+          };
+        });
+
+        const fc = forecastTracker.snapshot({
+          nowMs: params.nowMs,
+          threshold,
+          fableThreshold,
+          accounts: forecastAccounts,
+          apiCapUsd: 0,
+          spendWindow: "day",
+          totalSpendUsd: 0,
+        });
+
+        return {
+          workloadRatePerHour: fc.workloadRatePerHour,
+          fableRatePerHour: fc.fableRatePerHour,
+          spendRateUsdPerHour: fc.spendRateUsdPerHour,
+          apiSpendRateUsdPerHour: fc.apiSpendRateUsdPerHour,
+          fleet: coreRunwayToEstimate(fc.fleet, params.nowMs),
+          fable: coreRunwayToEstimate(fc.fable, params.nowMs),
+          api: coreRunwayToEstimate(fc.api, params.nowMs),
+          computedAt: params.nowMs,
+        };
+      };
+
+      const decryptAccountCredential = Effect.fn("GatewayDO.decryptAccountCredential")(function* (
+        accountId: string,
+      ) {
+        const storedCred = yield* run(GatewayStore.getCredential(accountId));
+        if (!storedCred) return undefined;
+        const decryptedText = yield* run(
+          Effect.gen(function* () {
+            const kek = yield* resolveKek();
+            return yield* decryptCredential({
+              accountId,
+              envelope: {
+                keyVersion: storedCred.keyVersion,
+                iv: Base64.encode(storedCred.iv),
+                ciphertext: Base64.encode(storedCred.cipherBlob),
+              },
+              keys: { [storedCred.keyVersion]: kek },
+            });
+          }),
+        );
+        const parsed = decodeStoredCredentialJson(Redacted.value(decryptedText));
+        if (Option.isNone(parsed)) return undefined;
+        return { storedCred, cred: parsed.value };
+      });
+
+      const probeSingleAccount = Effect.fn("GatewayDO.probeSingleAccount")(function* (
+        account: GatewayStore.StoredAccount,
+      ) {
+        const now = yield* Clock.currentTimeMillis;
+        lastProbeAttemptByAccount.set(account.id, now);
+        if (
+          account.type !== "oauth" ||
+          account.disabled ||
+          account.pendingLogin ||
+          (account.provider !== "anthropic" && account.provider !== "openai_codex")
+        ) {
+          return false;
+        }
+
+        const loaded = yield* decryptAccountCredential(account.id);
+        if (!loaded) return false;
+        let cred = loaded.cred;
+        if (
+          cred.refreshToken &&
+          cred.expiresAt !== undefined &&
+          needsRefreshAt(cred.expiresAt, 5 * 60_000, now)
+        ) {
+          const refreshed = yield* refreshOAuthCredential(account, cred);
+          if (!refreshed.ok) return false;
+          cred = refreshed.cred;
+        }
+        const accessToken = cred.accessToken;
+        if (!accessToken) return false;
+
+        if (account.provider === "anthropic") {
+          const res = yield* probeAnthropicUsage(accessToken).pipe(
+            Effect.provide(layerEgress),
+            Effect.result,
+          );
+          if (Result.isFailure(res)) return false;
+          const reading = res.success;
+          const quotaRow: GatewayStore.StoredQuotaState = {
+            accountId: account.id,
+            ...(reading.quota.util5h !== undefined ? { util5h: reading.quota.util5h } : {}),
+            has5h: reading.quota.has5h,
+            ...(reading.quota.reset5h !== undefined ? { reset5h: reading.quota.reset5h } : {}),
+            ...(reading.quota.util7d !== undefined ? { util7d: reading.quota.util7d } : {}),
+            has7d: reading.quota.has7d,
+            ...(reading.quota.reset7d !== undefined ? { reset7d: reading.quota.reset7d } : {}),
+            ...(reading.quota.perModel !== undefined ? { perModel: reading.quota.perModel } : {}),
+            observedAt: reading.quota.observedAt,
+          };
+          yield* run(GatewayStore.upsertQuotaState(quotaRow));
+          if (reading.resetCredits) {
+            yield* run(
+              GatewayStore.upsertResetCredits(
+                account.id,
+                reading.resetCredits,
+                reading.resetCredits.checkedAt ?? now,
+              ),
+            );
+            grantIdsByAccount.set(account.id, {
+              ...(reading.nextWeeklyGrantId ? { weekly: reading.nextWeeklyGrantId } : {}),
+              ...(reading.nextFableGrantId ? { fable: reading.nextFableGrantId } : {}),
+            });
+          }
+          if (quotaRow.has5h && quotaRow.util5h !== undefined) {
+            forecastTracker.observe(account.name, "5h", quotaRow.util5h, quotaRow.observedAt);
+          }
+          if (quotaRow.has7d && quotaRow.util7d !== undefined) {
+            forecastTracker.observe(account.name, "7d", quotaRow.util7d, quotaRow.observedAt);
+          }
+          for (const [fam, win] of Object.entries(quotaRow.perModel ?? {})) {
+            if (win.hasData) {
+              forecastTracker.observe(account.name, fam, win.utilization, quotaRow.observedAt);
+            }
+          }
+          yield* broadcastDelta({
+            _tag: "AccountQuotaPatched",
+            accountId: account.id,
+            windows: quotaToWindows(quotaRow),
+            ...(quotaRow.perModel !== undefined ? { perModel: quotaRow.perModel } : {}),
+            observedAt: quotaRow.observedAt,
+          });
+          return true;
+        }
+
+        if (account.provider === "openai_codex") {
+          const extId = cred.accountId ?? loaded.storedCred.accountExtId;
+          const res = yield* probeCodexResetCredits(accessToken, extId).pipe(
+            Effect.provide(layerEgress),
+            Effect.result,
+          );
+          if (Result.isFailure(res) || !res.success) return false;
+          yield* run(
+            GatewayStore.upsertResetCredits(account.id, res.success, res.success.checkedAt),
+          );
+          return true;
+        }
+
+        return false;
+      });
+
+      const scheduleNextAlarm = Effect.fn("GatewayDO.scheduleNextAlarm")(function* (nowMs: number) {
+        const [settings, storedAccounts] = yield* run(
+          Effect.all([GatewayStore.getIrisSettings(nowMs), GatewayStore.listAccounts]),
+        );
+        const probeableCount = storedAccounts.filter(
+          (a) =>
+            a.type === "oauth" &&
+            !a.disabled &&
+            !a.pendingLogin &&
+            (a.provider === "anthropic" || a.provider === "openai_codex"),
+        ).length;
+        const perAccountMs = Math.max(10_000, settings.rotation.probeIntervalSec * 1_000);
+        const probeTickMs =
+          probeableCount > 0
+            ? Math.max(MIN_PROBE_TICK_MS, Math.floor(perAccountMs / probeableCount))
+            : BACKUP_ALARM_INTERVAL_MS;
+        const nextDelayMs = settings.backups.dailySnapshotEnabled
+          ? Math.min(probeTickMs, BACKUP_ALARM_INTERVAL_MS)
+          : probeTickMs;
+        yield* Effect.tryPromise({
+          try: () => state.raw.storage.setAlarm(nowMs + nextDelayMs),
+          catch: () => undefined,
+        }).pipe(Effect.ignore);
+      });
+
       const buildSnapshot = Effect.fn("GatewayDO.buildSnapshot")(function* () {
         const now = yield* Clock.currentTimeMillis;
         sweepExpiredLeases(now);
@@ -608,6 +882,14 @@ export const layer = GatewayDO.make(
           activeLogins.push(toReloginSessionView(checked));
         }
 
+        const fleetRunway = computeContractRunway({
+          storedAccounts,
+          quotas,
+          healths,
+          settings,
+          nowMs: now,
+        });
+
         const snapshot: GatewaySnapshot = {
           version: 2,
           capturedAt: now,
@@ -616,23 +898,180 @@ export const layer = GatewayDO.make(
           routes,
           egressPolicy,
           settings,
+          fleetRunway,
           activeLogins,
           connectedEnvironments: [...connectedEnvironments.values()],
         };
         return snapshot;
       });
 
+      const executeRedeemResetCredit: (input: {
+        readonly requestId: string;
+        readonly accountName: string;
+        readonly creditKind: "weekly" | "fable";
+      }) => Call<RedeemResetCreditResult> = Effect.fn("GatewayDO.executeRedeemResetCredit")(
+        function* (input: {
+          readonly requestId: string;
+          readonly accountName: string;
+          readonly creditKind: "weekly" | "fable";
+        }) {
+          const now = yield* Clock.currentTimeMillis;
+          for (const [k, rec] of resetAttempts) {
+            if (now - rec.at >= RESET_ATTEMPT_TTL_MS) resetAttempts.delete(k);
+          }
+
+          const attemptKey = `${input.accountName}:${input.requestId}`;
+          const existingAttempt = resetAttempts.get(attemptKey);
+          if (existingAttempt) {
+            if (existingAttempt.kind !== input.creditKind) {
+              return {
+                ok: false as const,
+                code: "conflict",
+                detail: `Request id '${input.requestId}' already bound to '${existingAttempt.kind}'`,
+              };
+            }
+            return {
+              ok: true as const,
+              accepted: existingAttempt.outcome === "reset",
+              requestId: input.requestId,
+              outcome: existingAttempt.outcome,
+            };
+          }
+
+          const [accounts, resetCreditsMap] = yield* run(
+            Effect.all([GatewayStore.listAccounts, GatewayStore.listResetCredits]),
+          );
+          const account = accounts.find((a) => a.name === input.accountName);
+          if (!account) {
+            return {
+              ok: false as const,
+              code: "not_found",
+              detail: `Account '${input.accountName}' not found`,
+            };
+          }
+          if (account.type !== "oauth") {
+            return {
+              ok: false as const,
+              code: "invalid_argument",
+              detail: `Account '${account.name}' is not a subscription account`,
+            };
+          }
+
+          const loaded = yield* decryptAccountCredential(account.id);
+          if (!loaded) {
+            return {
+              ok: false as const,
+              code: "unavailable",
+              detail: `Account '${account.name}' has no stored credential`,
+            };
+          }
+          let cred = loaded.cred;
+          if (
+            cred.refreshToken &&
+            cred.expiresAt !== undefined &&
+            needsRefreshAt(cred.expiresAt, 5 * 60_000, now)
+          ) {
+            const refreshed = yield* refreshOAuthCredential(account, cred);
+            if (!refreshed.ok) {
+              return { ok: false as const, code: "unavailable", detail: refreshed.detail };
+            }
+            cred = refreshed.cred;
+          }
+          const accessToken = cred.accessToken;
+          if (!accessToken) {
+            return {
+              ok: false as const,
+              code: "unavailable",
+              detail: `Account '${account.name}' has no access token`,
+            };
+          }
+
+          let outcome: string;
+          if (account.provider === "anthropic") {
+            let grantIds = grantIdsByAccount.get(account.id);
+            if (!(input.creditKind === "fable" ? grantIds?.fable : grantIds?.weekly)) {
+              yield* probeSingleAccount(account);
+              grantIds = grantIdsByAccount.get(account.id);
+            }
+            const grantId = input.creditKind === "fable" ? grantIds?.fable : grantIds?.weekly;
+            if (!grantId) {
+              return {
+                ok: false as const,
+                code: "conflict",
+                detail: `No redeemable ${input.creditKind} reset grant available for '${account.name}'`,
+              };
+            }
+            if (!cred.orgUuid) {
+              return {
+                ok: false as const,
+                code: "unavailable",
+                detail: `Account '${account.name}' is missing orgUuid for Anthropic reset redemption`,
+              };
+            }
+            outcome = yield* redeemAnthropicResetCreditUpstream({
+              accessToken,
+              orgUuid: cred.orgUuid,
+              grantId,
+              requestId: input.requestId,
+            }).pipe(Effect.provide(layerEgress));
+          } else if (account.provider === "openai_codex") {
+            if (input.creditKind !== "weekly") {
+              return {
+                ok: false as const,
+                code: "invalid_argument",
+                detail: "Codex only supports weekly reset credits",
+              };
+            }
+            const extId = cred.accountId ?? loaded.storedCred.accountExtId;
+            outcome = yield* redeemCodexResetCreditUpstream({
+              accessToken,
+              ...(extId !== undefined ? { accountExtId: extId } : {}),
+            }).pipe(Effect.provide(layerEgress));
+          } else {
+            return {
+              ok: false as const,
+              code: "invalid_argument",
+              detail: `Provider '${account.provider}' does not support reset credits`,
+            };
+          }
+
+          resetAttempts.set(attemptKey, { kind: input.creditKind, outcome, at: now });
+          const succeeded = outcome === "reset";
+          if (succeeded) {
+            cooldownByAccount.delete(account.id);
+            yield* probeSingleAccount(account);
+          }
+
+          const updatedCredits =
+            (yield* run(GatewayStore.listResetCredits)).get(account.id) ??
+            resetCreditsMap.get(account.id);
+          yield* broadcastDelta({
+            _tag: "ResetCreditSettled",
+            requestId: input.requestId,
+            accountId: account.id,
+            creditKind: input.creditKind,
+            succeeded,
+            ...(updatedCredits !== undefined ? { resetCredits: updatedCredits } : {}),
+            ...(!succeeded ? { error: outcome } : {}),
+            settledAt: now,
+          });
+          return { ok: true as const, accepted: succeeded, requestId: input.requestId, outcome };
+        },
+      );
+
       const doAcquireLease: (input: LeaseAcquireInput) => Call<LeaseAcquireResult> = Effect.fn(
         "GatewayDO.doAcquireLease",
       )(function* (input: LeaseAcquireInput) {
         const now = yield* Clock.currentTimeMillis;
         sweepExpiredLeases(now);
-        const [accounts, routes, healths, quotas] = yield* run(
+        const [accounts, routes, healths, quotas, settings, resetCreditsMap] = yield* run(
           Effect.all([
             GatewayStore.listAccounts,
             GatewayStore.listRoutes,
             GatewayStore.listAccountHealth,
             GatewayStore.listQuotaStates,
+            GatewayStore.getIrisSettings(now),
+            GatewayStore.listResetCredits,
           ]),
         );
 
@@ -644,37 +1083,111 @@ export const layer = GatewayDO.make(
               : route.kind === "model"),
         );
         const targetProvider = matchedRoute?.provider ?? input.provider;
+        const activeModel = matchedRoute?.toModel ?? input.model;
         const excluded = new Set(input.excludeAccountIds ?? []);
 
-        const candidates = accounts
-          .filter((account) => {
-            if (account.provider !== targetProvider) return false;
-            if (account.disabled || account.pendingLogin) return false;
-            if (excluded.has(account.id)) return false;
-            const health = healths.get(account.id);
-            if (
-              health?.state === "reauthentication_required" ||
-              health?.state === "entitlement_suspended"
-            ) {
-              return false;
-            }
-            const cooldownUntil = cooldownByAccount.get(account.id);
-            if (cooldownUntil !== undefined && cooldownUntil > now) return false;
-            const circuitOpenUntil = circuitOpenByAccount.get(account.id);
-            if (circuitOpenUntil !== undefined && circuitOpenUntil > now) return false;
-            return true;
-          })
-          .sort((a, b) => {
-            const aPinned = pinnedAccountName === a.name ? 0 : 1;
-            const bPinned = pinnedAccountName === b.name ? 0 : 1;
-            if (aPinned !== bPinned) return aPinned - bPinned;
-            if (a.priority !== b.priority) return a.priority - b.priority;
-            const aUtil = quotas.get(a.id)?.util5h ?? 0;
-            const bUtil = quotas.get(b.id)?.util5h ?? 0;
-            return aUtil - bUtil;
-          });
+        const providerAccounts = accounts.filter((account) => {
+          if (account.provider !== targetProvider) return false;
+          if (account.disabled || account.pendingLogin) return false;
+          if (excluded.has(account.id)) return false;
+          const health = healths.get(account.id);
+          if (
+            health?.state === "reauthentication_required" ||
+            health?.state === "entitlement_suspended"
+          ) {
+            return false;
+          }
+          return true;
+        });
 
-        const chosen = candidates[0];
+        const selectorState = new InMemorySelectorState();
+        const cooldownMap: Record<string, boolean> = {};
+        const circuitMap: Record<string, boolean> = {};
+        const inflightMap: Record<string, number> = {};
+        const selectorAccounts: Array<SelectorAccount> = [];
+
+        for (const acct of providerAccounts) {
+          selectorAccounts.push({
+            name: acct.name,
+            type: acct.type === "api_key" ? "api_key" : "oauth",
+            provider: acct.provider,
+            priority: acct.priority,
+            disabled: acct.disabled,
+          });
+          const q = quotas.get(acct.id);
+          if (q) {
+            const perModel: Record<string, number> = {};
+            const perModelResetMs: Record<string, number> = {};
+            for (const [fam, w] of Object.entries(q.perModel ?? {})) {
+              if (w.hasData) {
+                perModel[fam] = w.utilization;
+                if (w.resetsAt !== undefined) perModelResetMs[fam] = w.resetsAt;
+              }
+            }
+            selectorState.setQuota(acct.name, {
+              util5h: q.util5h ?? 0,
+              has5h: q.has5h,
+              ...(q.reset5h !== undefined ? { reset5hMs: q.reset5h } : {}),
+              util7d: q.util7d ?? 0,
+              has7d: q.has7d,
+              ...(q.reset7d !== undefined ? { reset7dMs: q.reset7d } : {}),
+              ...(Object.keys(perModel).length > 0 ? { perModel, perModelResetMs } : {}),
+            });
+          }
+          const cd = cooldownByAccount.get(acct.id);
+          if (cd !== undefined && cd > now) cooldownMap[acct.name] = true;
+          const ci = circuitOpenByAccount.get(acct.id);
+          if (ci !== undefined && ci > now) circuitMap[acct.name] = true;
+          const inf = inflightByAccount.get(acct.id);
+          if (inf !== undefined && inf > 0) inflightMap[acct.name] = inf;
+        }
+
+        const threshold = settings.rotation.moveOffThresholdPercent / 100;
+        const selector = new Selector({
+          threshold,
+          fableThreshold: Math.min(0.98, threshold),
+          apiSpend: { capUsd: 0, window: "day" },
+        });
+        const stickyObj: Record<string, string> = {};
+        for (const [cls, name] of stickyAccountByClass) {
+          stickyObj[cls] = name;
+        }
+
+        let decision = selector.select(selectorAccounts, selectorState, activeModel, "", now, {
+          cooldown: cooldownMap,
+          circuits: circuitMap,
+          inflight: inflightMap,
+          ...(pinnedAccountName ? { operatorPin: pinnedAccountName } : {}),
+          stickyByClass: stickyObj,
+        });
+
+        // Auto-redeem a banked weekly reset credit if enabled and all subscriptions are exhausted.
+        if (
+          decision.exhausted &&
+          settings.rotation.autoRedeemResetCredits &&
+          (targetProvider === "anthropic" || targetProvider === "openai_codex")
+        ) {
+          const redeemable = providerAccounts.find(
+            (a) => a.type === "oauth" && (resetCreditsMap.get(a.id)?.usableNow ?? 0) > 0,
+          );
+          if (redeemable) {
+            const autoReqId = `auto_${Math.floor(now / 60_000)}`;
+            const redeemed = yield* executeRedeemResetCredit({
+              requestId: autoReqId,
+              accountName: redeemable.name,
+              creditKind: "weekly",
+            });
+            if (redeemed.ok && redeemed.accepted) {
+              return yield* doAcquireLease(input);
+            }
+          }
+        }
+
+        // If all accounts exceed soft threshold but some are not cooling/broken, still pick least-spent as fallback
+        const chosen = decision.account
+          ? providerAccounts.find((a) => a.name === decision.account?.name)
+          : providerAccounts.find((a) => !cooldownMap[a.name] && !circuitMap[a.name]);
+
         if (!chosen) {
           return {
             ok: false as const,
@@ -684,6 +1197,8 @@ export const layer = GatewayDO.make(
             retryAfterSec: 15,
           };
         }
+
+        stickyAccountByClass.set(modelClass(activeModel), chosen.name);
 
         const storedCred = yield* run(GatewayStore.getCredential(chosen.id));
         if (!storedCred) {
@@ -976,6 +1491,17 @@ export const layer = GatewayDO.make(
               observedAt: now,
             };
             yield* run(GatewayStore.upsertQuotaState(quotaRow));
+            const acctName = (yield* run(GatewayStore.listAccounts)).find(
+              (a) => a.id === input.accountId,
+            )?.name;
+            if (acctName) {
+              if (quotaRow.has5h && quotaRow.util5h !== undefined) {
+                forecastTracker.observe(acctName, "5h", quotaRow.util5h, now);
+              }
+              if (quotaRow.has7d && quotaRow.util7d !== undefined) {
+                forecastTracker.observe(acctName, "7d", quotaRow.util7d, now);
+              }
+            }
             yield* broadcastDelta({
               _tag: "AccountQuotaPatched",
               accountId: input.accountId,
@@ -985,6 +1511,12 @@ export const layer = GatewayDO.make(
           }
 
           if (input.costUsd !== undefined && input.costUsd > 0) {
+            const acctName = (yield* run(GatewayStore.listAccounts)).find(
+              (a) => a.id === input.accountId,
+            )?.name;
+            if (acctName) {
+              forecastTracker.observeSpend(acctName, input.costUsd, now);
+            }
             const windowKey = "current";
             const totalSpend = yield* run(
               GatewayStore.addWindowSpend({
@@ -1003,6 +1535,8 @@ export const layer = GatewayDO.make(
               updatedAt: now,
             });
           }
+
+          yield* scheduleNextAlarm(now);
         }),
 
         createBackupSnapshot: Effect.fn("GatewayDO.createBackupSnapshot")(function* (
@@ -1132,60 +1666,46 @@ export const layer = GatewayDO.make(
 
           yield* run(GatewayStore.putIrisSettings(next));
           yield* broadcastDelta({ _tag: "SettingsUpdated", settings: next });
+          yield* scheduleNextAlarm(now);
           return { ok: true as const, settings: next };
         }),
 
-        redeemResetCredit: Effect.fn("GatewayDO.redeemResetCredit")(function* (input: {
-          readonly requestId: string;
-          readonly accountName: string;
-          readonly creditKind: "weekly" | "fable";
-        }) {
+        probeNow: Effect.fn("GatewayDO.probeNow")(function* () {
           const now = yield* Clock.currentTimeMillis;
-          const [accounts, resetCreditsMap] = yield* run(
-            Effect.all([GatewayStore.listAccounts, GatewayStore.listResetCredits]),
+          const [storedAccounts, healths] = yield* run(
+            Effect.all([GatewayStore.listAccounts, GatewayStore.listAccountHealth]),
           );
-          const account = accounts.find((a) => a.name === input.accountName);
-          if (!account) {
-            return {
-              ok: false as const,
-              code: "not_found",
-              detail: `Account '${input.accountName}' not found`,
-            };
-          }
-          const current = resetCreditsMap.get(account.id);
-          const available =
-            input.creditKind === "fable" ? (current?.fable ?? 0) : (current?.usableNow ?? 0);
-          if (!current || available <= 0) {
-            return {
-              ok: false as const,
-              code: "conflict",
-              detail: `No redeemable ${input.creditKind} reset credits available for '${account.name}'`,
-            };
-          }
-
-          const updated = {
-            ...current,
-            weekly:
-              input.creditKind === "weekly" ? Math.max(0, current.weekly - 1) : current.weekly,
-            usableNow:
-              input.creditKind === "weekly"
-                ? Math.max(0, current.usableNow - 1)
-                : current.usableNow,
-            fable: input.creditKind === "fable" ? Math.max(0, current.fable - 1) : current.fable,
-            checkedAt: now,
-          };
-          yield* run(GatewayStore.upsertResetCredits(account.id, updated, now));
-          yield* broadcastDelta({
-            _tag: "ResetCreditSettled",
-            requestId: input.requestId,
-            accountId: account.id,
-            creditKind: input.creditKind,
-            succeeded: true,
-            resetCredits: updated,
-            settledAt: now,
+          const probeable = storedAccounts.filter((a) => {
+            if (a.type !== "oauth" || a.disabled || a.pendingLogin) return false;
+            if (a.provider !== "anthropic" && a.provider !== "openai_codex") return false;
+            const h = healths.get(a.id);
+            return h?.state !== "reauthentication_required" && h?.state !== "entitlement_suspended";
           });
-          return { ok: true as const, accepted: true, requestId: input.requestId };
+          let updatedCount = 0;
+          for (const acct of probeable) {
+            const updated = yield* probeSingleAccount(acct);
+            if (updated) updatedCount += 1;
+          }
+          const [quotas, settings] = yield* run(
+            Effect.all([GatewayStore.listQuotaStates, GatewayStore.getIrisSettings(now)]),
+          );
+          const runway = computeContractRunway({
+            storedAccounts,
+            quotas,
+            healths,
+            settings,
+            nowMs: now,
+          });
+          yield* broadcastDelta({ _tag: "ForecastUpdated", runway });
+          yield* scheduleNextAlarm(now);
+          return {
+            probedCount: probeable.length,
+            updatedCount,
+            computedAt: now,
+          };
         }),
+
+        redeemResetCredit: executeRedeemResetCredit,
 
         startRelogin: Effect.fn("GatewayDO.startRelogin")(function* (input: {
           readonly accountName: string;
@@ -1578,17 +2098,55 @@ export const layer = GatewayDO.make(
               reloginSessions.set(sessionId, checked);
             }
           }
-          const settings = yield* run(GatewayStore.getIrisSettings(now));
-          if (settings.backups.dailySnapshotEnabled) {
-            if (now - lastBackupAt >= BACKUP_ALARM_INTERVAL_MS) {
-              yield* runBackupSnapshot("scheduled").pipe(Effect.ignore);
-            } else {
-              yield* Effect.tryPromise({
-                try: () => state.raw.storage.setAlarm(now + BACKUP_ALARM_INTERVAL_MS),
-                catch: () => undefined,
-              }).pipe(Effect.ignore);
+
+          const [storedAccounts, healths, settings] = yield* run(
+            Effect.all([
+              GatewayStore.listAccounts,
+              GatewayStore.listAccountHealth,
+              GatewayStore.getIrisSettings(now),
+            ]),
+          );
+
+          // Probe the single most-stale healthy OAuth account (staggered round-robin).
+          const probeable = storedAccounts
+            .filter((a) => {
+              if (a.type !== "oauth" || a.disabled || a.pendingLogin) return false;
+              if (a.provider !== "anthropic" && a.provider !== "openai_codex") return false;
+              const h = healths.get(a.id);
+              return (
+                h?.state !== "reauthentication_required" && h?.state !== "entitlement_suspended"
+              );
+            })
+            .sort(
+              (a, b) =>
+                (lastProbeAttemptByAccount.get(a.id) ?? 0) -
+                (lastProbeAttemptByAccount.get(b.id) ?? 0),
+            );
+
+          const nextToProbe = probeable[0];
+          if (nextToProbe) {
+            const updated = yield* probeSingleAccount(nextToProbe);
+            if (updated) {
+              const quotas = yield* run(GatewayStore.listQuotaStates);
+              const runway = computeContractRunway({
+                storedAccounts,
+                quotas,
+                healths,
+                settings,
+                nowMs: now,
+              });
+              yield* broadcastDelta({ _tag: "ForecastUpdated", runway });
             }
           }
+
+          if (
+            settings.backups.dailySnapshotEnabled &&
+            now - lastBackupAt >= BACKUP_ALARM_INTERVAL_MS
+          ) {
+            yield* runBackupSnapshot("scheduled").pipe(Effect.ignore);
+          }
+
+          yield* scheduleNextAlarm(now);
         }),
       };
     });

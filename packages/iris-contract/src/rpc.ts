@@ -123,6 +123,14 @@ export const GatewayRpcGroup = RpcGroup.make(
     success: IrisSettings,
     error: IrisRpcError,
   }),
+  Rpc.make("gateway.probeNow", {
+    success: Schema.Struct({
+      probedCount: Schema.Int,
+      updatedCount: Schema.Int,
+      computedAt: Schema.Int,
+    }),
+    error: IrisRpcError,
+  }),
 );
 
 export const LogsRpcGroup = RpcGroup.make(
