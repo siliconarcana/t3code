@@ -328,6 +328,20 @@ export const layer = GatewayDO.make(
     const egressSharedSecret = Option.getOrElse(egressSecretOption, () =>
       Redacted.make("iris-dev-egress-secret"),
     );
+    const antigravityClientIdOption = yield* Config.option(
+      Config.String("ANTIGRAVITY_OAUTH_CLIENT_ID"),
+    ).pipe(Effect.orDie);
+    const antigravityClientSecretOption = yield* Config.option(
+      Config.Redacted("ANTIGRAVITY_OAUTH_CLIENT_SECRET"),
+    ).pipe(Effect.orDie);
+    const antigravityOAuthOptions = {
+      ...(Option.isSome(antigravityClientIdOption)
+        ? { clientId: antigravityClientIdOption.value }
+        : {}),
+      ...(Option.isSome(antigravityClientSecretOption)
+        ? { clientSecret: Redacted.value(antigravityClientSecretOption.value) }
+        : {}),
+    };
 
     return Effect.gen(function* () {
       const layerSql = SqliteClient.layer({ storage: state.raw.storage });
@@ -502,7 +516,7 @@ export const layer = GatewayDO.make(
                 : account.provider === "openai_codex"
                   ? refreshOpenAICodexToken(refreshToken)
                   : account.provider === "antigravity"
-                    ? refreshAntigravityToken(refreshToken)
+                    ? refreshAntigravityToken(refreshToken, antigravityOAuthOptions)
                     : undefined;
 
             if (!refreshEffect) {
@@ -1761,7 +1775,10 @@ export const layer = GatewayDO.make(
             );
             const authorizeUrl =
               account.provider === "antigravity"
-                ? buildAntigravityAuthorizeUrl({ state: oauthState, challenge: pkce.challenge })
+                ? buildAntigravityAuthorizeUrl(
+                    { state: oauthState, challenge: pkce.challenge },
+                    antigravityOAuthOptions,
+                  )
                 : buildAnthropicAuthorizeUrl({ state: oauthState, challenge: pkce.challenge });
             session = startPasteRelogin({
               sessionId,
@@ -1811,10 +1828,13 @@ export const layer = GatewayDO.make(
 
           const exchangeRes =
             submitted.session.provider === "antigravity"
-              ? yield* exchangeAntigravityCode({
-                  code: submitted.code,
-                  verifier: submitted.pkceVerifier,
-                }).pipe(Effect.provide(layerEgress), Effect.result)
+              ? yield* exchangeAntigravityCode(
+                  {
+                    code: submitted.code,
+                    verifier: submitted.pkceVerifier,
+                  },
+                  antigravityOAuthOptions,
+                ).pipe(Effect.provide(layerEgress), Effect.result)
               : yield* exchangeAnthropicCode({
                   code: submitted.code,
                   state: submitted.state,
