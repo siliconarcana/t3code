@@ -5,6 +5,7 @@ import type { SpendRollupQuery } from "@lathe/iris-contract/spend";
 import { EgressMode, ProviderId, Route, RouteKind } from "@lathe/iris-contract/status";
 import { IRIS_EGRESS_ALLOWED_HOSTS } from "@lathe/iris-core/egress/hmac";
 import * as Alchemy from "alchemy";
+import * as Cause from "effect/Cause";
 import * as Config from "effect/Config";
 import * as Digest from "effect/crypto/Digest";
 import * as Mac from "effect/crypto/Mac";
@@ -464,278 +465,289 @@ export const layer = IrisWorker.make(
       }
 
       if (url.pathname.startsWith("/v2/rpc/") && request.method === "POST") {
-        const procedure = decodeURIComponent(url.pathname.slice("/v2/rpc/".length));
-        const rawBody = yield* Effect.tryPromise({
-          try: (): Promise<string> => request.text(),
-          catch: () => "",
-        }).pipe(Effect.orElseSucceed(() => ""));
-        const parsedBody =
-          rawBody.trim().length > 0 ? Option.getOrUndefined(decodeJsonUnknown(rawBody)) : {};
+        return yield* Effect.gen(function* () {
+          const procedure = decodeURIComponent(url.pathname.slice("/v2/rpc/".length));
+          const rawBody = yield* Effect.tryPromise({
+            try: (): Promise<string> => request.text(),
+            catch: () => "",
+          }).pipe(Effect.orElseSucceed(() => ""));
+          const parsedBody =
+            rawBody.trim().length > 0 ? Option.getOrUndefined(decodeJsonUnknown(rawBody)) : {};
 
-        switch (procedure) {
-          case "gateway.getSnapshot":
-            return HttpServerResponse.jsonUnsafe(
-              yield* provideAlchemy(getGatewayStub().getSnapshot()),
-            );
-          case "gateway.pinAccount": {
-            const payload = decodePinPayload(parsedBody);
-            if (Option.isNone(payload)) {
+          switch (procedure) {
+            case "gateway.getSnapshot":
               return HttpServerResponse.jsonUnsafe(
-                { code: "invalid_argument", detail: "Invalid pinAccount payload" },
-                { status: 400 },
+                yield* provideAlchemy(getGatewayStub().getSnapshot()),
+              );
+            case "gateway.pinAccount": {
+              const payload = decodePinPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid pinAccount payload" },
+                  { status: 400 },
+                );
+              }
+              return HttpServerResponse.jsonUnsafe(
+                yield* provideAlchemy(getGatewayStub().pinAccount(payload.value.accountName)),
               );
             }
-            return HttpServerResponse.jsonUnsafe(
-              yield* provideAlchemy(getGatewayStub().pinAccount(payload.value.accountName)),
-            );
-          }
-          case "gateway.setAccountDisabled": {
-            const payload = decodeSetDisabledPayload(parsedBody);
-            if (Option.isNone(payload)) {
+            case "gateway.setAccountDisabled": {
+              const payload = decodeSetDisabledPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid setAccountDisabled payload" },
+                  { status: 400 },
+                );
+              }
               return HttpServerResponse.jsonUnsafe(
-                { code: "invalid_argument", detail: "Invalid setAccountDisabled payload" },
-                { status: 400 },
-              );
-            }
-            return HttpServerResponse.jsonUnsafe(
-              yield* provideAlchemy(
-                getGatewayStub().setAccountDisabled(
-                  payload.value.accountName,
-                  payload.value.disabled,
+                yield* provideAlchemy(
+                  getGatewayStub().setAccountDisabled(
+                    payload.value.accountName,
+                    payload.value.disabled,
+                  ),
                 ),
-              ),
-            );
-          }
-          case "gateway.upsertRoute": {
-            const payload = decodeUpsertRoutePayload(parsedBody);
-            if (Option.isNone(payload)) {
-              return HttpServerResponse.jsonUnsafe(
-                { code: "invalid_argument", detail: "Invalid upsertRoute payload" },
-                { status: 400 },
               );
             }
-            return HttpServerResponse.jsonUnsafe(
-              yield* provideAlchemy(getGatewayStub().upsertRoute(payload.value.route)),
-            );
-          }
-          case "gateway.deleteRoute": {
-            const payload = decodeDeleteRoutePayload(parsedBody);
-            if (Option.isNone(payload)) {
+            case "gateway.upsertRoute": {
+              const payload = decodeUpsertRoutePayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid upsertRoute payload" },
+                  { status: 400 },
+                );
+              }
               return HttpServerResponse.jsonUnsafe(
-                { code: "invalid_argument", detail: "Invalid deleteRoute payload" },
-                { status: 400 },
+                yield* provideAlchemy(getGatewayStub().upsertRoute(payload.value.route)),
               );
             }
-            return HttpServerResponse.jsonUnsafe(
-              yield* provideAlchemy(
-                getGatewayStub().deleteRoute(payload.value.kind, payload.value.fromModel),
-              ),
-            );
-          }
-          case "gateway.setEgressPolicy": {
-            const payload = decodeSetEgressPayload(parsedBody);
-            if (Option.isNone(payload)) {
+            case "gateway.deleteRoute": {
+              const payload = decodeDeleteRoutePayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid deleteRoute payload" },
+                  { status: 400 },
+                );
+              }
               return HttpServerResponse.jsonUnsafe(
-                { code: "invalid_argument", detail: "Invalid setEgressPolicy payload" },
-                { status: 400 },
+                yield* provideAlchemy(
+                  getGatewayStub().deleteRoute(payload.value.kind, payload.value.fromModel),
+                ),
               );
             }
-            return HttpServerResponse.jsonUnsafe(
-              yield* provideAlchemy(
-                getGatewayStub().setEgressMode(payload.value.provider, payload.value.mode),
-              ),
-            );
-          }
-          case "gateway.startRelogin": {
-            const payload = decodeStartReloginPayload(parsedBody);
-            if (Option.isNone(payload)) {
+            case "gateway.setEgressPolicy": {
+              const payload = decodeSetEgressPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid setEgressPolicy payload" },
+                  { status: 400 },
+                );
+              }
               return HttpServerResponse.jsonUnsafe(
-                { code: "invalid_argument", detail: "Invalid startRelogin payload" },
-                { status: 400 },
+                yield* provideAlchemy(
+                  getGatewayStub().setEgressMode(payload.value.provider, payload.value.mode),
+                ),
               );
             }
-            const res = yield* provideAlchemy(
-              getGatewayStub().startRelogin({
-                accountName: payload.value.accountName,
-                ...(payload.value.method !== undefined ? { method: payload.value.method } : {}),
-              }),
-            );
-            return HttpServerResponse.jsonUnsafe(res, { status: res.ok ? 200 : 400 });
-          }
-          case "gateway.submitReloginCode": {
-            const payload = decodeSubmitReloginCodePayload(parsedBody);
-            if (Option.isNone(payload)) {
+            case "gateway.startRelogin": {
+              const payload = decodeStartReloginPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid startRelogin payload" },
+                  { status: 400 },
+                );
+              }
+              const res = yield* provideAlchemy(
+                getGatewayStub().startRelogin({
+                  accountName: payload.value.accountName,
+                  ...(payload.value.method !== undefined ? { method: payload.value.method } : {}),
+                }),
+              );
+              return HttpServerResponse.jsonUnsafe(res, { status: res.ok ? 200 : 400 });
+            }
+            case "gateway.submitReloginCode": {
+              const payload = decodeSubmitReloginCodePayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid submitReloginCode payload" },
+                  { status: 400 },
+                );
+              }
+              const res = yield* provideAlchemy(getGatewayStub().submitReloginCode(payload.value));
+              return HttpServerResponse.jsonUnsafe(res, { status: res.ok ? 200 : 400 });
+            }
+            case "gateway.pollReloginDevice": {
+              const payload = decodeSessionIdPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid pollReloginDevice payload" },
+                  { status: 400 },
+                );
+              }
+              const res = yield* provideAlchemy(getGatewayStub().pollReloginDevice(payload.value));
+              return HttpServerResponse.jsonUnsafe(res, { status: res.ok ? 200 : 400 });
+            }
+            case "gateway.cancelRelogin": {
+              const payload = decodeSessionIdPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid cancelRelogin payload" },
+                  { status: 400 },
+                );
+              }
+              const res = yield* provideAlchemy(getGatewayStub().cancelRelogin(payload.value));
+              return HttpServerResponse.jsonUnsafe(res, { status: res.ok ? 200 : 400 });
+            }
+            case "gateway.getSettings":
               return HttpServerResponse.jsonUnsafe(
-                { code: "invalid_argument", detail: "Invalid submitReloginCode payload" },
-                { status: 400 },
+                yield* provideAlchemy(getGatewayStub().getSettings()),
+              );
+            case "gateway.updateSettings": {
+              const payload = decodeUpdateSettingsPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid updateSettings payload" },
+                  { status: 400 },
+                );
+              }
+              const res = yield* provideAlchemy(getGatewayStub().updateSettings(payload.value));
+              if (!res.ok) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: res.code, detail: res.detail },
+                  { status: 400 },
+                );
+              }
+              return HttpServerResponse.jsonUnsafe(res.settings);
+            }
+            case "gateway.redeemResetCredit": {
+              const payload = decodeRedeemResetCreditPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid redeemResetCredit payload" },
+                  { status: 400 },
+                );
+              }
+              const res = yield* provideAlchemy(getGatewayStub().redeemResetCredit(payload.value));
+              if (!res.ok) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: res.code, detail: res.detail },
+                  { status: res.code === "not_found" ? 404 : 409 },
+                );
+              }
+              return HttpServerResponse.jsonUnsafe({
+                accepted: res.accepted,
+                requestId: res.requestId,
+              });
+            }
+            case "logs.listRecentRequests": {
+              const payload = decodeListRecentRequestsPayload(parsedBody);
+              const raw = Option.isSome(payload) ? payload.value : {};
+              const query = {
+                ...(raw.limit !== undefined ? { limit: raw.limit } : {}),
+                ...(raw.provider !== undefined ? { provider: raw.provider } : {}),
+                ...(raw.account !== undefined ? { account: raw.account } : {}),
+                ...(raw.statusMin !== undefined ? { statusMin: raw.statusMin } : {}),
+              };
+              return HttpServerResponse.jsonUnsafe(
+                yield* provideAlchemy(getLogStub().listRecentRequests(query)),
               );
             }
-            const res = yield* provideAlchemy(getGatewayStub().submitReloginCode(payload.value));
-            return HttpServerResponse.jsonUnsafe(res, { status: res.ok ? 200 : 400 });
-          }
-          case "gateway.pollReloginDevice": {
-            const payload = decodeSessionIdPayload(parsedBody);
-            if (Option.isNone(payload)) {
+            case "logs.querySpendRollups": {
+              const payload = decodeSpendQueryPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid querySpendRollups payload" },
+                  { status: 400 },
+                );
+              }
               return HttpServerResponse.jsonUnsafe(
-                { code: "invalid_argument", detail: "Invalid pollReloginDevice payload" },
-                { status: 400 },
+                yield* provideAlchemy(
+                  getLogStub().querySpendRollups(payload.value as SpendRollupQuery),
+                ),
               );
             }
-            const res = yield* provideAlchemy(getGatewayStub().pollReloginDevice(payload.value));
-            return HttpServerResponse.jsonUnsafe(res, { status: res.ok ? 200 : 400 });
-          }
-          case "gateway.cancelRelogin": {
-            const payload = decodeSessionIdPayload(parsedBody);
-            if (Option.isNone(payload)) {
+            case "connect.listEnvironments":
               return HttpServerResponse.jsonUnsafe(
-                { code: "invalid_argument", detail: "Invalid cancelRelogin payload" },
-                { status: 400 },
+                yield* provideAlchemy(getConnectStub().listEnvironments(principal.subject)),
               );
-            }
-            const res = yield* provideAlchemy(getGatewayStub().cancelRelogin(payload.value));
-            return HttpServerResponse.jsonUnsafe(res, { status: res.ok ? 200 : 400 });
-          }
-          case "gateway.getSettings":
-            return HttpServerResponse.jsonUnsafe(
-              yield* provideAlchemy(getGatewayStub().getSettings()),
-            );
-          case "gateway.updateSettings": {
-            const payload = decodeUpdateSettingsPayload(parsedBody);
-            if (Option.isNone(payload)) {
+            case "ops.createBackupSnapshot":
               return HttpServerResponse.jsonUnsafe(
-                { code: "invalid_argument", detail: "Invalid updateSettings payload" },
-                { status: 400 },
+                yield* provideAlchemy(getGatewayStub().createBackupSnapshot("manual")),
               );
-            }
-            const res = yield* provideAlchemy(getGatewayStub().updateSettings(payload.value));
-            if (!res.ok) {
+            case "ops.listBackupSnapshots":
               return HttpServerResponse.jsonUnsafe(
-                { code: res.code, detail: res.detail },
-                { status: 400 },
+                yield* provideAlchemy(getGatewayStub().listBackupSnapshots()),
               );
+            case "ops.restoreBackupSnapshot": {
+              const payload = decodeRestoreBackupPayload(parsedBody);
+              const key = Option.isSome(payload) ? payload.value.key : undefined;
+              const res = yield* provideAlchemy(getGatewayStub().restoreBackupSnapshot(key));
+              if (!res.ok) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: res.code, detail: res.detail },
+                  { status: res.code === "not_found" ? 404 : 400 },
+                );
+              }
+              return HttpServerResponse.jsonUnsafe(res.restored);
             }
-            return HttpServerResponse.jsonUnsafe(res.settings);
-          }
-          case "gateway.redeemResetCredit": {
-            const payload = decodeRedeemResetCreditPayload(parsedBody);
-            if (Option.isNone(payload)) {
-              return HttpServerResponse.jsonUnsafe(
-                { code: "invalid_argument", detail: "Invalid redeemResetCredit payload" },
-                { status: 400 },
-              );
-            }
-            const res = yield* provideAlchemy(getGatewayStub().redeemResetCredit(payload.value));
-            if (!res.ok) {
-              return HttpServerResponse.jsonUnsafe(
-                { code: res.code, detail: res.detail },
-                { status: res.code === "not_found" ? 404 : 409 },
-              );
-            }
-            return HttpServerResponse.jsonUnsafe({
-              accepted: res.accepted,
-              requestId: res.requestId,
-            });
-          }
-          case "logs.listRecentRequests": {
-            const payload = decodeListRecentRequestsPayload(parsedBody);
-            const raw = Option.isSome(payload) ? payload.value : {};
-            const query = {
-              ...(raw.limit !== undefined ? { limit: raw.limit } : {}),
-              ...(raw.provider !== undefined ? { provider: raw.provider } : {}),
-              ...(raw.account !== undefined ? { account: raw.account } : {}),
-              ...(raw.statusMin !== undefined ? { statusMin: raw.statusMin } : {}),
-            };
-            return HttpServerResponse.jsonUnsafe(
-              yield* provideAlchemy(getLogStub().listRecentRequests(query)),
-            );
-          }
-          case "logs.querySpendRollups": {
-            const payload = decodeSpendQueryPayload(parsedBody);
-            if (Option.isNone(payload)) {
-              return HttpServerResponse.jsonUnsafe(
-                { code: "invalid_argument", detail: "Invalid querySpendRollups payload" },
-                { status: 400 },
-              );
-            }
-            return HttpServerResponse.jsonUnsafe(
-              yield* provideAlchemy(
-                getLogStub().querySpendRollups(payload.value as SpendRollupQuery),
-              ),
-            );
-          }
-          case "connect.listEnvironments":
-            return HttpServerResponse.jsonUnsafe(
-              yield* provideAlchemy(getConnectStub().listEnvironments(principal.subject)),
-            );
-          case "ops.createBackupSnapshot":
-            return HttpServerResponse.jsonUnsafe(
-              yield* provideAlchemy(getGatewayStub().createBackupSnapshot("manual")),
-            );
-          case "ops.listBackupSnapshots":
-            return HttpServerResponse.jsonUnsafe(
-              yield* provideAlchemy(getGatewayStub().listBackupSnapshots()),
-            );
-          case "ops.restoreBackupSnapshot": {
-            const payload = decodeRestoreBackupPayload(parsedBody);
-            const key = Option.isSome(payload) ? payload.value.key : undefined;
-            const res = yield* provideAlchemy(getGatewayStub().restoreBackupSnapshot(key));
-            if (!res.ok) {
-              return HttpServerResponse.jsonUnsafe(
-                { code: res.code, detail: res.detail },
-                { status: res.code === "not_found" ? 404 : 400 },
-              );
-            }
-            return HttpServerResponse.jsonUnsafe(res.restored);
-          }
-          case "ops.previewLegacyImport": {
-            const payload = decodeImportLegacyPayload(parsedBody);
-            if (Option.isNone(payload)) {
-              return HttpServerResponse.jsonUnsafe(
-                { code: "invalid_argument", detail: "Invalid previewLegacyImport payload" },
-                { status: 400 },
-              );
-            }
-            const res = yield* provideAlchemy(
-              getGatewayStub().previewLegacyImport({
-                configJson: payload.value.configJson,
-                ...(payload.value.stateJson !== undefined
-                  ? { stateJson: payload.value.stateJson }
-                  : {}),
-              }),
-            );
-            if (!res.ok) {
-              return HttpServerResponse.jsonUnsafe(
-                { code: res.code, detail: res.detail },
-                { status: 400 },
-              );
-            }
-            return HttpServerResponse.jsonUnsafe(res.preview);
-          }
-          case "ops.importLegacyState": {
-            const payload = decodeImportLegacyPayload(parsedBody);
-            if (Option.isNone(payload)) {
-              return HttpServerResponse.jsonUnsafe(
-                { code: "invalid_argument", detail: "Invalid importLegacyState payload" },
-                { status: 400 },
-              );
-            }
-            return HttpServerResponse.jsonUnsafe(
-              yield* provideAlchemy(
-                getGatewayStub().importLegacyState({
+            case "ops.previewLegacyImport": {
+              const payload = decodeImportLegacyPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid previewLegacyImport payload" },
+                  { status: 400 },
+                );
+              }
+              const res = yield* provideAlchemy(
+                getGatewayStub().previewLegacyImport({
                   configJson: payload.value.configJson,
                   ...(payload.value.stateJson !== undefined
                     ? { stateJson: payload.value.stateJson }
                     : {}),
                 }),
-              ),
-            );
+              );
+              if (!res.ok) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: res.code, detail: res.detail },
+                  { status: 400 },
+                );
+              }
+              return HttpServerResponse.jsonUnsafe(res.preview);
+            }
+            case "ops.importLegacyState": {
+              const payload = decodeImportLegacyPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid importLegacyState payload" },
+                  { status: 400 },
+                );
+              }
+              return HttpServerResponse.jsonUnsafe(
+                yield* provideAlchemy(
+                  getGatewayStub().importLegacyState({
+                    configJson: payload.value.configJson,
+                    ...(payload.value.stateJson !== undefined
+                      ? { stateJson: payload.value.stateJson }
+                      : {}),
+                  }),
+                ),
+              );
+            }
+            default:
+              return HttpServerResponse.jsonUnsafe(
+                { code: "not_found", detail: `Unknown RPC procedure '${procedure}'` },
+                { status: 404 },
+              );
           }
-          default:
-            return HttpServerResponse.jsonUnsafe(
-              { code: "not_found", detail: `Unknown RPC procedure '${procedure}'` },
-              { status: 404 },
-            );
-        }
+        }).pipe(
+          Effect.catchCause((cause) =>
+            Effect.succeed(
+              HttpServerResponse.jsonUnsafe(
+                { code: "internal", detail: Cause.pretty(cause) },
+                { status: 500 },
+              ),
+            ),
+          ),
+        );
       }
 
       const proxyDeps = {
