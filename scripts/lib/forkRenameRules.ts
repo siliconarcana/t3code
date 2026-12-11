@@ -566,6 +566,13 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     token: /^["'`]?t3-color-scheme["'`]?/,
   },
   {
+    id: "wire-connect-host-request-hashes",
+    class: "wire-peer",
+    reason:
+      "Hash domains for T3 Connect host request codes and addresses; the relay and every client must compute the same values.",
+    token: /^t3-host-request-(?:code|address)-v1:/,
+  },
+  {
     id: "wire-audio-cpp-releases",
     class: "wire-peer",
     reason:
@@ -1556,6 +1563,7 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
         o.token,
       ) ||
       o.path === ".github/workflows/release.yml" ||
+      (o.path === "packages/shared/src/readAloud.test.ts" && /^t3\.codes\/docs,?$/.test(o.token)) ||
       (/^apps\/web\/src\/markdown-clipboard\./.test(o.path) &&
         /^https?:\/\/t3\.codes\b/i.test(o.token)),
   },

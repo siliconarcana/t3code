@@ -1440,6 +1440,18 @@ describe("FORK_RENAME_RULES", () => {
       '      "Fix this bug:\\n\\nhttps://t3.codes",',
       "upstream-reference",
     ],
+    // T3 Connect host requests hash these domains, and the relay must compute the same code.
+    [
+      "packages/shared/src/hostRequest.ts",
+      "  const digest = hash(`t3-host-request-code-v1:${input.requestId}:${input.hostKeyThumbprint}`);",
+      "wire-peer",
+    ],
+    // How read-aloud speaks an upstream link it is given.
+    [
+      "packages/shared/src/readAloud.test.ts",
+      '    "proj merge request 7, t3.codes/docs, example.com, labeled",',
+      "upstream-reference",
+    ],
     // A line naming the product and T3 Connect renames only the product.
     [
       "packages/client-runtime/src/connection/diagnosis.ts",
