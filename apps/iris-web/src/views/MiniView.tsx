@@ -12,6 +12,7 @@ import {
   getWindowBarTone,
   isProviderBilled,
   selectTightestWindow,
+  sortAccountsByAvailability,
 } from "../lib/format.ts";
 import {
   attentionAccountsAtom,
@@ -96,11 +97,13 @@ export function MiniView({ onOpenCommandPalette }: MiniViewProps) {
     (sum, a) => sum + (a.resetCredits?.usableNow ?? 0),
     0,
   );
-  const visibleAccounts = snapshot.accounts.filter(
-    (a) =>
-      a.state !== "paused" &&
-      a.state !== "reauthentication_required" &&
-      !isProviderBilled(a.provider),
+  const visibleAccounts = sortAccountsByAvailability(
+    snapshot.accounts.filter(
+      (a) =>
+        a.state !== "paused" &&
+        a.state !== "reauthentication_required" &&
+        !isProviderBilled(a.provider),
+    ),
   );
 
   const runwayLabel = formatRunwayHours(

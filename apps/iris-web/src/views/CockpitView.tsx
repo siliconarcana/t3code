@@ -16,6 +16,7 @@ import {
   getWindowBarTone,
   isProviderBilled,
   PROVIDER_ORDER,
+  sortAccountsByAvailability,
   providerLabel,
 } from "../lib/format.ts";
 import {
@@ -253,9 +254,9 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
 
       {/* Provider Swimlanes */}
       {providersWithContent.map((provider) => {
-        const providerAccounts = snapshot.accounts
-          .filter((a) => a.provider === provider)
-          .toSorted((a, b) => a.priority - b.priority);
+        const providerAccounts = sortAccountsByAvailability(
+          snapshot.accounts.filter((a) => a.provider === provider),
+        );
         const servingCount = providerAccounts.filter(
           (a) => a.state === "live" || a.state === "ready",
         ).length;

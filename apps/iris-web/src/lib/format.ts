@@ -201,6 +201,38 @@ export function selectTightestWindow(account: AccountStatus): DisplayWindow | un
   return windows.reduce((max, cur) => (cur.utilization > max.utilization ? cur : max));
 }
 
+const AVAILABILITY_TIER: Record<AccountStatus["state"], number> = {
+  live: 0,
+  ready: 0,
+  cooling: 1,
+  pending_login: 2,
+  paused: 3,
+  entitlement_suspended: 4,
+  reauthentication_required: 4,
+};
+
+function accountSaturation(account: AccountStatus): number {
+  const windowPeak = selectTightestWindow(account)?.utilization ?? 0;
+  const spend = account.spend;
+  const spendRatio =
+    spend?.capUsd !== undefined && spend.capUsd > 0
+      ? Math.min(1, spend.spendUsd / spend.capUsd)
+      : 0;
+  return Math.max(windowPeak, spendRatio);
+}
+
+export function sortAccountsByAvailability(
+  accounts: ReadonlyArray<AccountStatus>,
+): ReadonlyArray<AccountStatus> {
+  return accounts.toSorted(
+    (a, b) =>
+      AVAILABILITY_TIER[a.state] - AVAILABILITY_TIER[b.state] ||
+      accountSaturation(a) - accountSaturation(b) ||
+      a.priority - b.priority ||
+      a.name.localeCompare(b.name),
+  );
+}
+
 export interface JoinedModelRoute {
   readonly route: Route;
   readonly fallback: Route | undefined;
