@@ -5,6 +5,11 @@ import { ProviderId } from "./primitives.ts";
 export const ReloginMethod = Schema.Literals(["paste", "device"]);
 export type ReloginMethod = typeof ReloginMethod.Type;
 
+// Each OAuth provider has one sign-in flow. The device flow is OpenAI's.
+export function reloginMethodForProvider(provider: ProviderId): ReloginMethod {
+  return provider === "openai_codex" ? "device" : "paste";
+}
+
 export const ReloginSessionStatus = Schema.Literals([
   "pending",
   "awaiting_user",
