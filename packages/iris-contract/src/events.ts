@@ -3,6 +3,7 @@ import * as Schema from "effect/Schema";
 import { ConnectedEnvironmentView } from "./connect.ts";
 import { ProviderId } from "./primitives.ts";
 import { ReloginSessionView } from "./relogin.ts";
+import { IrisSettings } from "./settings.ts";
 import {
   AccountHealth,
   AccountSpendSummary,
@@ -116,6 +117,11 @@ export const LogEntryAppended = Schema.TaggedStruct("LogEntryAppended", {
 });
 export type LogEntryAppended = typeof LogEntryAppended.Type;
 
+export const SettingsUpdated = Schema.TaggedStruct("SettingsUpdated", {
+  settings: IrisSettings,
+});
+export type SettingsUpdated = typeof SettingsUpdated.Type;
+
 export const GatewayDelta = Schema.Union([
   AccountQuotaPatched,
   AccountStateChanged,
@@ -128,5 +134,6 @@ export const GatewayDelta = Schema.Union([
   EnvironmentPresenceChanged,
   ForecastUpdated,
   LogEntryAppended,
+  SettingsUpdated,
 ]);
 export type GatewayDelta = typeof GatewayDelta.Type;

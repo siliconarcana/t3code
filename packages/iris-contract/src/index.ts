@@ -4,5 +4,6 @@ export * from "./events.ts";
 export * from "./primitives.ts";
 export * from "./relogin.ts";
 export * from "./rpc.ts";
+export * from "./settings.ts";
 export * from "./spend.ts";
 export * from "./status.ts";

@@ -1,3 +1,5 @@
+import { BackupSnapshotManifest } from "@lathe/iris-contract/backup";
+import { defaultIrisSettings, IrisSettings } from "@lathe/iris-contract/settings";
 import type {
   AccountHealth,
   AccountHealthState,
@@ -59,6 +61,14 @@ const EgressPolicyJson = Schema.fromJsonString(
 );
 const encodeEgressPolicy = Schema.encodeSync(EgressPolicyJson);
 const decodeEgressPolicy = Schema.decodeUnknownOption(EgressPolicyJson);
+
+const IrisSettingsJson = Schema.fromJsonString(IrisSettings);
+const encodeIrisSettings = Schema.encodeSync(IrisSettingsJson);
+const decodeIrisSettings = Schema.decodeUnknownOption(IrisSettingsJson);
+
+const BackupManifestListJson = Schema.fromJsonString(Schema.Array(BackupSnapshotManifest));
+const encodeBackupManifestList = Schema.encodeSync(BackupManifestListJson);
+const decodeBackupManifestList = Schema.decodeUnknownOption(BackupManifestListJson);
 
 export interface StoredAccount {
   readonly id: string;
@@ -602,6 +612,60 @@ export const putEgressPolicy = Effect.fn("GatewayStore.putEgressPolicy")(functio
       value_json = excluded.value_json,
       updated_at = excluded.updated_at
   `;
+});
+
+export const getIrisSettings = Effect.fn("GatewayStore.getIrisSettings")(function* (nowMs: number) {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = yield* sql<{ readonly value_json: string }>`
+    SELECT value_json FROM settings WHERE key = 'iris_settings'
+  `;
+  const raw = rows[0]?.value_json;
+  if (!raw) return defaultIrisSettings(nowMs);
+  return Option.getOrElse(decodeIrisSettings(raw), () => defaultIrisSettings(nowMs));
+});
+
+export const putIrisSettings = Effect.fn("GatewayStore.putIrisSettings")(function* (
+  settings: IrisSettings,
+) {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    INSERT INTO settings (key, value_json, updated_at)
+    VALUES ('iris_settings', ${encodeIrisSettings(settings)}, ${settings.updatedAt})
+    ON CONFLICT (key) DO UPDATE SET
+      value_json = excluded.value_json,
+      updated_at = excluded.updated_at
+  `;
+});
+
+export const listBackupManifests = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = yield* sql<{ readonly value_json: string }>`
+    SELECT value_json FROM settings WHERE key = 'backup_manifests'
+  `;
+  const raw = rows[0]?.value_json;
+  if (!raw) return [] as ReadonlyArray<BackupSnapshotManifest>;
+  return Option.getOrElse(
+    decodeBackupManifestList(raw),
+    () => [] as ReadonlyArray<BackupSnapshotManifest>,
+  );
+});
+
+export const recordBackupManifest = Effect.fn("GatewayStore.recordBackupManifest")(function* (
+  manifest: BackupSnapshotManifest,
+  maxRetention: number = 30,
+) {
+  const sql = yield* SqlClient.SqlClient;
+  const existing = yield* listBackupManifests;
+  const limit = Math.max(1, Math.min(100, Math.trunc(maxRetention)));
+  const updated = [manifest, ...existing.filter((m) => m.key !== manifest.key)].slice(0, limit);
+  yield* sql`
+    INSERT INTO settings (key, value_json, updated_at)
+    VALUES ('backup_manifests', ${encodeBackupManifestList(updated)}, ${manifest.createdAt})
+    ON CONFLICT (key) DO UPDATE SET
+      value_json = excluded.value_json,
+      updated_at = excluded.updated_at
+  `;
+  return updated;
 });
 
 export const addWindowSpend = Effect.fn("GatewayStore.addWindowSpend")(function* (params: {

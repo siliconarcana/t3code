@@ -10,7 +10,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as TestClock from "effect/testing/TestClock";
 
 import * as GatewayStore from "../do/GatewayStore.ts";
-import { importLegacyModelProxy } from "./legacyImport.ts";
+import { importLegacyModelProxy, previewLegacyModelProxy } from "./legacyImport.ts";
 import {
   BACKUP_FORMAT,
   BACKUP_SCHEMA_VERSION,
@@ -232,5 +232,74 @@ describe("@lathe/iris backup snapshot and legacy Go importer", () => {
         expect(err.reason).toBe("checksum_mismatch");
       }
     }),
+  );
+
+  it.effect(
+    "previews legacy import changes without mutating GatewayStore and persists IrisSettings/manifests",
+    () =>
+      Effect.gen(function* () {
+        yield* TestClock.setTime(FIXED_TIME_MS);
+        yield* GatewayStore.migrate;
+
+        const config1 = JSON.stringify({
+          switchThreshold: 0.95,
+          openrouter: { capUsd: 50, window: "day" },
+          accounts: [
+            { name: "claude-1", type: "oauth", provider: "anthropic", accessToken: "tok-1" },
+            { name: "or-main", type: "apikey", provider: "openrouter", apiKey: "or-1" },
+          ],
+          modelRoutes: [{ from: "glm-5.3", to: "z-ai/glm-5.3", provider: "openrouter" }],
+        });
+
+        const firstPreview = yield* previewLegacyModelProxy({ configJson: config1 });
+        expect(firstPreview.accounts.map((a) => [a.name, a.action])).toEqual([
+          ["claude-1", "add"],
+          ["or-main", "add"],
+        ]);
+        expect(firstPreview.routes[0]?.action).toBe("add");
+        expect(yield* GatewayStore.listAccounts).toHaveLength(0);
+
+        yield* importLegacyModelProxy({
+          configJson: config1,
+          encryptionKey: TEST_KEY,
+          keyVersion: 1,
+        });
+
+        const config2 = JSON.stringify({
+          accounts: [
+            { name: "claude-1", type: "oauth", provider: "anthropic" },
+            { name: "claude-2", type: "oauth", provider: "anthropic", accessToken: "tok-2" },
+          ],
+          modelRoutes: [{ from: "glm-5.3", to: "z-ai/glm-5.4", provider: "openrouter" }],
+        });
+        const secondPreview = yield* previewLegacyModelProxy({ configJson: config2 });
+        expect(secondPreview.accounts.map((a) => [a.name, a.action])).toEqual([
+          ["claude-1", "unchanged"],
+          ["claude-2", "add"],
+        ]);
+        expect(secondPreview.routes[0]).toMatchObject({
+          fromModel: "glm-5.3",
+          toModel: "z-ai/glm-5.4",
+          action: "update",
+          previousToModel: "z-ai/glm-5.3",
+        });
+
+        const defaultSettings = yield* GatewayStore.getIrisSettings(FIXED_TIME_MS);
+        expect(defaultSettings.display.miniLayout).toBe("fit");
+        yield* GatewayStore.putIrisSettings({
+          ...defaultSettings,
+          display: { ...defaultSettings.display, miniLayout: "narrow" },
+          updatedAt: FIXED_TIME_MS + 1000,
+        });
+        const savedSettings = yield* GatewayStore.getIrisSettings(FIXED_TIME_MS + 2000);
+        expect(savedSettings.display.miniLayout).toBe("narrow");
+
+        const exported = yield* exportGatewaySnapshot({ reason: "manual" });
+        expect(exported.manifest.reason).toBe("manual");
+        yield* GatewayStore.recordBackupManifest(exported.manifest, 30);
+        const manifests = yield* GatewayStore.listBackupManifests;
+        expect(manifests).toHaveLength(1);
+        expect(manifests[0]?.key).toBe(exported.manifest.key);
+      }).pipe(Effect.provide(makeSqliteLayer())),
   );
 });

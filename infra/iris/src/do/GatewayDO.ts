@@ -1,9 +1,16 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as SqliteClient from "@effect/sql-sqlite-do/SqliteClient";
-import type { BackupSnapshotManifest } from "@lathe/iris-contract/backup";
+import type {
+  BackupRestoreResult,
+  BackupSnapshotManifest,
+  BackupSnapshotReason,
+  LegacyImportPreview,
+  LegacyImportResult,
+} from "@lathe/iris-contract/backup";
 import type { ConnectedEnvironmentView } from "@lathe/iris-contract/connect";
 import type { GatewayDelta } from "@lathe/iris-contract/events";
 import type { ReloginMethod, ReloginSessionView } from "@lathe/iris-contract/relogin";
+import type { IrisSettings, IrisSettingsPatch } from "@lathe/iris-contract/settings";
 import type {
   AccountState,
   AccountStatus,
@@ -58,9 +65,9 @@ import * as Semaphore from "effect/Semaphore";
 import {
   exportGatewaySnapshot,
   importLegacyModelProxy,
-  type LegacyImportReport,
-  type RestoredGatewaySnapshot,
+  previewLegacyModelProxy,
   restoreGatewaySnapshot,
+  verifyAndDecodeBackupSnapshot,
 } from "../backup/index.ts";
 import { makeEgressTransportLayer } from "../egress/EgressTransportLive.ts";
 import {
@@ -124,8 +131,20 @@ export type ReloginActionResult =
   | { readonly ok: false; readonly code: string; readonly detail: string };
 
 export type RestoreBackupResult =
-  | { readonly ok: true; readonly restored: RestoredGatewaySnapshot }
-  | { readonly ok: false; readonly detail: string };
+  | { readonly ok: true; readonly restored: BackupRestoreResult }
+  | { readonly ok: false; readonly code: string; readonly detail: string };
+
+export type PreviewImportActionResult =
+  | { readonly ok: true; readonly preview: LegacyImportPreview }
+  | { readonly ok: false; readonly code: string; readonly detail: string };
+
+export type UpdateSettingsResult =
+  | { readonly ok: true; readonly settings: IrisSettings }
+  | { readonly ok: false; readonly code: string; readonly detail: string };
+
+export type RedeemResetCreditResult =
+  | { readonly ok: true; readonly accepted: boolean; readonly requestId: string }
+  | { readonly ok: false; readonly code: string; readonly detail: string };
 
 const LEASE_TTL_MS = 10 * 60_000;
 const DEFAULT_COOLDOWN_MS = 60_000;
@@ -210,9 +229,16 @@ export class GatewayDO extends Cloudflare.DurableObject<
       nextInput: LeaseAcquireInput,
     ) => Call<LeaseAcquireResult>;
     readonly completeLease: (input: LeaseCompletionInput) => Call<void>;
-    readonly createBackupSnapshot: () => Call<BackupSnapshotManifest>;
+    readonly createBackupSnapshot: (reason?: BackupSnapshotReason) => Call<BackupSnapshotManifest>;
     readonly listBackupSnapshots: () => Call<ReadonlyArray<BackupSnapshotManifest>>;
     readonly restoreBackupSnapshot: (key?: string) => Call<RestoreBackupResult>;
+    readonly getSettings: () => Call<IrisSettings>;
+    readonly updateSettings: (patch: IrisSettingsPatch) => Call<UpdateSettingsResult>;
+    readonly redeemResetCredit: (input: {
+      readonly requestId: string;
+      readonly accountName: string;
+      readonly creditKind: "weekly" | "fable";
+    }) => Call<RedeemResetCreditResult>;
     readonly startRelogin: (input: {
       readonly accountName: string;
       readonly method?: ReloginMethod;
@@ -225,10 +251,14 @@ export class GatewayDO extends Cloudflare.DurableObject<
       readonly sessionId: string;
     }) => Call<ReloginActionResult>;
     readonly cancelRelogin: (input: { readonly sessionId: string }) => Call<ReloginActionResult>;
+    readonly previewLegacyImport: (input: {
+      readonly configJson: string;
+      readonly stateJson?: string;
+    }) => Call<PreviewImportActionResult>;
     readonly importLegacyState: (input: {
       readonly configJson: string;
       readonly stateJson?: string;
-    }) => Call<LegacyImportReport>;
+    }) => Call<LegacyImportResult>;
     readonly fetch: Cloudflare.DurableObjectShape["fetch"];
     readonly alarm: Cloudflare.DurableObjectShape["alarm"];
   }
@@ -283,7 +313,6 @@ export const layer = GatewayDO.make(
       const cooldownByAccount = new Map<string, number>();
       const circuitOpenByAccount = new Map<string, number>();
       const connectedEnvironments = new Map<string, ConnectedEnvironmentView>();
-      const backupManifests: Array<BackupSnapshotManifest> = [];
       const refreshSemaphores = new Map<string, Semaphore.Semaphore>();
       const reloginSessions = new Map<string, ReloginSession>();
 
@@ -514,16 +543,18 @@ export const layer = GatewayDO.make(
       const buildSnapshot = Effect.fn("GatewayDO.buildSnapshot")(function* () {
         const now = yield* Clock.currentTimeMillis;
         sweepExpiredLeases(now);
-        const [storedAccounts, quotas, healths, resetCreditsMap, routes, egressPolicy] = yield* run(
-          Effect.all([
-            GatewayStore.listAccounts,
-            GatewayStore.listQuotaStates,
-            GatewayStore.listAccountHealth,
-            GatewayStore.listResetCredits,
-            GatewayStore.listRoutes,
-            GatewayStore.getEgressPolicy(now),
-          ]),
-        );
+        const [storedAccounts, quotas, healths, resetCreditsMap, routes, egressPolicy, settings] =
+          yield* run(
+            Effect.all([
+              GatewayStore.listAccounts,
+              GatewayStore.listQuotaStates,
+              GatewayStore.listAccountHealth,
+              GatewayStore.listResetCredits,
+              GatewayStore.listRoutes,
+              GatewayStore.getEgressPolicy(now),
+              GatewayStore.getIrisSettings(now),
+            ]),
+          );
 
         let inflightTotal = 0;
         const accounts: Array<AccountStatus> = storedAccounts.map((account) => {
@@ -584,6 +615,7 @@ export const layer = GatewayDO.make(
           accounts,
           routes,
           egressPolicy,
+          settings,
           activeLogins,
           connectedEnvironments: [...connectedEnvironments.values()],
         };
@@ -776,18 +808,27 @@ export const layer = GatewayDO.make(
         });
       });
 
-      const runBackupSnapshot = Effect.fn("GatewayDO.runBackupSnapshot")(function* () {
+      const runBackupSnapshot = Effect.fn("GatewayDO.runBackupSnapshot")(function* (
+        reason: BackupSnapshotReason = "manual",
+      ) {
         const now = yield* Clock.currentTimeMillis;
-        const exported = yield* run(exportGatewaySnapshot());
+        const currentSettings = yield* run(GatewayStore.getIrisSettings(now));
+        const exported = yield* run(exportGatewaySnapshot({ reason }));
         yield* backupsBucket.put("snapshots/latest.bin", exported.bytes).pipe(Effect.orDie);
         yield* backupsBucket.put(exported.manifest.key, exported.bytes).pipe(Effect.orDie);
         lastBackupAt = now;
-        backupManifests.unshift(exported.manifest);
-        if (backupManifests.length > 50) backupManifests.length = 50;
-        yield* Effect.tryPromise({
-          try: () => state.raw.storage.setAlarm(now + BACKUP_ALARM_INTERVAL_MS),
-          catch: () => undefined,
-        }).pipe(Effect.ignore);
+        yield* run(
+          GatewayStore.recordBackupManifest(
+            exported.manifest,
+            currentSettings.backups.retentionCount,
+          ),
+        );
+        if (currentSettings.backups.dailySnapshotEnabled) {
+          yield* Effect.tryPromise({
+            try: () => state.raw.storage.setAlarm(now + BACKUP_ALARM_INTERVAL_MS),
+            catch: () => undefined,
+          }).pipe(Effect.ignore);
+        }
         return exported.manifest;
       });
 
@@ -964,11 +1005,15 @@ export const layer = GatewayDO.make(
           }
         }),
 
-        createBackupSnapshot: runBackupSnapshot,
+        createBackupSnapshot: Effect.fn("GatewayDO.createBackupSnapshot")(function* (
+          reason: BackupSnapshotReason = "manual",
+        ) {
+          return yield* runBackupSnapshot(reason);
+        }),
 
-        listBackupSnapshots: Effect.fn("GatewayDO.listBackupSnapshots")(() =>
-          Effect.succeed(backupManifests),
-        ),
+        listBackupSnapshots: Effect.fn("GatewayDO.listBackupSnapshots")(function* () {
+          return yield* run(GatewayStore.listBackupManifests);
+        }),
 
         restoreBackupSnapshot: Effect.fn("GatewayDO.restoreBackupSnapshot")(function* (
           key?: string,
@@ -978,12 +1023,168 @@ export const layer = GatewayDO.make(
           if (!object) {
             return {
               ok: false as const,
+              code: "not_found",
               detail: `Backup object '${objectKey}' not found in R2`,
             };
           }
-          const rawBuffer = yield* object.arrayBuffer().pipe(Effect.orDie);
-          const restored = yield* run(restoreGatewaySnapshot(new Uint8Array(rawBuffer)));
-          return { ok: true as const, restored };
+          const rawBytes = new Uint8Array(yield* object.arrayBuffer().pipe(Effect.orDie));
+          const verified = yield* verifyAndDecodeBackupSnapshot(rawBytes).pipe(
+            Effect.provide(layerBase),
+            Effect.result,
+          );
+          if (Result.isFailure(verified)) {
+            return {
+              ok: false as const,
+              code: "invalid_argument",
+              detail: verified.failure.message,
+            };
+          }
+
+          // Always snapshot current state first so the restore can be undone.
+          const preRestoreSnapshot = yield* runBackupSnapshot("pre_restore");
+          const priorManifests = yield* run(GatewayStore.listBackupManifests);
+          const restored = yield* run(restoreGatewaySnapshot(rawBytes));
+          const now = yield* Clock.currentTimeMillis;
+          const restoredSettings = yield* run(GatewayStore.getIrisSettings(now));
+          for (const manifest of [...priorManifests].reverse()) {
+            yield* run(
+              GatewayStore.recordBackupManifest(manifest, restoredSettings.backups.retentionCount),
+            );
+          }
+          yield* broadcastDelta({ _tag: "SettingsUpdated", settings: restoredSettings });
+          const result: BackupRestoreResult = {
+            restoredKey: objectKey,
+            preRestoreSnapshot,
+            ...restored,
+          };
+          return { ok: true as const, restored: result };
+        }),
+
+        getSettings: Effect.fn("GatewayDO.getSettings")(function* () {
+          const now = yield* Clock.currentTimeMillis;
+          return yield* run(GatewayStore.getIrisSettings(now));
+        }),
+
+        updateSettings: Effect.fn("GatewayDO.updateSettings")(function* (patch: IrisSettingsPatch) {
+          const now = yield* Clock.currentTimeMillis;
+          const current = yield* run(GatewayStore.getIrisSettings(now));
+          const next: IrisSettings = {
+            display: {
+              miniLayout: patch.display?.miniLayout ?? current.display.miniLayout,
+              quotaBarAmberPercent:
+                patch.display?.quotaBarAmberPercent ?? current.display.quotaBarAmberPercent,
+              quotaBarRedPercent:
+                patch.display?.quotaBarRedPercent ?? current.display.quotaBarRedPercent,
+              showListPriceEquivalents:
+                patch.display?.showListPriceEquivalents ?? current.display.showListPriceEquivalents,
+            },
+            rotation: {
+              moveOffThresholdPercent:
+                patch.rotation?.moveOffThresholdPercent ?? current.rotation.moveOffThresholdPercent,
+              probeIntervalSec:
+                patch.rotation?.probeIntervalSec ?? current.rotation.probeIntervalSec,
+              autoRedeemResetCredits:
+                patch.rotation?.autoRedeemResetCredits ?? current.rotation.autoRedeemResetCredits,
+            },
+            backups: {
+              dailySnapshotEnabled:
+                patch.backups?.dailySnapshotEnabled ?? current.backups.dailySnapshotEnabled,
+              retentionCount: patch.backups?.retentionCount ?? current.backups.retentionCount,
+            },
+            updatedAt: now,
+          };
+
+          if (
+            next.display.quotaBarAmberPercent < 0 ||
+            next.display.quotaBarRedPercent > 100 ||
+            next.display.quotaBarAmberPercent >= next.display.quotaBarRedPercent
+          ) {
+            return {
+              ok: false as const,
+              code: "invalid_argument",
+              detail: "Quota bar thresholds must satisfy 0 <= amber < red <= 100",
+            };
+          }
+          if (
+            next.rotation.moveOffThresholdPercent < 1 ||
+            next.rotation.moveOffThresholdPercent > 100
+          ) {
+            return {
+              ok: false as const,
+              code: "invalid_argument",
+              detail: "Move-off threshold must be between 1 and 100 percent",
+            };
+          }
+          if (next.rotation.probeIntervalSec < 10 || next.rotation.probeIntervalSec > 3600) {
+            return {
+              ok: false as const,
+              code: "invalid_argument",
+              detail: "Probe interval must be between 10 and 3600 seconds",
+            };
+          }
+          if (next.backups.retentionCount < 1 || next.backups.retentionCount > 100) {
+            return {
+              ok: false as const,
+              code: "invalid_argument",
+              detail: "Backup retention count must be between 1 and 100",
+            };
+          }
+
+          yield* run(GatewayStore.putIrisSettings(next));
+          yield* broadcastDelta({ _tag: "SettingsUpdated", settings: next });
+          return { ok: true as const, settings: next };
+        }),
+
+        redeemResetCredit: Effect.fn("GatewayDO.redeemResetCredit")(function* (input: {
+          readonly requestId: string;
+          readonly accountName: string;
+          readonly creditKind: "weekly" | "fable";
+        }) {
+          const now = yield* Clock.currentTimeMillis;
+          const [accounts, resetCreditsMap] = yield* run(
+            Effect.all([GatewayStore.listAccounts, GatewayStore.listResetCredits]),
+          );
+          const account = accounts.find((a) => a.name === input.accountName);
+          if (!account) {
+            return {
+              ok: false as const,
+              code: "not_found",
+              detail: `Account '${input.accountName}' not found`,
+            };
+          }
+          const current = resetCreditsMap.get(account.id);
+          const available =
+            input.creditKind === "fable" ? (current?.fable ?? 0) : (current?.usableNow ?? 0);
+          if (!current || available <= 0) {
+            return {
+              ok: false as const,
+              code: "conflict",
+              detail: `No redeemable ${input.creditKind} reset credits available for '${account.name}'`,
+            };
+          }
+
+          const updated = {
+            ...current,
+            weekly:
+              input.creditKind === "weekly" ? Math.max(0, current.weekly - 1) : current.weekly,
+            usableNow:
+              input.creditKind === "weekly"
+                ? Math.max(0, current.usableNow - 1)
+                : current.usableNow,
+            fable: input.creditKind === "fable" ? Math.max(0, current.fable - 1) : current.fable,
+            checkedAt: now,
+          };
+          yield* run(GatewayStore.upsertResetCredits(account.id, updated, now));
+          yield* broadcastDelta({
+            _tag: "ResetCreditSettled",
+            requestId: input.requestId,
+            accountId: account.id,
+            creditKind: input.creditKind,
+            succeeded: true,
+            resetCredits: updated,
+            settledAt: now,
+          });
+          return { ok: true as const, accepted: true, requestId: input.requestId };
         }),
 
         startRelogin: Effect.fn("GatewayDO.startRelogin")(function* (input: {
@@ -1316,10 +1517,31 @@ export const layer = GatewayDO.make(
           return { ok: true as const, session: view };
         }),
 
+        previewLegacyImport: Effect.fn("GatewayDO.previewLegacyImport")(function* (input: {
+          readonly configJson: string;
+          readonly stateJson?: string;
+        }) {
+          const previewRes = yield* previewLegacyModelProxy({
+            configJson: input.configJson,
+            ...(input.stateJson !== undefined ? { stateJson: input.stateJson } : {}),
+          }).pipe(Effect.provide(layerBase), Effect.result);
+          if (Result.isFailure(previewRes)) {
+            return {
+              ok: false as const,
+              code: "invalid_argument",
+              detail: previewRes.failure.message,
+            };
+          }
+          return { ok: true as const, preview: previewRes.success };
+        }),
+
         importLegacyState: Effect.fn("GatewayDO.importLegacyState")(function* (input: {
           readonly configJson: string;
           readonly stateJson?: string;
         }) {
+          const existingAccounts = yield* run(GatewayStore.listAccounts);
+          const preImportSnapshot =
+            existingAccounts.length > 0 ? yield* runBackupSnapshot("pre_import") : undefined;
           const report = yield* run(
             Effect.gen(function* () {
               const kek = yield* resolveKek();
@@ -1331,8 +1553,12 @@ export const layer = GatewayDO.make(
               });
             }),
           );
-          yield* runBackupSnapshot();
-          return report;
+          yield* runBackupSnapshot("manual");
+          const result: LegacyImportResult = {
+            ...report,
+            ...(preImportSnapshot !== undefined ? { preImportSnapshot } : {}),
+          };
+          return result;
         }),
 
         fetch: Effect.gen(function* () {
@@ -1352,13 +1578,16 @@ export const layer = GatewayDO.make(
               reloginSessions.set(sessionId, checked);
             }
           }
-          if (now - lastBackupAt >= BACKUP_ALARM_INTERVAL_MS) {
-            yield* runBackupSnapshot().pipe(Effect.ignore);
-          } else {
-            yield* Effect.tryPromise({
-              try: () => state.raw.storage.setAlarm(now + BACKUP_ALARM_INTERVAL_MS),
-              catch: () => undefined,
-            }).pipe(Effect.ignore);
+          const settings = yield* run(GatewayStore.getIrisSettings(now));
+          if (settings.backups.dailySnapshotEnabled) {
+            if (now - lastBackupAt >= BACKUP_ALARM_INTERVAL_MS) {
+              yield* runBackupSnapshot("scheduled").pipe(Effect.ignore);
+            } else {
+              yield* Effect.tryPromise({
+                try: () => state.raw.storage.setAlarm(now + BACKUP_ALARM_INTERVAL_MS),
+                catch: () => undefined,
+              }).pipe(Effect.ignore);
+            }
           }
         }),
       };

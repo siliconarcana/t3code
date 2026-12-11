@@ -3,9 +3,13 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
 import {
+  BackupRestoreResult,
+  defaultIrisSettings,
   GatewayDelta,
   GatewaySnapshot,
   IrisRpcGroup,
+  IrisSettings,
+  LegacyImportPreview,
   ReloginSessionView,
   SpendRollupQuery,
   SpendRollupResponse,
@@ -16,6 +20,9 @@ const decodeDelta = Schema.decodeUnknownEffect(GatewayDelta);
 const decodeRelogin = Schema.decodeUnknownEffect(ReloginSessionView);
 const decodeSpendQuery = Schema.decodeUnknownEffect(SpendRollupQuery);
 const decodeSpendResponse = Schema.decodeUnknownEffect(SpendRollupResponse);
+const decodeSettings = Schema.decodeUnknownEffect(IrisSettings);
+const decodeRestoreResult = Schema.decodeUnknownEffect(BackupRestoreResult);
+const decodeImportPreview = Schema.decodeUnknownEffect(LegacyImportPreview);
 
 const SAMPLE_TS = 1_765_465_200_000;
 
@@ -161,8 +168,79 @@ describe("@lathe/iris-contract", () => {
     const tags = [...IrisRpcGroup.requests.keys()];
     expect(tags).toContain("gateway.getSnapshot");
     expect(tags).toContain("gateway.subscribeDeltas");
+    expect(tags).toContain("gateway.getSettings");
+    expect(tags).toContain("gateway.updateSettings");
+    expect(tags).toContain("gateway.pollReloginDevice");
+    expect(tags).toContain("logs.listRecentRequests");
     expect(tags).toContain("logs.querySpendRollups");
     expect(tags).toContain("connect.listEnvironments");
     expect(tags).toContain("ops.createBackupSnapshot");
+    expect(tags).toContain("ops.restoreBackupSnapshot");
+    expect(tags).toContain("ops.previewLegacyImport");
+    expect(tags).toContain("ops.importLegacyState");
   });
+
+  it.effect(
+    "decodes IrisSettings, SettingsUpdated delta, BackupRestoreResult, and LegacyImportPreview",
+    () =>
+      Effect.gen(function* () {
+        const settings = yield* decodeSettings(defaultIrisSettings(SAMPLE_TS));
+        expect(settings.display.miniLayout).toBe("fit");
+        expect(settings.display.quotaBarAmberPercent).toBe(70);
+        expect(settings.display.quotaBarRedPercent).toBe(90);
+
+        const settingsDelta = yield* decodeDelta({ _tag: "SettingsUpdated", settings });
+        expect(settingsDelta._tag).toBe("SettingsUpdated");
+
+        const restore = yield* decodeRestoreResult({
+          restoredKey: "backups/gateway-1.json",
+          preRestoreSnapshot: {
+            key: "backups/gateway-pre.json",
+            schemaVersion: 1,
+            keyVersion: 1,
+            createdAt: SAMPLE_TS,
+            sizeBytes: 1024,
+            accountCount: 9,
+            routeCount: 11,
+            reason: "pre_restore",
+          },
+          schemaVersion: 1,
+          keyVersion: 1,
+          createdAt: SAMPLE_TS,
+          accountCount: 9,
+          credentialCount: 9,
+          routeCount: 11,
+          checksumHex: "ab".repeat(32),
+        });
+        expect(restore.preRestoreSnapshot.reason).toBe("pre_restore");
+
+        const preview = yield* decodeImportPreview({
+          accounts: [
+            {
+              name: "claude-1",
+              provider: "anthropic",
+              type: "oauth",
+              action: "add",
+              hasCredential: true,
+            },
+          ],
+          routes: [
+            {
+              kind: "model",
+              fromModel: "glm-5.3",
+              toModel: "z-ai/glm-5.3",
+              provider: "openrouter",
+              action: "update",
+              previousToModel: "z-ai/glm-5.0",
+            },
+          ],
+          settings: [{ key: "openrouter.capUsd", action: "update", summary: "$50 / day" }],
+          quotaStatesCount: 1,
+          spendEntriesCount: 2,
+          warnings: [],
+        });
+        expect(preview.accounts[0]?.action).toBe("add");
+        expect(preview.routes[0]?.previousToModel).toBe("z-ai/glm-5.0");
+      }),
+  );
 });

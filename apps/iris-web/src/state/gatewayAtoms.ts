@@ -143,5 +143,11 @@ export function applyGatewayDelta(snapshot: GatewaySnapshot, delta: GatewayDelta
 
     case "LogEntryAppended":
       return snapshot;
+
+    case "SettingsUpdated":
+      return {
+        ...snapshot,
+        settings: delta.settings,
+      };
   }
 }

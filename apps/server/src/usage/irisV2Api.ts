@@ -159,6 +159,7 @@ export function applyIrisV2Delta(snapshot: GatewaySnapshot, delta: GatewayDelta)
       };
 
     case "LogEntryAppended":
+    case "SettingsUpdated":
       return snapshot;
   }
 }

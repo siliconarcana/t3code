@@ -1,6 +1,7 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import type { SpendRollupQuery } from "@lathe/iris-contract/spend";
 import { ReloginMethod } from "@lathe/iris-contract/relogin";
+import { IrisSettingsPatch } from "@lathe/iris-contract/settings";
+import type { SpendRollupQuery } from "@lathe/iris-contract/spend";
 import { EgressMode, ProviderId, Route, RouteKind } from "@lathe/iris-contract/status";
 import { IRIS_EGRESS_ALLOWED_HOSTS } from "@lathe/iris-core/egress/hmac";
 import * as Alchemy from "alchemy";
@@ -93,6 +94,11 @@ const SessionIdPayload = Schema.Struct({
 const RestoreBackupPayload = Schema.Struct({
   key: Schema.optional(Schema.String),
 });
+const RedeemResetCreditPayload = Schema.Struct({
+  requestId: Schema.String,
+  accountName: Schema.String,
+  creditKind: Schema.Literals(["weekly", "fable"]),
+});
 const ListRecentRequestsPayload = Schema.Struct({
   limit: Schema.optional(Schema.Int),
   provider: Schema.optional(ProviderId),
@@ -121,6 +127,8 @@ const decodeStartReloginPayload = Schema.decodeUnknownOption(StartReloginPayload
 const decodeSubmitReloginCodePayload = Schema.decodeUnknownOption(SubmitReloginCodePayload);
 const decodeSessionIdPayload = Schema.decodeUnknownOption(SessionIdPayload);
 const decodeRestoreBackupPayload = Schema.decodeUnknownOption(RestoreBackupPayload);
+const decodeRedeemResetCreditPayload = Schema.decodeUnknownOption(RedeemResetCreditPayload);
+const decodeUpdateSettingsPayload = Schema.decodeUnknownOption(IrisSettingsPatch);
 const decodeListRecentRequestsPayload = Schema.decodeUnknownOption(ListRecentRequestsPayload);
 const decodeSpendQueryPayload = Schema.decodeUnknownOption(SpendQueryPayload);
 const decodeJsonUnknown = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
@@ -587,6 +595,47 @@ export const layer = IrisWorker.make(
             const res = yield* provideAlchemy(getGatewayStub().cancelRelogin(payload.value));
             return HttpServerResponse.jsonUnsafe(res, { status: res.ok ? 200 : 400 });
           }
+          case "gateway.getSettings":
+            return HttpServerResponse.jsonUnsafe(
+              yield* provideAlchemy(getGatewayStub().getSettings()),
+            );
+          case "gateway.updateSettings": {
+            const payload = decodeUpdateSettingsPayload(parsedBody);
+            if (Option.isNone(payload)) {
+              return HttpServerResponse.jsonUnsafe(
+                { code: "invalid_argument", detail: "Invalid updateSettings payload" },
+                { status: 400 },
+              );
+            }
+            const res = yield* provideAlchemy(getGatewayStub().updateSettings(payload.value));
+            if (!res.ok) {
+              return HttpServerResponse.jsonUnsafe(
+                { code: res.code, detail: res.detail },
+                { status: 400 },
+              );
+            }
+            return HttpServerResponse.jsonUnsafe(res.settings);
+          }
+          case "gateway.redeemResetCredit": {
+            const payload = decodeRedeemResetCreditPayload(parsedBody);
+            if (Option.isNone(payload)) {
+              return HttpServerResponse.jsonUnsafe(
+                { code: "invalid_argument", detail: "Invalid redeemResetCredit payload" },
+                { status: 400 },
+              );
+            }
+            const res = yield* provideAlchemy(getGatewayStub().redeemResetCredit(payload.value));
+            if (!res.ok) {
+              return HttpServerResponse.jsonUnsafe(
+                { code: res.code, detail: res.detail },
+                { status: res.code === "not_found" ? 404 : 409 },
+              );
+            }
+            return HttpServerResponse.jsonUnsafe({
+              accepted: res.accepted,
+              requestId: res.requestId,
+            });
+          }
           case "logs.listRecentRequests": {
             const payload = decodeListRecentRequestsPayload(parsedBody);
             const raw = Option.isSome(payload) ? payload.value : {};
@@ -620,7 +669,7 @@ export const layer = IrisWorker.make(
             );
           case "ops.createBackupSnapshot":
             return HttpServerResponse.jsonUnsafe(
-              yield* provideAlchemy(getGatewayStub().createBackupSnapshot()),
+              yield* provideAlchemy(getGatewayStub().createBackupSnapshot("manual")),
             );
           case "ops.listBackupSnapshots":
             return HttpServerResponse.jsonUnsafe(
@@ -630,7 +679,37 @@ export const layer = IrisWorker.make(
             const payload = decodeRestoreBackupPayload(parsedBody);
             const key = Option.isSome(payload) ? payload.value.key : undefined;
             const res = yield* provideAlchemy(getGatewayStub().restoreBackupSnapshot(key));
-            return HttpServerResponse.jsonUnsafe(res, { status: res.ok ? 200 : 404 });
+            if (!res.ok) {
+              return HttpServerResponse.jsonUnsafe(
+                { code: res.code, detail: res.detail },
+                { status: res.code === "not_found" ? 404 : 400 },
+              );
+            }
+            return HttpServerResponse.jsonUnsafe(res.restored);
+          }
+          case "ops.previewLegacyImport": {
+            const payload = decodeImportLegacyPayload(parsedBody);
+            if (Option.isNone(payload)) {
+              return HttpServerResponse.jsonUnsafe(
+                { code: "invalid_argument", detail: "Invalid previewLegacyImport payload" },
+                { status: 400 },
+              );
+            }
+            const res = yield* provideAlchemy(
+              getGatewayStub().previewLegacyImport({
+                configJson: payload.value.configJson,
+                ...(payload.value.stateJson !== undefined
+                  ? { stateJson: payload.value.stateJson }
+                  : {}),
+              }),
+            );
+            if (!res.ok) {
+              return HttpServerResponse.jsonUnsafe(
+                { code: res.code, detail: res.detail },
+                { status: 400 },
+              );
+            }
+            return HttpServerResponse.jsonUnsafe(res.preview);
           }
           case "ops.importLegacyState": {
             const payload = decodeImportLegacyPayload(parsedBody);

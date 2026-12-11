@@ -28,6 +28,10 @@
       "types": "./src/rpc.ts",
       "import": "./src/rpc.ts"
     },
+    "./settings": {
+      "types": "./src/settings.ts",
+      "import": "./src/settings.ts"
+    },
     "./spend": {
       "types": "./src/spend.ts",
       "import": "./src/spend.ts"

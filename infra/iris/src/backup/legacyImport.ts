@@ -1,4 +1,10 @@
 import type {
+  LegacyImportAccountDiff,
+  LegacyImportPreview,
+  LegacyImportRouteDiff,
+  LegacyImportSettingDiff,
+} from "@lathe/iris-contract/backup";
+import type {
   AccountHealthState,
   AccountType,
   ProviderId,
@@ -646,3 +652,161 @@ export const importLegacyModelProxy = Effect.fn("iris.backup.importLegacyModelPr
     spendEntriesImported,
   } satisfies LegacyImportReport;
 });
+
+/**
+ * Dry-run preview of importing a legacy Go modelproxy config.json (+ optional state.json)
+ * against the current GatewayStore contents without mutating any table.
+ */
+export const previewLegacyModelProxy = Effect.fn("iris.backup.previewLegacyModelProxy")(
+  function* (input: { readonly configJson: string; readonly stateJson?: string | undefined }) {
+    const cfgOpt = decodeLegacyConfig(input.configJson);
+    if (Option.isNone(cfgOpt)) {
+      return yield* new LegacyImportError({
+        reason: "invalid_config_json",
+        detail: "Legacy config.json could not be parsed against expected schema",
+      });
+    }
+    const cfg = cfgOpt.value;
+
+    let state: typeof LegacyStateSchema.Type | undefined;
+    if (input.stateJson !== undefined && input.stateJson.trim() !== "") {
+      const stateOpt = decodeLegacyState(input.stateJson);
+      if (Option.isNone(stateOpt)) {
+        return yield* new LegacyImportError({
+          reason: "invalid_state_json",
+          detail: "Legacy state.json could not be parsed against expected schema",
+        });
+      }
+      state = stateOpt.value;
+    }
+
+    const [existingAccounts, existingRoutes] = yield* Effect.all([
+      GatewayStore.listAccounts,
+      GatewayStore.listRoutes,
+    ]);
+
+    const existingByName = new Map(existingAccounts.map((a) => [a.name, a]));
+    const existingRouteByKey = new Map(existingRoutes.map((r) => [`${r.kind}:${r.fromModel}`, r]));
+
+    const warnings: Array<string> = [];
+    const accountDiffs: Array<LegacyImportAccountDiff> = [];
+    for (const rawAcct of cfg.accounts ?? []) {
+      const name = rawAcct.name.trim();
+      if (name === "") {
+        warnings.push("Skipped account entry with empty name");
+        continue;
+      }
+      const accountType = normalizeAccountType(rawAcct.type);
+      if (!accountType) {
+        warnings.push(`Account '${name}' has unsupported type '${rawAcct.type}'`);
+        continue;
+      }
+      const provider = normalizeAccountProvider(rawAcct.provider, accountType);
+      const hasCredential =
+        accountType === "oauth"
+          ? Boolean(rawAcct.accessToken || rawAcct.refreshToken)
+          : Boolean(rawAcct.apiKey);
+      const prev = existingByName.get(name);
+      const action = !prev
+        ? ("add" as const)
+        : prev.provider !== provider ||
+            prev.type !== accountType ||
+            prev.disabled !== Boolean(rawAcct.disabled) ||
+            hasCredential
+          ? ("update" as const)
+          : ("unchanged" as const);
+      accountDiffs.push({
+        name,
+        provider,
+        type: accountType,
+        action,
+        hasCredential,
+      });
+    }
+
+    const routeDiffs: Array<LegacyImportRouteDiff> = [];
+    const collectRoutes = (
+      kind: "model" | "fallback" | "codex",
+      list: ReadonlyArray<typeof LegacyRouteSchema.Type> | undefined,
+    ) => {
+      for (const r of list ?? []) {
+        const fromModel = r.from.trim();
+        const toModel = r.to.trim();
+        if (fromModel === "" || toModel === "") {
+          warnings.push(`Skipped ${kind} route with empty from/to model`);
+          continue;
+        }
+        const provider = normalizeRouteProvider(r.provider, kind);
+        const prev = existingRouteByKey.get(`${kind}:${fromModel}`);
+        const action = !prev
+          ? ("add" as const)
+          : prev.toModel === toModel && prev.provider === provider
+            ? ("unchanged" as const)
+            : ("update" as const);
+        routeDiffs.push({
+          kind,
+          fromModel,
+          toModel,
+          provider,
+          action,
+          ...(prev && prev.toModel !== toModel ? { previousToModel: prev.toModel } : {}),
+        });
+      }
+    };
+    collectRoutes("model", cfg.modelRoutes);
+    collectRoutes("fallback", cfg.fallbackRoutes);
+    collectRoutes("codex", cfg.codexRoutes);
+
+    const settingDiffs: Array<LegacyImportSettingDiff> = [];
+    if (cfg.switchThreshold !== undefined || cfg.fableThreshold !== undefined) {
+      settingDiffs.push({
+        key: "rotation.thresholds",
+        action: "update",
+        summary: `switch=${Math.round((cfg.switchThreshold ?? 0.99) * 100)}%, fable=${Math.round((cfg.fableThreshold ?? 0.98) * 100)}%`,
+      });
+    }
+    if (cfg.openrouter?.capUsd !== undefined && cfg.openrouter.capUsd > 0) {
+      settingDiffs.push({
+        key: "openrouter.capUsd",
+        action: "update",
+        summary: `$${cfg.openrouter.capUsd} / ${cfg.openrouter.window ?? "day"}`,
+      });
+    }
+    if (cfg.openai?.capUsd !== undefined && cfg.openai.capUsd > 0) {
+      settingDiffs.push({
+        key: "openai.capUsd",
+        action: "update",
+        summary: `$${cfg.openai.capUsd} / ${cfg.openai.window ?? "day"}`,
+      });
+    }
+    if (cfg.jev !== undefined) {
+      settingDiffs.push({
+        key: "jev",
+        action: "update",
+        summary: "Jev decision router config",
+      });
+    }
+
+    let quotaStatesCount = 0;
+    let spendEntriesCount = 0;
+    if (state?.accounts) {
+      for (const entry of Object.values(state.accounts)) {
+        if (entry.quota) quotaStatesCount += 1;
+        if (entry.spend) {
+          for (const deltaUsd of Object.values(entry.spend)) {
+            if (Number.isFinite(deltaUsd) && deltaUsd > 0) spendEntriesCount += 1;
+          }
+        }
+      }
+    }
+
+    return {
+      accounts: accountDiffs,
+      routes: routeDiffs,
+      settings: settingDiffs,
+      quotaStatesCount,
+      spendEntriesCount,
+      warnings,
+    } satisfies LegacyImportPreview;
+  },
+);

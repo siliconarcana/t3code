@@ -1,4 +1,4 @@
-import type { BackupSnapshotManifest } from "@lathe/iris-contract/backup";
+import type { BackupSnapshotManifest, BackupSnapshotReason } from "@lathe/iris-contract/backup";
 import * as Clock from "effect/Clock";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
@@ -168,6 +168,7 @@ const decodeEnvelopeJson = Schema.decodeUnknownOption(EnvelopeJsonCodec);
 export interface ExportGatewaySnapshotOptions {
   readonly key?: string | undefined;
   readonly keyVersion?: number | undefined;
+  readonly reason?: BackupSnapshotReason | undefined;
 }
 
 export interface ExportedGatewaySnapshot {
@@ -211,6 +212,7 @@ function toUint8Array(value: Uint8Array | ArrayBuffer | ReadonlyArray<number>): 
 export const serializeBackupPayload = Effect.fn("iris.backup.serializePayload")(function* (
   payload: BackupSnapshotPayload,
   key?: string,
+  reason?: BackupSnapshotReason,
 ) {
   const digest = yield* Digest.Digest;
   const payloadJson = encodePayloadJson(payload);
@@ -237,6 +239,7 @@ export const serializeBackupPayload = Effect.fn("iris.backup.serializePayload")(
     sizeBytes: bytes.byteLength,
     accountCount: payload.tables.accounts.length,
     routeCount: payload.tables.routes.length,
+    ...(reason !== undefined ? { reason } : {}),
   };
 
   return {
@@ -365,7 +368,7 @@ export const exportGatewaySnapshot = Effect.fn("iris.backup.exportGatewaySnapsho
     },
   };
 
-  return yield* serializeBackupPayload(payload, options?.key);
+  return yield* serializeBackupPayload(payload, options?.key, options?.reason);
 });
 
 export const verifyAndDecodeBackupSnapshot = Effect.fn("iris.backup.verifyAndDecode")(function* (

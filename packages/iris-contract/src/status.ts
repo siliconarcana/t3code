@@ -3,6 +3,7 @@ import * as Schema from "effect/Schema";
 import { ConnectedEnvironmentView } from "./connect.ts";
 import { AccountType, ProviderId } from "./primitives.ts";
 import { ReloginSessionView } from "./relogin.ts";
+import { IrisSettings } from "./settings.ts";
 
 export { AccountType, ProviderId } from "./primitives.ts";
 
@@ -145,6 +146,7 @@ export const GatewaySnapshot = Schema.Struct({
   accounts: Schema.Array(AccountStatus),
   routes: Schema.Array(Route),
   egressPolicy: EgressPolicy,
+  settings: Schema.optional(IrisSettings),
   fleetRunway: Schema.optional(Runway),
   activeLogins: Schema.Array(ReloginSessionView),
   connectedEnvironments: Schema.Array(ConnectedEnvironmentView),

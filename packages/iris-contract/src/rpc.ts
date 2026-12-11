@@ -2,11 +2,17 @@ import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
 
-import { BackupSnapshotManifest } from "./backup.ts";
+import {
+  BackupRestoreResult,
+  BackupSnapshotManifest,
+  LegacyImportPreview,
+  LegacyImportResult,
+} from "./backup.ts";
 import { ConnectedEnvironmentView } from "./connect.ts";
 import { GatewayDelta, LogEntrySummary } from "./events.ts";
 import { ProviderId } from "./primitives.ts";
 import { ReloginMethod, ReloginSessionView } from "./relogin.ts";
+import { IrisSettings, IrisSettingsPatch } from "./settings.ts";
 import { SpendRollupQuery, SpendRollupResponse } from "./spend.ts";
 import { EgressMode, EgressPolicy, GatewaySnapshot, Route, RouteKind } from "./status.ts";
 
@@ -94,6 +100,13 @@ export const GatewayRpcGroup = RpcGroup.make(
     success: ReloginSessionView,
     error: IrisRpcError,
   }),
+  Rpc.make("gateway.pollReloginDevice", {
+    payload: {
+      sessionId: Schema.String,
+    },
+    success: ReloginSessionView,
+    error: IrisRpcError,
+  }),
   Rpc.make("gateway.cancelRelogin", {
     payload: {
       sessionId: Schema.String,
@@ -101,9 +114,28 @@ export const GatewayRpcGroup = RpcGroup.make(
     success: Schema.Struct({ cancelled: Schema.Boolean }),
     error: IrisRpcError,
   }),
+  Rpc.make("gateway.getSettings", {
+    success: IrisSettings,
+    error: IrisRpcError,
+  }),
+  Rpc.make("gateway.updateSettings", {
+    payload: IrisSettingsPatch,
+    success: IrisSettings,
+    error: IrisRpcError,
+  }),
 );
 
 export const LogsRpcGroup = RpcGroup.make(
+  Rpc.make("logs.listRecentRequests", {
+    payload: {
+      limit: Schema.optional(Schema.Int),
+      provider: Schema.optional(ProviderId),
+      account: Schema.optional(Schema.String),
+      statusMin: Schema.optional(Schema.Int),
+    },
+    success: Schema.Array(LogEntrySummary),
+    error: IrisRpcError,
+  }),
   Rpc.make("logs.querySpendRollups", {
     payload: SpendRollupQuery,
     success: SpendRollupResponse,
@@ -135,6 +167,29 @@ export const OpsRpcGroup = RpcGroup.make(
   }),
   Rpc.make("ops.listBackupSnapshots", {
     success: Schema.Array(BackupSnapshotManifest),
+    error: IrisRpcError,
+  }),
+  Rpc.make("ops.restoreBackupSnapshot", {
+    payload: {
+      key: Schema.optional(Schema.String),
+    },
+    success: BackupRestoreResult,
+    error: IrisRpcError,
+  }),
+  Rpc.make("ops.previewLegacyImport", {
+    payload: {
+      configJson: Schema.String,
+      stateJson: Schema.optional(Schema.String),
+    },
+    success: LegacyImportPreview,
+    error: IrisRpcError,
+  }),
+  Rpc.make("ops.importLegacyState", {
+    payload: {
+      configJson: Schema.String,
+      stateJson: Schema.optional(Schema.String),
+    },
+    success: LegacyImportResult,
     error: IrisRpcError,
   }),
 );
