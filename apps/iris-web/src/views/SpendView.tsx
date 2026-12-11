@@ -261,7 +261,7 @@ export function SpendView({ rpc, onNotify }: SpendViewProps) {
               {SERIES.map((s) => (
                 <span key={s.key} className="inline-flex items-center gap-1.5">
                   <span
-                    className="inline-block h-2.5 w-2.5 rounded-[2px]"
+                    className="inline-block h-2.5 w-2.5 rounded-[2px] ring-1 ring-inset ring-[var(--border)]"
                     style={{ background: s.color }}
                   />
                   {s.label}
