@@ -1428,6 +1428,18 @@ describe("FORK_RENAME_RULES", () => {
       "    // oxlint-disable-next-line t3code/require-error-cause -- test stub tool",
       "identifier",
     ],
+    // The MCP app document handshake key, read back by a relay document.
+    [
+      "apps/mobile-nitro/src/features/thread/mcpAppRelayDocument.ts",
+      "    if(!e.data||e.data.t3!==${scriptValue(MCP_APP_DOCUMENT_MESSAGE)}||e.data.proof!==proof){",
+      "wire-peer",
+    ],
+    // An upstream link right after an escape sequence is still an upstream link.
+    [
+      "apps/mobile-nitro/src/features/sharing/incomingShareModel.test.ts",
+      '      "Fix this bug:\\n\\nhttps://t3.codes",',
+      "upstream-reference",
+    ],
     // A line naming the product and T3 Connect renames only the product.
     [
       "packages/client-runtime/src/connection/diagnosis.ts",

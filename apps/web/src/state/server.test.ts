@@ -258,7 +258,8 @@ describe("createShortcutKeybindingsAtom", () => {
           platform === "MacIntel"
             ? "thread.steerQueuedMessage"
             : composerRequiresModifier
-              ? null
+              ? // Fork: off a Mac, mod+enter sends the composer.
+                "composer.send"
               : "composer.sendAlternate",
         );
         expect(

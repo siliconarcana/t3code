@@ -88,7 +88,7 @@ describe("incomingShareModel", () => {
   it("merges shared text into an existing draft cleanly", () => {
     expect(mergeSharedText("", "https://t3.codes")).toBe("https://t3.codes");
     expect(mergeSharedText("Fix this bug:", "https://t3.codes")).toBe(
-      "Fix this bug:\n\nhttps://lathe.codes",
+      "Fix this bug:\n\nhttps://t3.codes",
     );
     expect(mergeSharedText("Existing", "   ")).toBe("Existing");
   });

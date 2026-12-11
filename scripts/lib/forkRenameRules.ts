@@ -580,7 +580,7 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
       "The MCP app document handshake: the server's injected bootstrap posts { t3: \"t3-mcp-app-document\" } and the client reads it, so upstream's hosted app, the kept mobile app and a Lathe server must agree.",
     test: (o) =>
       /^["'`]?t3-mcp-app-document["'`]?;?$/.test(o.token) ||
-      (/MCP_APP_DOCUMENT_MESSAGE/.test(o.line) && /^\.?t3:?\$?$/.test(o.token)),
+      (/MCP_APP_DOCUMENT_MESSAGE/.test(o.line) && /^(?:e\.data)?\.?t3:?\$?$/.test(o.token)),
   },
   {
     id: "wire-telemetry-names",
@@ -1552,7 +1552,7 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     reason:
       "Links to upstream's site and legal pages, T3 Chat, upstream's web channel router, a vendored dependency's upstream branch, upstream's own release workflow, and the clipboard tests' URL normalization cases, whose host spellings must match their links.",
     test: (o) =>
-      /^https:\/\/t3\.(?:codes|chat)(?:\/[a-z-]+(?:\.sh|\.ps1)?)?\/?(?:$|\\)|^https:\/\/t3\.codes\/docs\/[a-z-]+$|t3code_web_channel|__t3code\/channel|tree\/t3code\//.test(
+      /(?:^|\\[nrt])https:\/\/t3\.(?:codes|chat)(?:\/[a-z-]+(?:\.sh|\.ps1)?)?\/?(?:$|\\)|^https:\/\/t3\.codes\/docs\/[a-z-]+$|t3code_web_channel|__t3code\/channel|tree\/t3code\//.test(
         o.token,
       ) ||
       o.path === ".github/workflows/release.yml" ||
