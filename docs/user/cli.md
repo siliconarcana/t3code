@@ -12,17 +12,18 @@ See [Install Lathe](./install.md#command-line) for installation (`curl -fsSL htt
 | `lathe serve`                  | Start the server without opening a browser (`--lan`, `--tailscale-serve`, `--host`, `--port`, `--base-dir`).                     |
 | `lathe app [path]`             | Open a directory as a project/thread in the running desktop app.                                                                 |
 | `lathe up`                     | Interactive setup for remote access (T3 Connect and/or LAN) plus background service (`--connect`, `--lan`, `--no-lan`, `--yes`). |
-| `lathe connect`                | Manage T3 Connect (`lathe connect`, `status`, `login`, `logout`, `link`, `unlink`).                                              |
+| `lathe connect`                | Manage T3 Connect (`lathe connect`, `--for <email>`, `request`, `status`, `login`, `logout`, `link`, `unlink`).                  |
 | `lathe status`                 | Show how other devices can reach this host (`--json`).                                                                           |
 | `lathe pair`                   | Generate a one-time pairing URL / QR code (`--tailscale`, `--scope <scope>`).                                                    |
 
 ## Background service and updates
 
-| Command                             | Description                                                                                                                                         |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lathe service`                     | Manage the background service (`install`, `status`, `restart`, `uninstall`, `protect [--undo]`). See [Background service](./background-service.md). |
-| `lathe update [version]`            | Update `lathe` and the service (`--channel nightly`, `--allow-downgrade`, `--yes`).                                                                 |
-| `lathe install` / `lathe uninstall` | Install or remove the `lathe` launcher and background service (keeps `~/.lathe/userdata`).                                                          |
+| Command                  | Description                                                                                                                                         |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lathe service`          | Manage the background service (`install`, `status`, `restart`, `uninstall`, `protect [--undo]`). See [Background service](./background-service.md). |
+| `lathe update [version]` | Update `lathe` and the service (`--channel nightly`, `--allow-downgrade`, `--yes`).                                                                 |
+| `lathe install`          | Install this version as the `lathe` command. To install the background service, run `lathe service install`.                                        |
+| `lathe uninstall`        | Remove the launcher, background service, and downloaded versions (keeps `~/.lathe/userdata` and `service.env`).                                     |
 
 ## Threads, projects, and workflows
 
@@ -34,18 +35,18 @@ See [Install Lathe](./install.md#command-line) for installation (`curl -fsSL htt
 
 ## Environments, auth, themes, and policy
 
-| Command             | Description                                                                                                                                            |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `lathe environment` | Link or manage peer environments (`lathe environment link <addr> --pairing-code <code> --access <mode>`, `--from <file>`).                             |
-| `lathe auth`        | Manage pairing codes, sessions, and T3 Connect device approvals (`pairing create`, `session list/revoke/issue`, `connect-device list/approve/revoke`). |
-| `lathe theme`       | Manage server-published themes (`set <id>`, `clear`, `show`). See [Appearance](./appearance.md#environment-themes).                                    |
-| `lathe policy`      | Validate, inspect, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`).              |
+| Command             | Description                                                                                                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lathe environment` | Name this environment on every device (`lathe environment name "Big Box"`, `--reset`), or link peer environments (`link <addr> --pairing-code <code> --access <mode>`, `--from <file>`). |
+| `lathe auth`        | Manage pairing codes, sessions, and T3 Connect device approvals (`pairing create`, `session list/revoke/issue`, `connect-device list/approve/revoke`).                                   |
+| `lathe theme`       | Manage server-published themes (`set <id>`, `clear`, `show`). See [Appearance](./appearance.md#environment-themes).                                                                      |
+| `lathe policy`      | Validate, inspect, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`).                                                |
 
 ## Diagnostics and maintenance
 
 | Command               | Description                                                                                                |
 | --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `lathe doctor`        | Inspect database size and reclaim disk space (`--dry-run`, `--fix`).                                       |
+| `lathe doctor`        | Inspect database size and reclaim disk space (`--dry-run`, `--fix`); names a settings file it cannot read. |
 | `lathe browser setup` | One-time Linux host setup (AppArmor sandbox profile, libraries, fonts) for the headless preview browser.   |
 | `lathe trace summary` | Summarize local server trace latency and errors (`--since 30m`, `--limit 50`).                             |
 | `lathe triage`        | Launch Claude Code, Codex, or Antigravity in your terminal with the Lathe triage playbook.                 |

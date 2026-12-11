@@ -76,7 +76,7 @@ const policies = (): ReadonlyArray<Policy> => [
   {
     id: "Clients",
     title: "Allowed clients",
-    help: "What may connect to Lathe on this machine.\n\nWithout Remote, Lathe only listens on this machine, does not create pairing links, signs out devices that paired earlier, and turns Lathe Connect off. Check at least one client.\n\nDisabled or Not Configured: no restriction.",
+    help: "What may connect to Lathe on this machine.\n\nWithout Remote, Lathe only listens on this machine, does not create pairing links, signs out devices that paired earlier, and turns T3 Connect off. Check at least one client.\n\nDisabled or Not Configured: no restriction.",
     elements: [
       {
         kind: "checkbox",
@@ -130,6 +130,12 @@ const policies = (): ReadonlyArray<Policy> => [
     title: "Allow project worktree layout commands",
     help: "Disabled stops Lathe from running the worktreeLayout commands a project's lathe.json declares, whether or not a user approved them. Such a project gets no new worktree threads; existing thread folders are restored and removed without the project's commands.",
     toggle: "WorktreeLayoutCommands",
+  },
+  {
+    id: "LinkedEnvironments",
+    title: "Allow linked environments",
+    help: "Disabled stops this machine from linking to other environments and from accepting links. Existing links stop working but can still be unlinked.",
+    toggle: "LinkedEnvironments",
   },
   {
     id: "Telemetry",

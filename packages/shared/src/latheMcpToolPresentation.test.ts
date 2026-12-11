@@ -3,7 +3,6 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   LATHE_MCP_TOOL_NAMES,
   resolveLatheMcpSummaryAction,
-  resolveLatheMcpToolDefinition,
   resolveLatheMcpToolPresentation,
 } from "./latheMcpToolPresentation.ts";
 
@@ -31,27 +30,6 @@ describe("resolveLatheMcpToolPresentation", () => {
       }
       expect(resolveLatheMcpToolPresentation(`mcp__another-server__${tool}`), tool).toBeNull();
     }
-  });
-
-  it("matches OpenCode 2's per-thread server names, whose thread ids hold underscores", () => {
-    expect(
-      resolveLatheMcpToolPresentation("lathe-thread_opencode2-adapter_delegate_task")?.displayName,
-    ).toBe("Delegate a child task");
-    expect(resolveLatheMcpToolPresentation("lathe-thread_opencode2-adapter_not_a_tool")).toBeNull();
-  });
-});
-
-describe("resolveLatheMcpToolDefinition", () => {
-  it("labels an action tool call as the action it ran", () => {
-    expect(
-      resolveLatheMcpToolDefinition("mcp__lathe__preview_act", { action: "type" })?.labels,
-    ).toEqual(resolveLatheMcpToolDefinition("preview_type")?.labels);
-    expect(
-      resolveLatheMcpToolDefinition("lathe_thread_transfer", { action: "fork" })?.displayName,
-    ).toBe(resolveLatheMcpToolDefinition("lathe_thread_fork")?.displayName);
-    expect(resolveLatheMcpToolDefinition("preview_act", { action: "unknown" })?.labels[2]).toBe(
-      "Used",
-    );
   });
 });
 

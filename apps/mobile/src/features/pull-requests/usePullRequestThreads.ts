@@ -24,7 +24,6 @@ import { sourceControlClients } from "@lathe/client-runtime/source-control-clien
 import { changeRequestTermKind } from "../../lib/changeRequestTerm";
 import { normalizeThreadPullRequestKey } from "@lathe/client-runtime/thread-pull-requests";
 import { useRef, useState } from "react";
-import { pullRequestComposerContext } from "../../lib/composerContext";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import { uuidv4 } from "../../lib/uuid";
 import { useEnvironmentServerConfig } from "../../state/entities";
@@ -46,8 +45,9 @@ import { pullRequestTarget, type PullRequestParams } from "./usePullRequestDiff"
 import {
   appendPullRequestAgentPrompt,
   pullRequestAgentPrompt,
+  pullRequestComposerContext,
   type PullRequestAgentTask,
-} from "./pullRequestAgentTasks";
+} from "@lathe/client-runtime/pull-request-agent-tasks";
 import { m } from "../../i18n/messages";
 
 type LinkedThread = PullRequestLinkedThreadsResult["threads"][number];

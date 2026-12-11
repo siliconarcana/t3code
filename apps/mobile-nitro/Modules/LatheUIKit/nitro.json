@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "latheuikit"],
+  "apple": {
+    "moduleName": "LatheUIKit"
+  },
+  "android": {
+    "namespace": ["app", "latheuikit"],
+    "cxxLibName": "LatheUIKit"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

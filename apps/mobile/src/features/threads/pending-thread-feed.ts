@@ -3,7 +3,10 @@ import {
   type ThreadGuestMessage,
   type ThreadGuestShare,
 } from "@lathe/contracts";
-import { LIVE_ACTIVITY_ROW_ID, type ThreadFeedEntry } from "../../lib/threadActivity";
+import {
+  LIVE_ACTIVITY_ROW_ID,
+  type ThreadFeedEntry,
+} from "@lathe/client-runtime/work-log/thread-feed";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import { threadHasCaughtUpTo } from "@lathe/client-runtime/state/threads";
 import { resolveUserMessageGrouping } from "@lathe/client-runtime/user-message";

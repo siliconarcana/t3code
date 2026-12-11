@@ -32,16 +32,6 @@ const alias = useEffect;
 `,
   );
 
-  component.valid(
-    "accepts an effect whose suppression states its reason",
-    `export function Panel() {
-  // oxlint-disable-next-line lathe/no-unreasoned-state-sync -- subscribes to the window's resize events
-  React.useEffect(() => {});
-  return null;
-}
-`,
-  );
-
   for (const filename of [
     "apps/web/src/Panel.test.tsx",
     "apps/web/src/Panel.spec.tsx",

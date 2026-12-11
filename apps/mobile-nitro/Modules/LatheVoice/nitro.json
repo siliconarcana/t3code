@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "lathevoice"],
+  "apple": {
+    "moduleName": "LatheVoice"
+  },
+  "android": {
+    "namespace": ["app", "lathevoice"],
+    "cxxLibName": "LatheVoice"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

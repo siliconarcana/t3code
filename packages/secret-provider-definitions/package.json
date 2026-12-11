@@ -8,9 +8,6 @@
       "import": "./src/registry.ts"
     }
   },
-  "scripts": {
-    "typecheck": "effect-tsgo tsrs --noEmit"
-  },
   "dependencies": {
     "@lathe/secret-provider-core": "workspace:*",
     "@lathe/secret-provider-onepassword": "workspace:*"

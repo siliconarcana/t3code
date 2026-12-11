@@ -9,7 +9,7 @@ import {
 } from "@lathe/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 
-import { canShareWithGuest } from "../features/threads/guestShareAvailability";
+import { canShareWithGuest } from "@lathe/client-runtime/state/guest-share";
 
 export interface ThreadRowPermissions {
   readonly canOperateThread: boolean;

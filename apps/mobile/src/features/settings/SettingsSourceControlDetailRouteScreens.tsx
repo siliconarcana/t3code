@@ -5,7 +5,10 @@ import {
   issueTrackerBindings,
   issueTrackerSummary,
 } from "@lathe/client-runtime/state/issue-trackers";
-import { sourceControlClients } from "@lathe/client-runtime/source-control-clients";
+import {
+  sourceControlClients,
+  sourceControlProviderSummary,
+} from "@lathe/client-runtime/source-control-clients";
 import {
   AuthSettingsWriteScope,
   type EnvironmentId,
@@ -33,7 +36,6 @@ import { SettingsSection } from "./components/SettingsSection";
 import {
   SourceControlHostFieldsForm,
   SourceControlTokenForm,
-  sourceControlProviderSummary,
 } from "./components/SourceControlProvidersSection";
 import { AppSignInRow } from "./components/SourceControlSignInSection";
 import type { SettingsTarget } from "./settings-environment-filter";

@@ -129,8 +129,8 @@ export class FeedbackStorageError extends Schema.TaggedError<FeedbackStorageErro
 /** The MCP client label `lathe feedback` signs in with, so its reports count as `cli`. */
 export const FEEDBACK_CLI_CLIENT_LABEL = "lathe feedback cli";
 
-/** Listed `lathe` command paths a report may name. A CLI test keeps this in step with binCli. */
-export const LATHE_CLI_COMMANDS: ReadonlyArray<string> = [
+/** Listed `lathe` command paths a report may name. */
+const LATHE_CLI_COMMANDS: ReadonlyArray<string> = [
   "lathe",
   "lathe help",
   "lathe serve",
@@ -150,6 +150,7 @@ export const LATHE_CLI_COMMANDS: ReadonlyArray<string> = [
   "lathe auth session list",
   "lathe auth session revoke",
   "lathe environment",
+  "lathe environment name",
   "lathe environment link",
   "lathe environment list",
   "lathe environment unlink",
@@ -209,6 +210,9 @@ export const LATHE_CLI_COMMANDS: ReadonlyArray<string> = [
   "lathe connect login",
   "lathe connect logout",
   "lathe connect publish",
+  "lathe connect request",
+  "lathe connect request status",
+  "lathe connect request cancel",
   "lathe connect status",
   "lathe connect unlink",
 ];
@@ -218,8 +222,7 @@ export type FeedbackReport = typeof FeedbackReport.Type;
 
 // The shared resolver knows the presented tools; the prefix covers the rest, such as these.
 // Codex also registers `lathe-direct` for Lathe tools it keeps out of Code Mode.
-const LATHE_PREFIX =
-  /^(?:mcp__(?:lathe|t3[-_]?code)(?:[-_]direct)?__|(?:lathe|t3[-_]?code)(?:[-_]direct)?[.:/])/iu;
+const LATHE_PREFIX = /^(?:mcp[-_]{1,2})?(?:lathe|t3[-_]?code)(?:[-_]direct)?(?:_{1,2}|[.:/])/iu;
 
 /** The bare name of a registered Lathe tool however a provider prefixed it, else undefined. */
 export const resolveLatheToolName = (name: string, toolNames: ReadonlyArray<string>) => {
