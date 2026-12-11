@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { renameForkPath, renameForkText } from "./forkRenameCodemod.ts";
+import { parseTrackedFiles, renameForkPath, renameForkText } from "./forkRenameCodemod.ts";
 
 const rename = (path: string, text: string) => renameForkText(path, text).text;
 
@@ -165,5 +165,21 @@ describe("renameForkPath", () => {
     ["skills/t3-workflows/SKILL.md", "skills/lathe-workflows/SKILL.md"],
   ])("renames %s", (path, expected) => {
     expect(renameForkPath(path)).toBe(expected);
+  });
+});
+
+describe("parseTrackedFiles", () => {
+  it("marks symlinks, so their targets are never rewritten through them", () => {
+    const output = [
+      "100644 aaaa 0\tapps/web/src/a.ts",
+      "120000 bbbb 0\tapps/mobile-nitro/Modules/T3Highlights/lexer/t3_highlights.c",
+      "100755 cccc 0\tscripts/run.sh",
+      "",
+    ].join("\0");
+    expect(parseTrackedFiles(output)).toEqual([
+      { path: "apps/web/src/a.ts", symlink: false },
+      { path: "apps/mobile-nitro/Modules/T3Highlights/lexer/t3_highlights.c", symlink: true },
+      { path: "scripts/run.sh", symlink: false },
+    ]);
   });
 });

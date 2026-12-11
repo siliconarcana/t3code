@@ -15,7 +15,7 @@ import * as Stream from "effect/Stream";
 import { Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { renameForkPath, renameForkText } from "./lib/forkRenameCodemod.ts";
+import { parseTrackedFiles, renameForkPath, renameForkText } from "./lib/forkRenameCodemod.ts";
 
 export class ForkRenamePathCollisionError extends Schema.TaggedError<ForkRenamePathCollisionError>()(
   "ForkRenamePathCollisionError",
@@ -78,15 +78,18 @@ export const runForkRenameCodemod = Effect.fn("runForkRenameCodemod")(function* 
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const repoRoot = yield* path.fromFileUrl(new URL("..", import.meta.url));
-  const files = (yield* git(repoRoot, ["ls-files", "-z"]))
-    .split("\0")
-    .filter((file) => file !== "" && !IGNORED_PATH.test(file));
+  const tracked = parseTrackedFiles(yield* git(repoRoot, ["ls-files", "-s", "-z"])).filter(
+    (file) => !IGNORED_PATH.test(file.path),
+  );
+  const files = tracked.map((file) => file.path);
+  const symlinks = new Set(tracked.filter((file) => file.symlink).map((file) => file.path));
   const decoder = new TextDecoder("utf-8", { fatal: false });
   // Every change is computed before anything is written, so a refusal never
   // leaves the tree half renamed.
   const rewrites: Array<readonly [absolute: string, text: string]> = [];
   let edits = 0;
   for (const file of files) {
+    if (symlinks.has(file)) continue;
     const absolute = path.join(repoRoot, file);
     const info = yield* fs.stat(absolute).pipe(Effect.option);
     if (info._tag === "None" || info.value.type !== "File") continue;

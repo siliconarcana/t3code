@@ -143,6 +143,22 @@ const renameOccurrences = (
   return { text: output + text.slice(cursor), edits: edits.length };
 };
 
+export interface TrackedFile {
+  readonly path: string;
+  /** Reading or writing one follows it to its target, which has its own path and rules. */
+  readonly symlink: boolean;
+}
+
+/** Parses `git ls-files -s -z` output. */
+export const parseTrackedFiles = (output: string): Array<TrackedFile> =>
+  output
+    .split("\0")
+    .filter((entry) => entry !== "")
+    .map((entry) => {
+      const tab = entry.indexOf("\t");
+      return { path: entry.slice(tab + 1), symlink: entry.startsWith("120000 ") };
+    });
+
 /** Renames `text` from the file at `path`. Throws when any occurrence is unclassified. */
 export const renameForkText = (
   path: string,
