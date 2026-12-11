@@ -203,10 +203,10 @@ export const verifyDpopProof = Effect.fn("iris.connect.dpop.verifyProof")(functi
 
   const unverified = yield* Jwt.decodeUnverified(rawProof).pipe(
     Effect.mapError(
-      () =>
+      (cause) =>
         new DpopProofError({
           code: "malformed_proof",
-          detail: "Invalid compact JWS format",
+          detail: `Invalid compact JWS format: ${cause.message}`,
         }),
     ),
   );
@@ -226,10 +226,10 @@ export const verifyDpopProof = Effect.fn("iris.connect.dpop.verifyProof")(functi
 
   const publicJwk = yield* decodeDpopPublicJwk(unverified.protectedHeader["jwk"]).pipe(
     Effect.mapError(
-      () =>
+      (cause) =>
         new DpopProofError({
           code: "malformed_proof",
-          detail: "Invalid or unsafe public JWK in DPoP header",
+          detail: `Invalid or unsafe public JWK in DPoP header: ${cause.message}`,
         }),
     ),
   );

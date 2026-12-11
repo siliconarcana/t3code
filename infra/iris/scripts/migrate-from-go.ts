@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalFetch:off globalConsole:off - standalone operator migration CLI executed directly under Node.
+/* oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-fetch, effecttsgo/global-console -- standalone operator migration CLI executed directly under Node. */
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 

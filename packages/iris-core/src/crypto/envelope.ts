@@ -225,10 +225,10 @@ export const decryptCredential = Effect.fn("iris.crypto.decryptCredential")(func
     .decrypt(aeadKey, decodedCiphertext.success, { nonce: decodedIv.success, aad })
     .pipe(
       Effect.mapError(
-        () =>
+        (cause) =>
           new CredentialCryptoError({
             reason: "decryption_failed",
-            detail: "Credential decryption failed",
+            detail: `Credential decryption failed: ${cause.message}`,
           }),
       ),
     );

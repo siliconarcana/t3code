@@ -52,7 +52,7 @@ function buildForwardedHeaders(
   return out;
 }
 
-// @effect-diagnostics globalFetch:off - Worker egress runtime binds the platform fetch implementation by default.
+// oxlint-disable-next-line effecttsgo/global-fetch -- Worker egress runtime binds the platform fetch implementation by default.
 const defaultFetch: EgressFetchFn = (input, init) => fetch(input, init);
 
 export const makeEgressTransportLayer = (

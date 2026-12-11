@@ -552,13 +552,22 @@ export default defineConfig({
       },
       {
         // The clients have no Effect platform layer to supply these.
-        files: ["apps/web/**", "apps/mobile/**", "apps/mobile-nitro/**"],
+        files: ["apps/web/**", "apps/iris-web/**", "apps/mobile/**", "apps/mobile-nitro/**"],
         rules: {
           "effecttsgo/global-console": "off",
           "effecttsgo/global-date": "off",
           "effecttsgo/global-fetch": "off",
           "effecttsgo/global-random": "off",
           "effecttsgo/global-timers": "off",
+        },
+      },
+      {
+        // Stateless zero-dependency Node HTTP shim deployed directly on Fly.io.
+        files: ["infra/iris-egress/**"],
+        rules: {
+          "effecttsgo/global-console": "off",
+          "effecttsgo/global-fetch-in-effect": "off",
+          "effecttsgo/node-builtin-import": "off",
         },
       },
       {
