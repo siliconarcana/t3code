@@ -391,6 +391,19 @@ export function applyIrisDelta(snapshot: GatewaySnapshot, delta: GatewayDelta): 
           delta.account,
         ],
       };
+    case "AccountUpdated":
+      return {
+        ...snapshot,
+        capturedAt: delta.updatedAt,
+        accounts: patchAccount(delta.accountId, (account) => {
+          const { alias: _previousAlias, ...rest } = account;
+          return {
+            ...rest,
+            ...(delta.alias !== undefined ? { alias: delta.alias } : {}),
+            priority: delta.priority,
+          };
+        }),
+      };
     case "AccountRemoved":
       return {
         ...snapshot,

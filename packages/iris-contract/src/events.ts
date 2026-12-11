@@ -64,6 +64,14 @@ export const AccountAdded = Schema.TaggedStruct("AccountAdded", {
 });
 export type AccountAdded = typeof AccountAdded.Type;
 
+export const AccountUpdated = Schema.TaggedStruct("AccountUpdated", {
+  accountId: Schema.String,
+  alias: Schema.optional(Schema.String),
+  priority: Schema.Int,
+  updatedAt: Schema.Int,
+});
+export type AccountUpdated = typeof AccountUpdated.Type;
+
 export const AccountRemoved = Schema.TaggedStruct("AccountRemoved", {
   accountId: Schema.String,
   removedAt: Schema.Int,
@@ -138,6 +146,7 @@ export const GatewayDelta = Schema.Union([
   AccountQuotaPatched,
   AccountStateChanged,
   AccountAdded,
+  AccountUpdated,
   AccountRemoved,
   InflightDelta,
   SpendUpdated,

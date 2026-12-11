@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { IrisRpcClient } from "../client/irisClient.ts";
 import { ProviderIcon } from "../components/ProviderIcon.tsx";
 import {
+  displayNamesByAccountName,
   formatInt,
   formatRunwayHours,
   formatTokensCompact,
@@ -46,6 +47,7 @@ function isKnownProvider(key: string): key is ProviderId {
 
 export function SpendView({ rpc, onNotify }: SpendViewProps) {
   const snapshot = useAtomValue(gatewaySnapshotAtom);
+  const displayByAccount = displayNamesByAccountName(snapshot?.accounts ?? []);
   const settings = useAtomValue(irisSettingsAtom);
 
   const [range, setRange] = useState<RangeKey>("today");
@@ -429,7 +431,11 @@ export function SpendView({ rpc, onNotify }: SpendViewProps) {
                           {providerLabel(providerKey)}
                         </span>
                       ) : (
-                        <span className="iris-mono">{row.groupKey}</span>
+                        <span className="iris-mono">
+                          {groupBy === "account"
+                            ? (displayByAccount.get(row.groupKey) ?? row.groupKey)
+                            : row.groupKey}
+                        </span>
                       )}
                     </td>
                     <td className="iris-num px-2 py-2 text-right">{formatInt(row.reqCount)}</td>

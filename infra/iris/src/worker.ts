@@ -1,6 +1,10 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { ReloginMethod } from "@lathe/iris-contract/relogin";
-import { AddAccountPayload, RemoveAccountPayload } from "@lathe/iris-contract/rpc";
+import {
+  AddAccountPayload,
+  RemoveAccountPayload,
+  UpdateAccountPayload,
+} from "@lathe/iris-contract/rpc";
 import { IrisSettingsPatch } from "@lathe/iris-contract/settings";
 import type { SpendRollupQuery } from "@lathe/iris-contract/spend";
 import { EgressMode, ProviderId, Route, RouteKind } from "@lathe/iris-contract/status";
@@ -187,6 +191,7 @@ const decodePinPayload = Schema.decodeUnknownOption(PinAccountPayload);
 const decodeSetDisabledPayload = Schema.decodeUnknownOption(SetDisabledPayload);
 const decodeAddAccountPayload = Schema.decodeUnknownOption(AddAccountPayload);
 const decodeRemoveAccountPayload = Schema.decodeUnknownOption(RemoveAccountPayload);
+const decodeUpdateAccountPayload = Schema.decodeUnknownOption(UpdateAccountPayload);
 const decodeUpsertRoutePayload = Schema.decodeUnknownOption(UpsertRoutePayload);
 const decodeDeleteRoutePayload = Schema.decodeUnknownOption(DeleteRoutePayload);
 const decodeSetEgressPayload = Schema.decodeUnknownOption(SetEgressPayload);
@@ -648,6 +653,18 @@ export const layer = IrisWorker.make(
               }
               return accountAdminResponse(
                 yield* provideAlchemy(getGatewayStub().addAccount(payload.value)),
+              );
+            }
+            case "gateway.updateAccount": {
+              const payload = decodeUpdateAccountPayload(parsedBody);
+              if (Option.isNone(payload)) {
+                return HttpServerResponse.jsonUnsafe(
+                  { code: "invalid_argument", detail: "Invalid updateAccount payload" },
+                  { status: 400 },
+                );
+              }
+              return accountAdminResponse(
+                yield* provideAlchemy(getGatewayStub().updateAccount(payload.value)),
               );
             }
             case "gateway.removeAccount": {

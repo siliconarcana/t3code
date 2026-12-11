@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { ProviderIcon } from "../components/ProviderIcon.tsx";
 import {
+  accountDisplayName,
   deriveAccountDisplayWindows,
   formatCountdown,
   formatRunwayHours,
@@ -161,7 +162,9 @@ export function MiniView({ onOpenCommandPalette }: MiniViewProps) {
         <div className="mb-2 flex items-center gap-2 rounded-lg bg-[var(--warning-surface)] px-2 py-1.5">
           <ProviderIcon provider={reauthAccount.provider} size={14} />
           <span className="min-w-0 flex-1 truncate">
-            {isNarrow ? reauthAccount.name : `${reauthAccount.name} signed out`}
+            {isNarrow
+              ? accountDisplayName(reauthAccount)
+              : `${accountDisplayName(reauthAccount)} signed out`}
           </span>
           <Link to="/" className="iris-btn iris-btn-primary px-2 py-0.5 text-[12px] no-underline">
             Sign in
@@ -199,7 +202,7 @@ export function MiniView({ onOpenCommandPalette }: MiniViewProps) {
                   <span
                     className={`inline-block h-[7px] w-[7px] shrink-0 rounded-full ${dotClass}`}
                   />
-                  <span className="truncate">{account.alias ?? account.name}</span>
+                  <span className="truncate">{accountDisplayName(account)}</span>
                   {!isNarrow && cooldownStr ? (
                     <span className="iris-num text-[11.5px] text-[var(--fg-faint)]">
                       {cooldownStr}

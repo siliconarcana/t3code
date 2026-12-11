@@ -10,7 +10,12 @@ import type {
 import type { ConnectedEnvironmentView } from "@lathe/iris-contract/connect";
 import type { GatewayDelta } from "@lathe/iris-contract/events";
 import type { ReloginMethod, ReloginSessionView } from "@lathe/iris-contract/relogin";
-import type { AddAccountPayload, RemoveAccountPayload } from "@lathe/iris-contract/rpc";
+import type {
+  AddAccountPayload,
+  RemoveAccountPayload,
+  UpdateAccountPayload,
+  UpdateAccountResult,
+} from "@lathe/iris-contract/rpc";
 import type { IrisSettings, IrisSettingsPatch } from "@lathe/iris-contract/settings";
 import type {
   AccountState,
@@ -115,7 +120,12 @@ import type {
   LeaseFailureInput,
 } from "../proxy/types.ts";
 import { IrisBackupsBucket } from "../storage.ts";
-import { checkAccountRemovable, newAccountStatus, planNewAccount } from "./accountAdmin.ts";
+import {
+  checkAccountRemovable,
+  newAccountStatus,
+  planAccountUpdate,
+  planNewAccount,
+} from "./accountAdmin.ts";
 import * as GatewayStore from "./GatewayStore.ts";
 
 type Call<A> = Effect.Effect<A, never, Alchemy.RuntimeContext>;
@@ -263,6 +273,9 @@ export class GatewayDO extends Cloudflare.DurableObject<
     readonly setEgressMode: (provider: ProviderId, mode: EgressMode) => Call<EgressPolicy>;
     readonly upsertAccount: (account: GatewayStore.StoredAccount) => Call<void>;
     readonly addAccount: (input: AddAccountPayload) => Call<AccountAdminResult<AccountStatus>>;
+    readonly updateAccount: (
+      input: UpdateAccountPayload,
+    ) => Call<AccountAdminResult<UpdateAccountResult>>;
     readonly removeAccount: (
       input: RemoveAccountPayload,
     ) => Call<AccountAdminResult<{ readonly accountName: string; readonly removed: true }>>;
@@ -1470,6 +1483,58 @@ export const layer = GatewayDO.make(
           yield* broadcastDelta({ _tag: "AccountAdded", account: status });
           yield* runBackupSnapshot();
           return { ok: true as const, value: status };
+        }),
+
+        updateAccount: Effect.fn("GatewayDO.updateAccount")(function* (
+          input: UpdateAccountPayload,
+        ) {
+          const now = yield* Clock.currentTimeMillis;
+          const existing = yield* run(GatewayStore.listAccounts);
+          const plan = planAccountUpdate(input, existing, now);
+          if (!plan.ok) {
+            return { ok: false as const, code: plan.code, detail: plan.detail };
+          }
+          const { account, apiKey } = plan;
+          if (apiKey !== undefined) {
+            yield* storeCredential({
+              account,
+              credential: { type: "api_key", apiKey },
+              fingerprintSource: apiKey,
+              expiresAt: undefined,
+              nowMs: now,
+            });
+            cooldownByAccount.delete(account.id);
+            circuitOpenByAccount.delete(account.id);
+          }
+          yield* run(GatewayStore.upsertAccount(account));
+          yield* broadcastDelta({
+            _tag: "AccountUpdated",
+            accountId: account.id,
+            ...(account.alias !== undefined ? { alias: account.alias } : {}),
+            priority: account.priority,
+            updatedAt: now,
+          });
+          if (apiKey !== undefined) {
+            yield* broadcastDelta({
+              _tag: "AccountStateChanged",
+              accountId: account.id,
+              state: account.disabled ? "paused" : "ready",
+              disabled: account.disabled,
+              pinned: pinnedAccountName === account.name,
+              health: { state: "ok" },
+              updatedAt: now,
+            });
+          }
+          yield* runBackupSnapshot();
+          return {
+            ok: true as const,
+            value: {
+              accountName: account.name,
+              ...(account.alias !== undefined ? { alias: account.alias } : {}),
+              priority: account.priority,
+              keyReplaced: apiKey !== undefined,
+            },
+          };
         }),
 
         removeAccount: Effect.fn("GatewayDO.removeAccount")(function* (

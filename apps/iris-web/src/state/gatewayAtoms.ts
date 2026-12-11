@@ -102,6 +102,20 @@ export function applyGatewayDelta(snapshot: GatewaySnapshot, delta: GatewayDelta
         ],
       };
 
+    case "AccountUpdated":
+      return {
+        ...snapshot,
+        accounts: snapshot.accounts.map((account) => {
+          if (account.id !== delta.accountId) return account;
+          const { alias: _previousAlias, ...rest } = account;
+          return {
+            ...rest,
+            ...(delta.alias !== undefined ? { alias: delta.alias } : {}),
+            priority: delta.priority,
+          };
+        }),
+      };
+
     case "AccountRemoved":
       return {
         ...snapshot,

@@ -24,6 +24,17 @@ export function providerLabel(provider: ProviderId): string {
   return PROVIDER_META[provider].label;
 }
 
+export function accountDisplayName(account: Pick<AccountStatus, "name" | "alias">): string {
+  return account.alias ?? account.name;
+}
+
+/** Logs and spend rollups are filed under the account name, so views look up its display name. */
+export function displayNamesByAccountName(
+  accounts: ReadonlyArray<Pick<AccountStatus, "name" | "alias">>,
+): ReadonlyMap<string, string> {
+  return new Map(accounts.map((account) => [account.name, accountDisplayName(account)] as const));
+}
+
 export function isProviderBilled(provider: ProviderId): boolean {
   return PROVIDER_META[provider].billed;
 }
