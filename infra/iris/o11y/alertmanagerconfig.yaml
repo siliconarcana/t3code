@@ -1,0 +1,40 @@
+# Apply via:
+#   SES_SMTP_USERNAME="$(pass show ainslies.us/alertmanager/ses-smtp-username | head -n1 | tr -d '\r\n')" \
+#   envsubst '${SES_SMTP_USERNAME}' < infra/iris/o11y/alertmanagerconfig.yaml | kubectl apply -f -
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: iris-email-alerts
+  namespace: o11y
+  labels:
+    app.kubernetes.io/name: iris-v2
+    app.kubernetes.io/part-of: iris
+spec:
+  route:
+    receiver: iris-email
+    groupBy:
+      - alertname
+      - provider
+      - account
+    groupWait: 30s
+    groupInterval: 5m
+    repeatInterval: 4h
+    matchers:
+      - name: service
+        value: iris
+        matchType: "="
+  receivers:
+    - name: iris-email
+      emailConfigs:
+        - to: james@ainslies.us
+          from: "Iris Alerts <alerts@ainslies.us>"
+          smarthost: email-smtp.us-east-1.amazonaws.com:587
+          requireTLS: true
+          sendResolved: true
+          authUsername: "${SES_SMTP_USERNAME}"
+          authPassword:
+            name: iris-alertmanager-ses
+            key: password
+          headers:
+            - key: Subject
+              value: "[Iris {{ .Status | toUpper }}] {{ .CommonLabels.alertname }}{{ if .CommonLabels.account }} ({{ .CommonLabels.account }}){{ else if .CommonLabels.provider }} ({{ .CommonLabels.provider }}){{ end }}"
