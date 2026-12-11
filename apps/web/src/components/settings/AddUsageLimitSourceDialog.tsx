@@ -20,7 +20,7 @@ import { SecretInput } from "./SecretInput";
 import { SecretSourceInput, useSecretSources } from "./SecretSourceInput";
 import { Label } from "../ui/label";
 
-type SourceKind = "cliproxy" | "http" | "modelproxy";
+type SourceKind = "cliproxy" | "http" | "iris";
 
 /** Send the secret once to server secret storage; settings retain only a redaction marker. */
 export function AddUsageLimitSourceDialog({
@@ -53,7 +53,7 @@ export function AddUsageLimitSourceDialog({
   const http = kind === "http";
   const endpoint = parseUrl(trimmedUrl);
   const canSave =
-    kind === "modelproxy"
+    kind === "iris"
       ? trimmedUrl.length > 0 &&
         secret.trim().length > 0 &&
         issuer.trim().length > 0 &&
@@ -89,7 +89,7 @@ export function AddUsageLimitSourceDialog({
     updateSettings({
       usageLimitSources: {
         [id]:
-          kind === "modelproxy"
+          kind === "iris"
             ? {
                 kind,
                 ...common,
@@ -107,7 +107,7 @@ export function AddUsageLimitSourceDialog({
   const kindTitle: Record<SourceKind, string> = {
     cliproxy: gt`CLIProxyAPI hub`,
     http: gt`HTTP quota source`,
-    modelproxy: gt`modelproxy gateway`,
+    iris: gt`Iris gateway`,
   };
   const copy = {
     cliproxy: {
@@ -120,8 +120,8 @@ export function AddUsageLimitSourceDialog({
       description: gt`Read quotas from an endpoint on ${{ environment: environmentLabel }}.`,
       action: gt`Add source`,
     },
-    modelproxy: {
-      title: gt`Add a modelproxy gateway`,
+    iris: {
+      title: gt`Add an Iris gateway`,
       description: gt`Show which account the gateway is serving and how much headroom the pool has. You sign in as yourself; the client secret and your session stay on ${{ environment: environmentLabel }}.`,
       action: gt`Add gateway`,
     },
@@ -154,7 +154,7 @@ export function AddUsageLimitSourceDialog({
                 <T>Kind</T>
               </Label>
               <div className="flex gap-1" role="radiogroup" aria-label={gt`Source kind`}>
-                {(["cliproxy", "http", "modelproxy"] as const).map((option) => (
+                {(["cliproxy", "http", "iris"] as const).map((option) => (
                   <Button
                     key={option}
                     type="button"
@@ -193,7 +193,7 @@ export function AddUsageLimitSourceDialog({
                 autoFocus
               />
             </div>
-            {kind === "modelproxy" ? (
+            {kind === "iris" ? (
               <>
                 <div className="grid gap-1.5">
                   <Label htmlFor="usage-source-issuer">
@@ -229,7 +229,7 @@ export function AddUsageLimitSourceDialog({
                   <T>Client secret</T>
                 )}
               </Label>
-              {kind === "modelproxy" ? (
+              {kind === "iris" ? (
                 <SecretInput
                   id="usage-source-key"
                   value={secret}

@@ -8,7 +8,7 @@ import {
   SimlockDeviceHostConfig,
   TextGeneratorConfig,
   CliproxyUsageLimitSourceConfig,
-  ModelproxyUsageLimitSourceConfig,
+  IrisUsageLimitSourceConfig,
 } from "@lathe/contracts";
 import { getProviderClient } from "@lathe/client-runtime/provider-clients";
 import { sourceControlClients } from "@lathe/client-runtime/source-control-clients";
@@ -96,9 +96,7 @@ export function secretProviderUses(
       uses(
         {
           settingsSchema:
-            source.kind === "modelproxy"
-              ? ModelproxyUsageLimitSourceConfig
-              : CliproxyUsageLimitSourceConfig,
+            source.kind === "iris" ? IrisUsageLimitSourceConfig : CliproxyUsageLimitSourceConfig,
         },
         `usage-limit:${id}`,
         source.label ?? source.url,

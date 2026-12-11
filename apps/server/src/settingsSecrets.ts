@@ -4,7 +4,7 @@ import {
   CloudSpeechCredentials,
   CodexSettings,
   CliproxyUsageLimitSourceConfig,
-  ModelproxyUsageLimitSourceConfig,
+  IrisUsageLimitSourceConfig,
   EasDeviceHostConfig,
   type ProviderInstanceConfig,
   type ProviderInstanceId,
@@ -45,7 +45,7 @@ const providerSecretFields = new Map([
 // field, and mapFields skips the fields a source does not have.
 const usageLimitSecretFields = [
   ...secretSettingsFields(CliproxyUsageLimitSourceConfig),
-  ...secretSettingsFields(ModelproxyUsageLimitSourceConfig),
+  ...secretSettingsFields(IrisUsageLimitSourceConfig),
 ];
 // A source's one secret keeps the bare `usage-limit-source-<id>` name it was
 // stored under before secrets were schema-declared.
@@ -363,8 +363,8 @@ export function withoutRedirectedSecrets(
         const previous = current.usageLimitSources[id as UsageLimitSourceId];
         return [
           id,
-          // Fork: a modelproxy source sends its client secret to the OIDC issuer.
-          source.kind === "modelproxy"
+          // Fork: an Iris source sends its client secret to the OIDC issuer.
+          source.kind === "iris"
             ? rebound(source, previous, "clientSecret", "issuer")
             : rebound(source, previous, "managementKey", "url"),
         ];

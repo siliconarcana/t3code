@@ -35,9 +35,13 @@ import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
 
+import { defaultIrisSettings } from "@lathe/iris-contract/settings";
+import type { AccountStatus, GatewaySnapshot } from "@lathe/iris-contract/status";
+
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import { IrisSocket, type IrisSocketHandlers } from "./irisApi.ts";
 import * as UsageLimitSources from "./UsageLimitSources.ts";
 
 const encodeConfigEvent = Schema.encodeSync(ServerConfigStreamEvent);
@@ -46,25 +50,50 @@ const noSecrets = Layer.succeed(SecretResolver.SecretResolver, {
   read: (references) => Effect.succeed(references.map(() => undefined)),
   invalidate: () => Effect.void,
 });
-const sourceId = UsageLimitSourceId.make("modelproxy-iris");
+const sourceId = UsageLimitSourceId.make("iris");
 const kimi = { kind: "model", from: "kimi-k3", to: "moonshotai/kimi-k3", provider: "openrouter" };
 
-/** The least of a status payload that decodes, with the gateway's routes. */
-const status = {
-  current: "",
-  threshold: 0.9,
+/** The least of a gateway snapshot that decodes, with the gateway's routes. */
+const status: GatewaySnapshot = {
+  version: 2,
+  capturedAt: 0,
   inflightTotal: 0,
-  queueDepth: 0,
-  forecast: { fleet: { kind: "idle" } },
   accounts: [],
-  routes: [kimi],
+  routes: [
+    {
+      kind: "model",
+      fromModel: "kimi-k3",
+      toModel: "moonshotai/kimi-k3",
+      provider: "openrouter",
+      updatedAt: 0,
+    },
+  ],
+  egressPolicy: {
+    providers: {
+      anthropic: "direct",
+      openai_codex: "direct",
+      openai_api: "direct",
+      openrouter: "direct",
+      antigravity: "direct",
+    },
+    updatedAt: 0,
+  },
+  settings: defaultIrisSettings(),
+  activeLogins: [],
+  connectedEnvironments: [],
+};
+
+/** A status socket that never connects, for tests that do not watch the gateway. */
+const unreachableSocket = (_url: string, handlers: IrisSocketHandlers) => {
+  queueMicrotask(handlers.error);
+  return { close: () => {} };
 };
 
 const statusReply = () => Response.json(status);
 const downReply = () => new Response("upstream down", { status: 503 });
 
 /**
- * A signed-in modelproxy source whose stored session never expires, so no read reaches the issuer
+ * A signed-in Iris source whose stored session never expires, so no read reaches the issuer
  * unless the gateway rejects the token. `gateway` answers each status read, `demand` and `wake`
  * stand in for the client activity that lets the interval run, and `statusReads` counts what
  * reached the gateway.
@@ -76,6 +105,7 @@ function harness(
     readonly issuer?: (request: HttpClientRequest.HttpClientRequest) => Response;
     readonly refreshToken?: string;
     readonly wake?: Queue.Queue<void>;
+    readonly socket?: (url: string, handlers: IrisSocketHandlers) => { readonly close: () => void };
   } = {},
 ) {
   const counts = { statusReads: 0 };
@@ -119,6 +149,7 @@ function harness(
         noSecrets,
         NodeCrypto.layer,
         Layer.succeed(HttpClient.HttpClient, http),
+        Layer.succeed(IrisSocket, options.socket ?? unreachableSocket),
         Layer.succeed(
           ServerSecretStore.ServerSecretStore,
           ServerSecretStore.ServerSecretStore.of({
@@ -134,7 +165,7 @@ function harness(
             ...DEFAULT_SERVER_SETTINGS,
             usageLimitSources: {
               [sourceId]: {
-                kind: "modelproxy",
+                kind: "iris",
                 url: "https://iris.test",
                 issuer: "https://auth.test/realms/main",
                 clientId: "lathe",
@@ -166,43 +197,37 @@ function signal() {
 }
 
 /**
- * A gateway whose status stream the test writes to: `send` delivers one
- * event on the open stream and `end` closes it from the gateway's side.
- * `nextOpen` and `nextCancel` wait for the client to open or drop a stream.
+ * A gateway whose status socket the test writes to: `send` delivers one
+ * snapshot frame per status and `end` closes the socket from the gateway's
+ * side. `nextOpen` and `nextCancel` wait for the client to open or drop it.
  */
 function liveGateway() {
-  const encoder = new TextEncoder();
-  let stream: ReadableStreamDefaultController<Uint8Array> | undefined;
+  let handlers: IrisSocketHandlers | undefined;
   let opened = signal();
   let cancelled = signal();
   const live = {
     opens: 0,
-    reply: (request: HttpClientRequest.HttpClientRequest) => {
-      if (new URL(request.url).pathname !== "/api/status/stream") return statusReply();
+    socket: (_url: string, next: IrisSocketHandlers) => {
       live.opens += 1;
-      const body = new ReadableStream<Uint8Array>({
-        start: (controller) => {
-          stream = controller;
-        },
-        cancel: () => {
+      handlers = next;
+      const open = opened;
+      opened = signal();
+      open.resolve();
+      return {
+        close: () => {
           const cancel = cancelled;
           cancelled = signal();
           cancel.resolve();
         },
-      });
-      const open = opened;
-      opened = signal();
-      open.resolve();
-      return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+      };
     },
-    /** Delivers every status in one read, as a busy gateway's burst would arrive. */
-    send: (...statuses: ReadonlyArray<unknown>) =>
-      stream?.enqueue(
-        encoder.encode(
-          statuses.map((next) => `event: status\ndata: ${JSON.stringify(next)}\n\n`).join(""),
-        ),
-      ),
-    end: () => stream?.close(),
+    /** Delivers every status at once, as a busy gateway's burst would arrive. */
+    send: (...statuses: ReadonlyArray<GatewaySnapshot>) => {
+      for (const snapshot of statuses) {
+        handlers?.message(JSON.stringify({ _tag: "Snapshot", snapshot }));
+      }
+    },
+    end: () => handlers?.close(),
     nextOpen: () => {
       const { promise } = opened;
       return Effect.promise(() => promise);
@@ -370,7 +395,7 @@ describe("UsageLimitSources", () => {
 
   it.effect("follows the gateway's status stream while a client watches, and only then", () => {
     const live = liveGateway();
-    const { layer } = harness({ gateway: live.reply });
+    const { layer } = harness({ socket: live.socket });
     return Effect.gen(function* () {
       const sources = yield* UsageLimitSources.UsageLimitSources;
       yield* refreshThroughRetry(sources);
@@ -394,7 +419,7 @@ describe("UsageLimitSources", () => {
 
   it.effect("marks a gateway live only while its status stream is open", () => {
     const live = liveGateway();
-    const { layer } = harness({ gateway: live.reply });
+    const { layer } = harness({ socket: live.socket });
     return Effect.gen(function* () {
       const sources = yield* UsageLimitSources.UsageLimitSources;
       yield* refreshThroughRetry(sources);
@@ -420,7 +445,7 @@ describe("UsageLimitSources", () => {
 
   it.effect("publishes a busy gateway's latest status at most every two seconds", () => {
     const live = liveGateway();
-    const { layer } = harness({ gateway: live.reply });
+    const { layer } = harness({ socket: live.socket });
     return Effect.gen(function* () {
       const sources = yield* UsageLimitSources.UsageLimitSources;
       yield* refreshThroughRetry(sources);
@@ -449,7 +474,7 @@ describe("UsageLimitSources", () => {
 
   it.effect("picks the stream back up when the gateway closes it", () => {
     const live = liveGateway();
-    const { layer } = harness({ gateway: live.reply });
+    const { layer } = harness({ socket: live.socket });
     return Effect.gen(function* () {
       const sources = yield* UsageLimitSources.UsageLimitSources;
       yield* refreshThroughRetry(sources);
@@ -467,31 +492,9 @@ describe("UsageLimitSources", () => {
       yield* firstWhere(sources, (s) => s.proxy?.following === undefined);
       yield* TestClock.adjust("1 second");
       yield* second;
-      live.send({ ...status, queueDepth: 2 });
-      yield* firstWhere(sources, (s) => s.proxy?.queueDepth === 2);
+      live.send({ ...status, inflightTotal: 2 });
+      yield* firstWhere(sources, (s) => s.proxy?.inflightTotal === 2);
       expect(live.opens).toBe(2);
-    }).pipe(Effect.scoped, Effect.provide(layer));
-  });
-
-  it.effect("reads a watched gateway on a short cadence when it has no stream", () => {
-    const reads = { status: 0 };
-    const { layer } = harness({
-      gateway: (request) => {
-        if (new URL(request.url).pathname === "/api/status/stream") {
-          return new Response("404 page not found", { status: 404 });
-        }
-        reads.status += 1;
-        return Response.json({ ...status, inflightTotal: reads.status });
-      },
-    });
-    return Effect.gen(function* () {
-      const sources = yield* UsageLimitSources.UsageLimitSources;
-      yield* refreshThroughRetry(sources);
-      const before = reads.status;
-      yield* sources.watch;
-      yield* firstWhere(sources, (s) => s.proxy?.inflightTotal === before + 1);
-      yield* TestClock.adjust("5 seconds");
-      yield* firstWhere(sources, (s) => s.proxy?.inflightTotal === before + 2);
     }).pipe(Effect.scoped, Effect.provide(layer));
   });
 
@@ -801,11 +804,11 @@ describe("UsageLimitSources", () => {
     const redeems: Array<{
       path: string;
       authorization: string | undefined;
-      body: { kind: string; requestId: string };
+      body: { accountName: string; creditKind: string; requestId: string };
     }> = [];
     const reply = (request: HttpClientRequest.HttpClientRequest) => {
       const path = new URL(request.url).pathname;
-      if (!path.endsWith("/reset-credits/redeem")) return statusRead();
+      if (path !== "/v2/rpc/gateway.redeemResetCredit") return statusRead();
       const raw =
         request.body._tag === "Uint8Array" ? new TextDecoder().decode(request.body.body) : "{}";
       redeems.push({
@@ -815,7 +818,9 @@ describe("UsageLimitSources", () => {
       });
       const next = outcomes.shift() ?? "reset";
       if (next === "drop") return "drop" as const;
-      return typeof next === "string" ? Response.json({ outcome: next }) : next;
+      return typeof next === "string"
+        ? Response.json({ accepted: next === "reset", requestId: "echo", outcome: next })
+        : next;
     };
     return { redeems, reply };
   };
@@ -833,10 +838,9 @@ describe("UsageLimitSources", () => {
       const result = yield* sources.consumeResetCredit(credit("claude-1@ainslies.us", "weekly"));
       expect(result).toEqual({ outcome: "reset" });
       expect(gateway.redeems).toHaveLength(1);
-      expect(gateway.redeems[0]?.path).toBe(
-        "/api/accounts/claude-1%40ainslies.us/reset-credits/redeem",
-      );
-      expect(gateway.redeems[0]?.body.kind).toBe("weekly");
+      expect(gateway.redeems[0]?.path).toBe("/v2/rpc/gateway.redeemResetCredit");
+      expect(gateway.redeems[0]?.body.accountName).toBe("claude-1@ainslies.us");
+      expect(gateway.redeems[0]?.body.creditKind).toBe("weekly");
       expect(gateway.redeems[0]?.body.requestId).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
     }).pipe(Effect.provide(layer));
   });
@@ -864,7 +868,7 @@ describe("UsageLimitSources", () => {
       expect(new Set(ids.slice(0, 4)).size).toBe(1);
       // Only after "reset" does the next redemption get a fresh id.
       expect(ids[4]).not.toBe(ids[3]);
-      expect(gateway.redeems[0]?.body.kind).toBe("fable");
+      expect(gateway.redeems[0]?.body.creditKind).toBe("fable");
     }).pipe(Effect.provide(layer));
   });
 
@@ -1000,7 +1004,10 @@ describe("UsageLimitSources", () => {
       logs.push({ level: logLevel, message: JSON.stringify(message) });
     });
     const gateway = redeemGateway([
-      new Response(JSON.stringify({ error: "bad kind" }), { status: 400 }),
+      new Response(
+        JSON.stringify({ code: "invalid_argument", detail: "Invalid redeemResetCredit payload" }),
+        { status: 400 },
+      ),
       "reset",
     ]);
     const { layer } = harness({ gateway: gateway.reply });
@@ -1008,7 +1015,7 @@ describe("UsageLimitSources", () => {
       const sources = yield* UsageLimitSources.UsageLimitSources;
       const input = credit("claude-1", "fable");
       const failure = yield* sources.consumeResetCredit(input).pipe(Effect.flip);
-      expect(failure.detail).toContain("bad kind");
+      expect(failure.detail).toContain("Invalid redeemResetCredit payload");
       const warning = logs.find((log) => log.level === "Warn");
       expect(warning?.message).toContain(sourceId);
       expect(warning?.message).toContain("claude-1");
@@ -1021,25 +1028,24 @@ describe("UsageLimitSources", () => {
   });
 
   it.effect("keeps the gateway's accounts and routes when the read after a redeem fails", () => {
-    const pooled = {
-      ...status,
-      accounts: [
-        {
-          name: "claude-1",
-          type: "oauth",
-          provider: "anthropic",
-          current: false,
-          disabled: false,
-          util5h: 0.1,
-          has5h: true,
-          util7d: 0.2,
-          has7d: true,
-          spendUsd: 0,
-          inflight: 0,
-          resetCredits: { weekly: 1, usableNow: 1 },
-        },
+    const claude: AccountStatus = {
+      id: "claude-1",
+      name: "claude-1",
+      provider: "anthropic",
+      type: "oauth",
+      priority: 1,
+      state: "ready",
+      disabled: false,
+      pinned: false,
+      inflight: 0,
+      windows: [
+        { key: "5h", utilization: 0.1, hasData: true },
+        { key: "7d", utilization: 0.2, hasData: true },
       ],
+      resetCredits: { weekly: 1, usableNow: 1, fable: 0 },
+      health: { state: "ok" },
     };
+    const pooled: GatewaySnapshot = { ...status, accounts: [claude] };
     const state = { redeemed: false };
     const gateway = redeemGateway(["reset"], () =>
       state.redeemed ? downReply() : Response.json(pooled),
@@ -1047,7 +1053,9 @@ describe("UsageLimitSources", () => {
     const { layer } = harness({
       gateway: (request) => {
         const reply = gateway.reply(request);
-        if (new URL(request.url).pathname.endsWith("/redeem")) state.redeemed = true;
+        if (new URL(request.url).pathname.endsWith("gateway.redeemResetCredit")) {
+          state.redeemed = true;
+        }
         return reply;
       },
     });

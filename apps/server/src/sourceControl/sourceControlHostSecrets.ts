@@ -101,9 +101,7 @@ const collectUsageLimitSecretReferences = (
   sources: ServerSettings["usageLimitSources"],
 ): ReadonlyArray<SecretReference> =>
   Object.values(sources).flatMap((source) =>
-    source.kind !== "modelproxy" && isSecretReference(source.managementKey)
-      ? [source.managementKey]
-      : [],
+    source.kind !== "iris" && isSecretReference(source.managementKey) ? [source.managementKey] : [],
   );
 
 const collectDeviceHostSecretReferences = (

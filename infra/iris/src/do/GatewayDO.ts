@@ -79,8 +79,8 @@ import * as Semaphore from "effect/Semaphore";
 
 import {
   exportGatewaySnapshot,
-  importLegacyModelProxy,
-  previewLegacyModelProxy,
+  importLegacyGatewayState,
+  previewLegacyGatewayImport,
   restoreGatewaySnapshot,
   verifyAndDecodeBackupSnapshot,
 } from "../backup/index.ts";
@@ -2061,7 +2061,7 @@ export const layer = GatewayDO.make(
           readonly configJson: string;
           readonly stateJson?: string;
         }) {
-          const previewRes = yield* previewLegacyModelProxy({
+          const previewRes = yield* previewLegacyGatewayImport({
             configJson: input.configJson,
             ...(input.stateJson !== undefined ? { stateJson: input.stateJson } : {}),
           }).pipe(Effect.provide(layerBase), Effect.result);
@@ -2085,7 +2085,7 @@ export const layer = GatewayDO.make(
           const report = yield* run(
             Effect.gen(function* () {
               const kek = yield* resolveKek();
-              return yield* importLegacyModelProxy({
+              return yield* importLegacyGatewayState({
                 configJson: input.configJson,
                 ...(input.stateJson !== undefined ? { stateJson: input.stateJson } : {}),
                 encryptionKey: kek,

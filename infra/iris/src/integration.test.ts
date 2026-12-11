@@ -19,7 +19,7 @@ import * as Redacted from "effect/Redacted";
 
 import {
   exportGatewaySnapshot,
-  importLegacyModelProxy,
+  importLegacyGatewayState,
   restoreGatewaySnapshot,
 } from "./backup/index.ts";
 import * as GatewayStore from "./do/GatewayStore.ts";
@@ -112,7 +112,7 @@ describe("Iris v2 end-to-end integration", () => {
           yield* LogStore.migrate;
 
           const kek = yield* parseCredentialKey(Redacted.make(TEST_KEK_HEX));
-          const imported = yield* importLegacyModelProxy({
+          const imported = yield* importLegacyGatewayState({
             configJson: JSON.stringify({
               accounts: [
                 {

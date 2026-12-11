@@ -1062,7 +1062,7 @@ export const ClaudeSettings = makeProviderSettingsSchema(
       Schema.withDecodingDefault(Effect.succeed(false)),
       Schema.annotateKey({
         title: "Show gateway routed models",
-        description: "Add models routed by the modelproxy gateway to this instance's picker.",
+        description: "Add models routed by the Iris gateway to this instance's picker.",
         providerSettingsForm: { control: "switch" },
       }),
     ),
@@ -1203,7 +1203,7 @@ export type AntigravitySettings = typeof AntigravitySettings.Type;
 
 /**
  * `cliproxy`: a CLIProxyAPI hub keyed by `managementKey`. `http`: an endpoint serving
- * `HttpQuotaResponse`, with `managementKey` as an optional bearer token. `modelproxy`: a gateway
+ * `HttpQuotaResponse`, with `managementKey` as an optional bearer token. `iris`: an Iris gateway
  * the server signs in to by OIDC device grant; session tokens live only in the secret store.
  */
 export const CliproxyUsageLimitSourceConfig = Schema.Struct({
@@ -1218,8 +1218,19 @@ export const CliproxyUsageLimitSourceConfig = Schema.Struct({
 });
 export type CliproxyUsageLimitSourceConfig = typeof CliproxyUsageLimitSourceConfig.Type;
 
-export const ModelproxyUsageLimitSourceConfig = Schema.Struct({
-  kind: Schema.Literal("modelproxy"),
+/** Sources saved before the Iris rename say "modelproxy"; they read as "iris" and save back that way. */
+const IrisUsageLimitSourceKind = Schema.Literals(["iris", "modelproxy"]).pipe(
+  Schema.decodeTo(
+    Schema.Literal("iris"),
+    SchemaTransformation.transform<"iris", "iris" | "modelproxy">({
+      decode: () => "iris",
+      encode: (kind) => kind,
+    }),
+  ),
+);
+
+export const IrisUsageLimitSourceConfig = Schema.Struct({
+  kind: IrisUsageLimitSourceKind,
   label: Schema.optional(TrimmedNonEmptyString),
   url: TrimmedNonEmptyString,
   /** OIDC issuer, e.g. `https://auth.example.com/realms/main`. */
@@ -1228,11 +1239,11 @@ export const ModelproxyUsageLimitSourceConfig = Schema.Struct({
   clientSecret: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed("")), secretSetting),
   enabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
 });
-export type ModelproxyUsageLimitSourceConfig = typeof ModelproxyUsageLimitSourceConfig.Type;
+export type IrisUsageLimitSourceConfig = typeof IrisUsageLimitSourceConfig.Type;
 
 export const UsageLimitSourceConfig = Schema.Union([
   CliproxyUsageLimitSourceConfig,
-  ModelproxyUsageLimitSourceConfig,
+  IrisUsageLimitSourceConfig,
 ]);
 export type UsageLimitSourceConfig = typeof UsageLimitSourceConfig.Type;
 

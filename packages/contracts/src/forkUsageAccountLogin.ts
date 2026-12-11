@@ -1,5 +1,5 @@
 /**
- * Fork-only contracts for logging a modelproxy gateway's pooled account in again. The gateway
+ * Fork-only contracts for logging an Iris gateway's pooled account in again. The gateway
  * runs the OAuth flow and keeps every secret; Lathe relays the session view so the pill shows the
  * consent link or device code. Upstream reaches this module through one field on the gateway
  * status and one RPC, so upstream merges stay mechanical.

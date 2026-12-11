@@ -1003,7 +1003,7 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "gateway-account-summary",
     title: msg("Gateway account summary"),
     to: "/settings/general",
-    searchTerms: [msg("iris modelproxy gateway ledger account usage limits rings meters")],
+    searchTerms: [msg("iris gateway ledger account usage limits rings meters")],
   },
   {
     id: "chat-event-timestamps",

@@ -81,7 +81,12 @@ export const GatewayRpcGroup = RpcGroup.make(
       accountName: Schema.String,
       creditKind: Schema.Literals(["weekly", "fable"]),
     },
-    success: Schema.Struct({ accepted: Schema.Boolean, requestId: Schema.String }),
+    success: Schema.Struct({
+      accepted: Schema.Boolean,
+      requestId: Schema.String,
+      /** The provider's answer, e.g. "reset", "nothingToReset" or "rateLimited". */
+      outcome: Schema.optional(Schema.String),
+    }),
     error: IrisRpcError,
   }),
   Rpc.make("gateway.startRelogin", {

@@ -5,43 +5,56 @@ import * as Exit from "effect/Exit";
 import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
-import { makeModelproxyAccountLogin } from "./modelproxyAccountLogin.ts";
+import { makeIrisAccountLogin } from "./irisAccountLogin.ts";
 
-const sourceId = UsageLimitSourceId.make("modelproxy-iris");
+const sourceId = UsageLimitSourceId.make("iris");
 const target = { baseUrl: "https://iris.test", token: Effect.succeed("access-token") };
 
 const pasteView = {
   sessionId: "s1",
-  account: "claude-1",
-  mode: "paste",
-  state: "awaiting_code",
+  accountName: "claude-1",
+  provider: "anthropic",
+  method: "paste",
+  status: "awaiting_user",
   authorizeUrl: "https://claude.com/cai/oauth/authorize?state=x",
-  expiresAt: "2026-10-06T02:18:03.786209545Z",
+  createdAt: Date.parse("2026-10-06T02:03:03.786Z"),
+  expiresAt: Date.parse("2026-10-06T02:18:03.786Z"),
+  updatedAt: Date.parse("2026-10-06T02:03:03.786Z"),
 };
 const deviceView = {
   sessionId: "s2",
-  account: "codex-1",
-  mode: "device",
-  state: "awaiting_approval",
+  accountName: "codex-1",
+  provider: "openai_codex",
+  method: "device",
+  status: "awaiting_user",
   userCode: "ABCD-EFGH",
-  verificationUrl: "https://auth.openai.com/codex/device",
-  expiresAt: "2026-10-06T02:30:00Z",
+  verificationUri: "https://auth.openai.com/codex/device",
+  createdAt: Date.parse("2026-10-06T02:15:00Z"),
+  expiresAt: Date.parse("2026-10-06T02:30:00Z"),
+  updatedAt: Date.parse("2026-10-06T02:15:00Z"),
 };
+const ok = (session: unknown) => ({ status: 200, body: { ok: true, session } });
 
 interface Seen {
-  readonly method: string;
-  readonly path: string;
+  readonly procedure: string;
   readonly authorization: string | undefined;
+  readonly body: unknown;
 }
 
-/** Answers each request with the next scripted reply for its method and path. */
+/** Answers each `/v2/rpc` call with the next scripted reply for its procedure. */
 function fixture(replies: Record<string, Array<{ status: number; body?: unknown }>>) {
   const seen: Seen[] = [];
   const http = HttpClient.make((request) =>
     Effect.sync(() => {
-      const path = new URL(request.url).pathname;
-      seen.push({ method: request.method, path, authorization: request.headers.authorization });
-      const queue = replies[`${request.method} ${path}`] ?? [];
+      const procedure = new URL(request.url).pathname.replace(/^\/v2\/rpc\//, "");
+      const raw =
+        request.body._tag === "Uint8Array" ? new TextDecoder().decode(request.body.body) : "{}";
+      seen.push({
+        procedure,
+        authorization: request.headers.authorization,
+        body: JSON.parse(raw),
+      });
+      const queue = replies[procedure] ?? [];
       const reply = queue.length > 1 ? queue.shift()! : (queue[0] ?? { status: 404 });
       const response =
         reply.body === undefined
@@ -54,19 +67,17 @@ function fixture(replies: Record<string, Array<{ status: number; body?: unknown 
 }
 
 const make = (http: HttpClient.HttpClient) =>
-  makeModelproxyAccountLogin.pipe(Effect.provideService(HttpClient.HttpClient, http));
+  makeIrisAccountLogin.pipe(Effect.provideService(HttpClient.HttpClient, http));
 
 const only = (logins: ReadonlyArray<UsageLimitSourceAccountLogin>) => {
   expect(logins).toHaveLength(1);
   return logins[0]!;
 };
 
-describe("makeModelproxyAccountLogin", () => {
+describe("makeIrisAccountLogin", () => {
   it.effect("starts a paste login with the operator's token and publishes it", () =>
     Effect.gen(function* () {
-      const { http, seen } = fixture({
-        "POST /api/accounts/claude-1/login": [{ status: 200, body: pasteView }],
-      });
+      const { http, seen } = fixture({ "gateway.startRelogin": [ok(pasteView)] });
       const logins = yield* make(http);
       const result = yield* logins.run(
         sourceId,
@@ -74,21 +85,31 @@ describe("makeModelproxyAccountLogin", () => {
         target,
       );
       expect(result.login?.authorizeUrl).toBe(pasteView.authorizeUrl);
-      expect(seen[0]?.authorization).toBe("Bearer access-token");
+      expect(seen[0]).toEqual({
+        procedure: "gateway.startRelogin",
+        authorization: "Bearer access-token",
+        body: { accountName: "claude-1" },
+      });
       const published = only(yield* logins.sessions(sourceId));
-      expect(published.state).toBe("awaiting_code");
-      // Normalised to millisecond ISO so every client parses it alike.
-      expect(published.expiresAt).toBe("2026-10-06T02:18:03.786Z");
+      expect(published).toMatchObject({
+        account: "claude-1",
+        sessionId: "s1",
+        mode: "paste",
+        state: "awaiting_code",
+        expiresAt: "2026-10-06T02:18:03.786Z",
+      });
     }),
   );
 
-  it.effect("keeps a refused code's session open with the gateway's error code", () =>
+  it.effect("keeps a refused code's session open with the gateway's refusal", () =>
     Effect.gen(function* () {
-      const refused = { ...pasteView, errorCode: "bad_code", error: "that code did not work" };
-      const { http } = fixture({
-        "POST /api/accounts/claude-1/login": [{ status: 200, body: pasteView }],
-        "POST /api/accounts/claude-1/login/s1/code": [
-          { status: 400, body: { error: "that code did not work", session: refused } },
+      const { http, seen } = fixture({
+        "gateway.startRelogin": [ok(pasteView)],
+        "gateway.submitReloginCode": [
+          {
+            status: 400,
+            body: { ok: false, code: "invalid_code", detail: "that code did not work" },
+          },
         ],
       });
       const logins = yield* make(http);
@@ -98,38 +119,47 @@ describe("makeModelproxyAccountLogin", () => {
         { sourceId, account: "claude-1", action: "submit", code: "nope" },
         target,
       );
-      expect(result.login?.state).toBe("awaiting_code");
-      expect(result.login?.errorCode).toBe("bad_code");
+      expect(seen[1]?.body).toEqual({ sessionId: "s1", codeOrUrl: "nope" });
+      expect(result.login).toMatchObject({
+        state: "awaiting_code",
+        errorCode: "invalid_code",
+        error: "that code did not work",
+      });
+      expect(only(yield* logins.sessions(sourceId)).errorCode).toBe("invalid_code");
     }),
   );
 
   it.effect("polls a device login until the gateway reports it finished", () =>
     Effect.gen(function* () {
       const { http, seen } = fixture({
-        "POST /api/accounts/codex-1/login": [{ status: 200, body: deviceView }],
-        "GET /api/accounts/codex-1/login/s2": [
-          { status: 200, body: deviceView },
-          { status: 200, body: { ...deviceView, state: "completed" } },
-        ],
+        "gateway.startRelogin": [ok(deviceView)],
+        "gateway.pollReloginDevice": [ok(deviceView), ok({ ...deviceView, status: "succeeded" })],
       });
       const logins = yield* make(http);
       yield* logins.run(sourceId, { sourceId, account: "codex-1", action: "start" }, target);
+      const started = only(yield* logins.sessions(sourceId));
+      expect(started).toMatchObject({
+        state: "awaiting_approval",
+        userCode: "ABCD-EFGH",
+        verificationUrl: "https://auth.openai.com/codex/device",
+      });
       yield* TestClock.adjust("3 seconds");
       expect(only(yield* logins.sessions(sourceId)).state).toBe("awaiting_approval");
       yield* TestClock.adjust("3 seconds");
       expect(only(yield* logins.sessions(sourceId)).state).toBe("completed");
-      const reads = seen.filter((request) => request.method === "GET").length;
+      const polls = () => seen.filter((call) => call.procedure === "gateway.pollReloginDevice");
+      expect(polls()[0]?.body).toEqual({ sessionId: "s2" });
+      const count = polls().length;
       yield* TestClock.adjust("30 seconds");
-      expect(seen.filter((request) => request.method === "GET")).toHaveLength(reads);
+      expect(polls()).toHaveLength(count);
     }),
   );
 
   it.effect("drops a finished login from the snapshot after a minute", () =>
     Effect.gen(function* () {
-      const done = { ...pasteView, state: "completed" };
       const { http } = fixture({
-        "POST /api/accounts/claude-1/login": [{ status: 200, body: pasteView }],
-        "POST /api/accounts/claude-1/login/s1/code": [{ status: 200, body: done }],
+        "gateway.startRelogin": [ok(pasteView)],
+        "gateway.submitReloginCode": [ok({ ...pasteView, status: "succeeded" })],
       });
       const logins = yield* make(http);
       yield* logins.run(sourceId, { sourceId, account: "claude-1", action: "start" }, target);
@@ -147,8 +177,8 @@ describe("makeModelproxyAccountLogin", () => {
   it.effect("cancels on the gateway and forgets the login", () =>
     Effect.gen(function* () {
       const { http, seen } = fixture({
-        "POST /api/accounts/claude-1/login": [{ status: 200, body: pasteView }],
-        "DELETE /api/accounts/claude-1/login/s1": [{ status: 204 }],
+        "gateway.startRelogin": [ok(pasteView)],
+        "gateway.cancelRelogin": [ok({ ...pasteView, status: "cancelled" })],
       });
       const logins = yield* make(http);
       yield* logins.run(sourceId, { sourceId, account: "claude-1", action: "start" }, target);
@@ -158,20 +188,35 @@ describe("makeModelproxyAccountLogin", () => {
         target,
       );
       expect(result.login).toBe(undefined);
-      expect(seen.some((request) => request.method === "DELETE")).toBe(true);
+      expect(seen[1]).toMatchObject({
+        procedure: "gateway.cancelRelogin",
+        body: { sessionId: "s1" },
+      });
       expect(yield* logins.sessions(sourceId)).toHaveLength(0);
     }),
   );
 
-  it.effect("explains a gateway too old to log accounts in", () =>
+  it.effect("reports the gateway's reason when it refuses to start", () =>
     Effect.gen(function* () {
-      const { http } = fixture({});
+      const { http } = fixture({
+        "gateway.startRelogin": [
+          {
+            status: 400,
+            body: {
+              ok: false,
+              code: "wrong_mode",
+              detail: "Account 'or-1' uses API key authentication",
+            },
+          },
+        ],
+      });
       const logins = yield* make(http);
       const exit = yield* logins
-        .run(sourceId, { sourceId, account: "claude-1", action: "start" }, target)
+        .run(sourceId, { sourceId, account: "or-1", action: "start" }, target)
         .pipe(Effect.exit);
       expect(Exit.isFailure(exit)).toBe(true);
-      if (Exit.isFailure(exit)) expect(String(exit.cause)).toContain("does not support");
+      if (Exit.isFailure(exit)) expect(String(exit.cause)).toContain("uses API key");
+      expect(yield* logins.sessions(sourceId)).toHaveLength(0);
     }),
   );
 });

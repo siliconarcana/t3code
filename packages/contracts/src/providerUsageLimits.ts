@@ -81,7 +81,7 @@ export const ProviderUsageLimitsUpdate = Schema.Struct({
 export type ProviderUsageLimitsUpdate = typeof ProviderUsageLimitsUpdate.Type;
 
 /**
- * What a modelproxy gateway says one pooled account is doing now, in the gateway's own vocabulary:
+ * What an Iris gateway says one pooled account is doing now, in the gateway's own vocabulary:
  * `live` serves traffic, `ready` may be selected, `cooling` is parked after a rejection, `paused`
  * is disabled by the operator, and the last two are terminal conditions the operator must act on.
  */
@@ -113,12 +113,12 @@ export const UsageLimitSourceAccount = Schema.Struct({
   /** The models the hub routes to this account. */
   models: Schema.optional(Schema.Array(TrimmedNonEmptyString)),
   usageLimits: ServerProviderUsageLimits,
-  /** Present on `modelproxy` sources only. */
+  /** Present on `iris` sources only. */
   proxy: Schema.optional(UsageLimitSourceProxyAccount),
 });
 export type UsageLimitSourceAccount = typeof UsageLimitSourceAccount.Type;
 
-/** Mirrors modelproxy's forecast runway kinds. */
+/** The gateway's fleet runway, in the kinds the header widget shows. */
 export const UsageLimitSourceRunway = Schema.Struct({
   kind: Schema.Literals(["at", "idle", "beyondHorizon", "resetsFirst", "unknown", "disabled"]),
   at: Schema.optional(IsoDateTime),
@@ -175,7 +175,7 @@ export const UsageLimitSourceProxyRoute = Schema.Struct({
 export type UsageLimitSourceProxyRoute = typeof UsageLimitSourceProxyRoute.Type;
 
 /**
- * Gateway-wide state from a `modelproxy` source: what the header widget
+ * Gateway-wide state from an `iris` source: what the header widget
  * needs beyond the per-account windows.
  */
 export const UsageLimitSourceProxyStatus = Schema.Struct({
@@ -224,7 +224,7 @@ export const HttpQuotaResponse = Schema.Struct({
 
 export const UsageLimitSourceSnapshot = Schema.Struct({
   id: UsageLimitSourceId,
-  kind: Schema.Literals(["cliproxy", "modelproxy", "http"]),
+  kind: Schema.Literals(["cliproxy", "iris", "http"]),
   label: TrimmedNonEmptyString,
   /** Origin of the hub, which also serves the agents sent through it. */
   origin: Schema.optional(TrimmedNonEmptyString),
@@ -236,12 +236,12 @@ export const UsageLimitSourceSnapshot = Schema.Struct({
   /** Hub provider names of enabled accounts that Lathe cannot read. */
   unreadProviders: Schema.optional(Schema.Array(TrimmedNonEmptyString)),
   error: Schema.optional(TrimmedNonEmptyString),
-  /** Present on `modelproxy` sources, even while signed out. */
+  /** Present on `iris` sources, even while signed out. */
   proxy: Schema.optional(UsageLimitSourceProxyStatus),
 });
 export type UsageLimitSourceSnapshot = typeof UsageLimitSourceSnapshot.Type;
 
-/** Drive a `modelproxy` source's sign-in. `start` is idempotent while a flow is pending. */
+/** Drive an `iris` source's sign-in. `start` is idempotent while a flow is pending. */
 export const UsageLimitSourceAuthInput = Schema.Struct({
   sourceId: UsageLimitSourceId,
   action: Schema.Literals(["start", "cancel", "signOut"]),

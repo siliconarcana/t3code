@@ -40,12 +40,12 @@ describe("adding usage limit sources", () => {
     const settings = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
       usageLimitSources: { [hub]: { kind: "cliproxy", url, managementKey: "key", enabled: true } },
     });
-    const gateway = sourceIdFromUrl(url, settings.usageLimitSources, "modelproxy");
-    expect([hub, gateway]).toEqual(["cliproxy-proxy.test", "modelproxy-proxy.test"]);
+    const gateway = sourceIdFromUrl(url, settings.usageLimitSources, "iris");
+    expect([hub, gateway]).toEqual(["cliproxy-proxy.test", "iris-proxy.test"]);
     const saved = applyServerSettingsPatch(settings, {
       usageLimitSources: {
         [gateway]: {
-          kind: "modelproxy",
+          kind: "iris",
           url,
           issuer: "https://auth.test/realms/main",
           clientId: "lathe",
@@ -55,6 +55,6 @@ describe("adding usage limit sources", () => {
       },
     });
     // Adding the gateway again updates it, not the hub.
-    expect(sourceIdFromUrl(url, saved.usageLimitSources, "modelproxy")).toBe(gateway);
+    expect(sourceIdFromUrl(url, saved.usageLimitSources, "iris")).toBe(gateway);
   });
 });

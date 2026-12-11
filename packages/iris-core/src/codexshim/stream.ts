@@ -60,7 +60,7 @@ function dataValue(line: string): string | undefined {
 }
 
 export function renderFailureEvent(cause: CodexShimUnrestorableError): string {
-  const payload = `{"type":"response.failed","response":{"status":"failed","error":{"code":${quote(TERMINAL_ERROR_CODE)},"message":${quote(`modelproxy: ${cause.message}`)}}}}`;
+  const payload = `{"type":"response.failed","response":{"status":"failed","error":{"code":${quote(TERMINAL_ERROR_CODE)},"message":${quote(`iris: ${cause.message}`)}}}}`;
   return `event: response.failed\ndata: ${payload}\n\n`;
 }
 

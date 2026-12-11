@@ -1,5 +1,5 @@
 /**
- * Fork-only. Models a modelproxy gateway serves under a routed name (`kimi-k3` via OpenRouter) and
+ * Fork-only. Models an Iris gateway serves under a routed name (`kimi-k3` via OpenRouter) and
  * the Claude instances that offer them. The server merges the gateway's published routes into the
  * client catalog, so a new route reaches the picker with only the per-instance opt-in.
  *
@@ -26,13 +26,13 @@ function providerLabel(provider: string): string {
 }
 
 /**
- * The model routes of the first modelproxy source that publishes any. A
+ * The model routes of the first Iris source that publishes any. A
  * fallback route only matters inside the gateway, since its name is one the
  * picker already has.
  */
 function gatewayRoutes(sources: UsageLimitSourceSnapshots): UsageLimitSourceProxyRoute[] {
   for (const source of sources) {
-    if (source.kind !== "modelproxy") continue;
+    if (source.kind !== "iris") continue;
     const routes = (source.proxy?.routes ?? []).filter(
       (route) => route.kind === undefined || route.kind === "model",
     );

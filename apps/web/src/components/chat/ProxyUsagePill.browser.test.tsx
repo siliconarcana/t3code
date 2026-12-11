@@ -68,8 +68,8 @@ function gatewaySnapshot(
   resetCredits: ServerProviderResetCredits,
 ): UsageLimitSourceSnapshot {
   return {
-    id: UsageLimitSourceId.make("modelproxy-iris"),
-    kind: "modelproxy",
+    id: UsageLimitSourceId.make("iris"),
+    kind: "iris",
     label: "iris",
     checkedAt,
     accounts: [

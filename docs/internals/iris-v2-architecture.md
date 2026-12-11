@@ -1,7 +1,7 @@
 # Iris v2 Architecture & Migration Spec
 
 > [!IMPORTANT]
-> **Goal:** Rewrite `modelproxy` (Iris) from Go on AWS into TypeScript + **Effect 4** + **Alchemy** inside the **Lathe monorepo** (`t3code-fork`), running on **Cloudflare Workers + SQLite Durable Objects** with a tiny stateless **Fly.io auto-suspend egress shim**, unifying both the **LLM multi-account gateway** and the **Lathe environment-connect / mobile-push relay** onto a single zero-committed-spend control plane instrumented with **`libo11y`**.
+> **Goal:** Rewrite the Go gateway (Iris v1) on AWS into TypeScript + **Effect 4** + **Alchemy** inside the **Lathe monorepo** (`t3code-fork`), running on **Cloudflare Workers + SQLite Durable Objects** with a tiny stateless **Fly.io auto-suspend egress shim**, unifying both the **LLM multi-account gateway** and the **Lathe environment-connect / mobile-push relay** onto a single zero-committed-spend control plane instrumented with **`libo11y`**.
 
 ---
 
@@ -177,7 +177,7 @@ t3code-fork/
 │       │   ├── relogin/        # Pure paste/device OAuth state machine + identity check
 │       │   ├── crypto/         # WebCrypto AES-GCM envelope encryption & credential fingerprinting
 │       │   └── egress/         # EgressTransport service tag + HMAC envelope signer/verifier
-│       └── test/golden/        # Golden fixtures extracted from Go modelproxy's 25k LOC test suite
+│       └── test/golden/        # Golden fixtures extracted from the Go gateway's 25k LOC test suite
 │
 ├── infra/
 │   ├── iris/                   # @lathe/iris (Alchemy + Cloudflare Workers + Durable Objects)
@@ -253,7 +253,7 @@ Separating `LogDO` from `GatewayDO` guarantees heavy spend/log queries never tou
 
 **SQLite Tables:**
 
-- `requests` — same columns as Go [store.go](file:///home/jamesainslie/.t3f/worktrees/modelproxy/lathe-652f46eb-7b1ad57d22e1f16e/internal/reqlog/store.go) **plus `trace_id TEXT` and `environment_id TEXT`** (links every LLM turn to its `libo11y` trace and originating Lathe machine!).
+- `requests`, same columns as the Go gateway's `internal/reqlog/store.go` **plus `trace_id TEXT` and `environment_id TEXT`** (links every LLM turn to its `libo11y` trace and originating Lathe machine!).
 - `quota_obs` `(at INT, account TEXT, win TEXT, util REAL, reset_at INT)`
 - **`spend_rollups_hourly`** _(critical for DO SQLite row-read economics!)_:
   ```sql
@@ -388,11 +388,11 @@ Because you use Lathe daily to build this, Iris v2 ships with a clean, isolated 
 - `POST /api/accounts/{name}/reset-credits/redeem` → calls v2 idempotent redeem RPC and awaits settlement
 - `POST/GET/DELETE /api/accounts/{name}/login...` → calls v2 relogin RPCs
 
-Once Lathe (`t3code-fork`) cuts over from [modelproxyApi.ts](file:///fast/code/t3code-fork/apps/server/src/usage/modelproxyApi.ts) & [modelproxyAccountLogin.ts](file:///fast/code/t3code-fork/apps/server/src/usage/modelproxyAccountLogin.ts) to `@lathe/iris-contract` v2, `compat/v1.ts` is deleted in a single clean commit.
+Lathe speaks only v2 (`/v2/ws` and `/v2/rpc`). The v1 `/api/status` shim in `compat/v1.ts` is removed in a follow-up once every Lathe server has updated.
 
 ---
 
-## 7. Preserving Modelproxy Fidelity (All 14 ADRs & 128 MB Memory Discipline)
+## 7. Preserving Go Gateway (Iris v1) Fidelity (All 14 ADRs & 128 MB Memory Discipline)
 
 Every behavioral invariant from the Go codebase is preserved in `packages/iris-core` and verified against **golden test fixtures extracted directly from Go's 25k LOC test suite**:
 
@@ -474,15 +474,15 @@ Built on the exact stack already in `@lathe/web` (`React`, `@effect/atom-react`,
 
 ## 10. Phased Implementation & Zero-Downtime Cutover Plan
 
-| Phase       | Deliverable                                                                                                                                                                                                                                                                                             | Exit Gate                                                                                                                                                 |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Phase 0** | **Scaffold & Golden Fixtures:** Add `packages/iris-contract`, `packages/iris-core`, `infra/iris`, `infra/iris-egress`, `apps/iris-web` to `t3code-fork`; export golden test vectors from Go `modelproxy` (`openai`, `antigravity`, `codexshim`, `message`, `selector`, `quota`, `billing`, `forecast`). | `vp run typecheck` & `alchemy dev` green; golden fixtures committed.                                                                                      |
-| **Phase 1** | **Fly.io Egress Shim + Authenticated Smoke Test:** Deploy `infra/iris-egress` (`iad`, `auto_stop = "suspend"`), wire `EgressTransport`, run real authenticated streaming smoke tests for Anthropic OAuth, Codex, Antigravity, OpenRouter, and verify 60s+ thinking TTFT.                                | All 4 provider pools stream cleanly end-to-end through Worker → Fly shim → upstream.                                                                      |
-| **Phase 2** | **`packages/iris-core` Domain Port:** Port selector, quota, billing, forecast, byte-level message surgery, OpenAI & Antigravity translators, Codex Tool Shim, Jev, relogin state machine, AES-GCM crypto.                                                                                               | 100% of Go golden fixtures pass in `vp test run`.                                                                                                         |
-| **Phase 3** | **`GatewayDO` + `LogDO` + Proxy Worker + v1 Cutover Shim + `@libo11y/workers`:** Full LLM proxy data plane, DO SQLite schemas + hourly rollups, R2 encrypted backup, legacy `config.json` migration CLI, temporary `/api/*` v1 shim, OTLP traces/metrics flowing.                                       | Staging Iris runs Claude Code, `codex-iris`, Antigravity, Jev, and current Lathe via v1 shim cleanly; latency & memory profiled on 25 MB payloads.        |
-| **Phase 4** | **`ConnectDO` + `HookInboxDO` + Mobile Push Queues:** Port all `infra/relay` capabilities onto DO SQLite + Keycloak/DPoP/Ed25519 + CF Tunnels + APNs/FCM queues + live presence deltas.                                                                                                                 | Lathe desktop/mobile link, tunnel provisioning, DPoP bootstrap, offline webhooks, and push notifications pass end-to-end without PlanetScale/Clerk/Axiom. |
-| **Phase 5** | **Rethought UX (`apps/iris-web`) + Lathe v2 Cutover:** Ship the new Control Plane SPA (`/mini` included) with `@libo11y/rum-react`; migrate Lathe (`t3code-fork`) off v1 polling/SSE onto `@lathe/iris-contract` Effect RPC over `/v2/ws`; delete `compat/v1.ts`.                                       | Zero polling in Lathe; full operator management via `apps/iris-web` & Lathe native panels.                                                                |
-| **Phase 6** | **Production Cutover & AWS Decommission:** Import live AWS `config.json` + `state.json` into `GatewayDO`, cut DNS `iris.ainslies.us` over to Cloudflare Worker, verify all workstations (`fleet health`, `codex-iris`, Lathe), retire AWS EC2 + Envoy + `infra/relay` PlanetScale/Clerk/Axiom.          | Zero AWS spend for Iris; verified R2 encrypted backup/restore drill.                                                                                      |
+| Phase       | Deliverable                                                                                                                                                                                                                                                                                                      | Exit Gate                                                                                                                                                 |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Phase 0** | **Scaffold & Golden Fixtures:** Add `packages/iris-contract`, `packages/iris-core`, `infra/iris`, `infra/iris-egress`, `apps/iris-web` to `t3code-fork`; export golden test vectors from the Go gateway (Iris v1) (`openai`, `antigravity`, `codexshim`, `message`, `selector`, `quota`, `billing`, `forecast`). | `vp run typecheck` & `alchemy dev` green; golden fixtures committed.                                                                                      |
+| **Phase 1** | **Fly.io Egress Shim + Authenticated Smoke Test:** Deploy `infra/iris-egress` (`iad`, `auto_stop = "suspend"`), wire `EgressTransport`, run real authenticated streaming smoke tests for Anthropic OAuth, Codex, Antigravity, OpenRouter, and verify 60s+ thinking TTFT.                                         | All 4 provider pools stream cleanly end-to-end through Worker → Fly shim → upstream.                                                                      |
+| **Phase 2** | **`packages/iris-core` Domain Port:** Port selector, quota, billing, forecast, byte-level message surgery, OpenAI & Antigravity translators, Codex Tool Shim, Jev, relogin state machine, AES-GCM crypto.                                                                                                        | 100% of Go golden fixtures pass in `vp test run`.                                                                                                         |
+| **Phase 3** | **`GatewayDO` + `LogDO` + Proxy Worker + v1 Cutover Shim + `@libo11y/workers`:** Full LLM proxy data plane, DO SQLite schemas + hourly rollups, R2 encrypted backup, legacy `config.json` migration CLI, temporary `/api/*` v1 shim, OTLP traces/metrics flowing.                                                | Staging Iris runs Claude Code, `codex-iris`, Antigravity, Jev, and current Lathe via v1 shim cleanly; latency & memory profiled on 25 MB payloads.        |
+| **Phase 4** | **`ConnectDO` + `HookInboxDO` + Mobile Push Queues:** Port all `infra/relay` capabilities onto DO SQLite + Keycloak/DPoP/Ed25519 + CF Tunnels + APNs/FCM queues + live presence deltas.                                                                                                                          | Lathe desktop/mobile link, tunnel provisioning, DPoP bootstrap, offline webhooks, and push notifications pass end-to-end without PlanetScale/Clerk/Axiom. |
+| **Phase 5** | **Rethought UX (`apps/iris-web`) + Lathe v2 Cutover:** Ship the new Control Plane SPA (`/mini` included) with `@libo11y/rum-react`; migrate Lathe (`t3code-fork`) off v1 polling/SSE onto `@lathe/iris-contract` Effect RPC over `/v2/ws`; delete `compat/v1.ts`.                                                | Zero polling in Lathe; full operator management via `apps/iris-web` & Lathe native panels.                                                                |
+| **Phase 6** | **Production Cutover & AWS Decommission:** Import live AWS `config.json` + `state.json` into `GatewayDO`, cut DNS `iris.ainslies.us` over to Cloudflare Worker, verify all workstations (`fleet health`, `codex-iris`, Lathe), retire AWS EC2 + Envoy + `infra/relay` PlanetScale/Clerk/Axiom.                   | Zero AWS spend for Iris; verified R2 encrypted backup/restore drill.                                                                                      |
 
 ---
 

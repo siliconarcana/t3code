@@ -39,11 +39,11 @@ function claude(instanceId: ProviderInstanceId, overrides: Partial<ServerProvide
 
 function gateway(
   routes: NonNullable<NonNullable<UsageLimitSourceSnapshot["proxy"]>["routes"]> | undefined,
-  id = "modelproxy-iris",
+  id = "iris",
 ): UsageLimitSourceSnapshot {
   return {
     id: UsageLimitSourceId.make(id),
-    kind: "modelproxy",
+    kind: "iris",
     label: "iris",
     checkedAt: "2026-09-26T11:00:00.000Z",
     accounts: [],
