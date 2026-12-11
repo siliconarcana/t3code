@@ -11,6 +11,7 @@ import {
   getWindowBarTone,
   joinRoutesWithFallbacks,
   selectTightestWindow,
+  sortAccountsByAvailability,
 } from "./format.ts";
 
 const NOW = 1_765_465_200_000;
@@ -44,6 +45,47 @@ describe("@lathe/iris-web format helpers", () => {
     const windows = deriveAccountDisplayWindows(account);
     expect(windows.map((w) => w.label)).toEqual(["5h", "7d", "Fable"]);
     expect(selectTightestWindow(account)?.label).toBe("5h");
+  });
+
+  it("sorts accounts from most available to most saturated", () => {
+    const usage = (utilization: number) => [{ key: "5h", utilization, hasData: true }];
+    const accounts = [
+      makeAccount({ name: "signed-out", state: "reauthentication_required", windows: [] }),
+      makeAccount({ name: "busy", windows: usage(0.9), perModel: undefined }),
+      makeAccount({ name: "cooling", state: "cooling", windows: usage(0.2), perModel: undefined }),
+      makeAccount({ name: "paused", state: "paused", windows: usage(0.1), perModel: undefined }),
+      makeAccount({
+        name: "idle-low-priority",
+        priority: 4,
+        windows: usage(0.1),
+        perModel: undefined,
+      }),
+      makeAccount({ name: "idle", priority: 2, windows: usage(0.1), perModel: undefined }),
+      makeAccount({
+        name: "fable-capped",
+        windows: usage(0.05),
+        perModel: { fable: { key: "fable", utilization: 0.97, hasData: true } },
+      }),
+      makeAccount({
+        name: "metered",
+        provider: "openrouter",
+        type: "api_key",
+        windows: [],
+        perModel: undefined,
+        spend: { windowKey: "Today", spendUsd: 25, capUsd: 50 },
+      }),
+    ];
+
+    expect(sortAccountsByAvailability(accounts).map((a) => a.name)).toEqual([
+      "idle",
+      "idle-low-priority",
+      "metered",
+      "busy",
+      "fable-capped",
+      "cooling",
+      "paused",
+      "signed-out",
+    ]);
   });
 
   it("evaluates quota bar color thresholds against DisplaySettings", () => {
