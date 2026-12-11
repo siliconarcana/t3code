@@ -99,7 +99,7 @@ describe("runCliEntry", () => {
     });
 
     expect(fullCli).not.toHaveBeenCalled();
-    expect(stdoutText(stdout)).toBe(`${process.pid} 4773`);
+    expect(stdoutText(stdout)).toBe(`${process.pid} 4773 127.0.0.1`);
     expect(process.exitCode).toBeUndefined();
   });
 

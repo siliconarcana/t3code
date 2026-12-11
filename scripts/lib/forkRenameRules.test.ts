@@ -1452,6 +1452,12 @@ describe("FORK_RENAME_RULES", () => {
       '    "proj merge request 7, t3.codes/docs, example.com, labeled",',
       "upstream-reference",
     ],
+    // Branches a handoff makes, also where a test builds one.
+    [
+      "apps/server/src/peer/handoff/ThreadHandoff.test.ts",
+      "      const branch = `t3code/moved/${moved.handoffId.slice(0, 8)}/1-sub-bisect`;",
+      "identifier",
+    ],
     // A line naming the product and T3 Connect renames only the product.
     [
       "packages/client-runtime/src/connection/diagnosis.ts",
