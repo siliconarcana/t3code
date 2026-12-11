@@ -92,7 +92,7 @@ function IrisShell() {
         <Outlet />
       ) : (
         <div className="flex min-h-screen flex-col bg-[var(--background)] text-[var(--foreground)]">
-          <div className="mx-auto flex w-full max-w-[960px] flex-1 flex-col gap-[18px] px-4 py-4 sm:px-6">
+          <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-[18px] px-4 py-4 sm:px-6">
             <header className="flex flex-wrap items-center gap-3 sm:gap-4">
               <Link
                 to="/"
