@@ -334,7 +334,7 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                 return (
                   <div
                     key={account.id}
-                    className="grid grid-cols-1 items-center gap-3 border-b border-[var(--line)] px-0.5 py-2 md:grid-cols-[170px_repeat(3,minmax(0,1fr))_144px] md:gap-4"
+                    className="grid grid-cols-1 items-center gap-3 border-b border-[var(--line)] px-0.5 py-2 md:grid-cols-[minmax(170px,1.6fr)_repeat(3,minmax(0,1fr))_176px] lg:grid-cols-[minmax(200px,2fr)_repeat(3,minmax(0,1fr))_236px] md:gap-4"
                   >
                     {/* Account identity & honest state */}
                     <div className="min-w-0">
@@ -347,7 +347,6 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                         >
                           {displayName}
                         </button>
-                        {account.pinned ? <span className="iris-tag">Pinned</span> : null}
                       </div>
                       <div className="flex items-center gap-1.5 text-[12.5px] whitespace-nowrap text-[var(--fg-soft)]">
                         <span
@@ -363,6 +362,7 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                           <span className="iris-num">· {cooldownRemaining}</span>
                         ) : null}
                         {account.state === "paused" ? <span>by you</span> : null}
+                        {account.pinned ? <span className="iris-tag">Pinned</span> : null}
                         {account.purchasedCredits !== undefined && account.purchasedCredits > 0 ? (
                           <span className="iris-num">· {account.purchasedCredits} cr</span>
                         ) : null}
@@ -455,7 +455,7 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                     )}
 
                     {/* Action column */}
-                    <div className="flex items-center justify-end gap-1.5">
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
                       {usableCredits > 0 ? (
                         <button
                           type="button"
