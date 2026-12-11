@@ -268,249 +268,277 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
         </section>
       ) : null}
 
-      {/* Provider Swimlanes */}
-      {providersWithContent.map((provider) => {
-        const providerAccounts = sortAccountsByAvailability(
-          snapshot.accounts.filter((a) => a.provider === provider),
-        );
-        const servingCount = providerAccounts.filter(
-          (a) => a.state === "live" || a.state === "ready",
-        ).length;
-        const egressMode = snapshot.egressPolicy.providers[provider];
+      {/* Provider swimlanes share one grid so the name and action columns fit their widest content */}
+      <div className="flex flex-col gap-[18px] md:grid md:grid-cols-[minmax(140px,max-content)_repeat(3,minmax(100px,1fr))_fit-content(176px)] md:gap-x-4 lg:grid-cols-[minmax(160px,max-content)_repeat(3,minmax(120px,1fr))_max-content]">
+        {providersWithContent.map((provider) => {
+          const providerAccounts = sortAccountsByAvailability(
+            snapshot.accounts.filter((a) => a.provider === provider),
+          );
+          const servingCount = providerAccounts.filter(
+            (a) => a.state === "live" || a.state === "ready",
+          ).length;
+          const egressMode = snapshot.egressPolicy.providers[provider];
 
-        return (
-          <section key={provider} className="flex flex-col">
-            <div className="flex items-center gap-2 border-b border-[var(--line)] pb-1.5">
-              <ProviderIcon provider={provider} size={18} />
-              <h2 className="m-0 text-[14.5px] font-semibold">{providerLabel(provider)}</h2>
-              <span className="ml-auto text-[12.5px] text-[var(--fg-soft)]">
-                {isProviderBilled(provider)
-                  ? `metered · ${egressLabel(egressMode)}`
-                  : `${servingCount} of ${providerAccounts.length} serving · ${egressLabel(egressMode)}`}
-              </span>
-              <button
-                type="button"
-                className="iris-btn iris-btn-ghost px-2 py-0.5 text-[12px]"
-                aria-expanded={addingProvider === provider}
-                onClick={() => setAddingProvider((cur) => (cur === provider ? null : provider))}
-              >
-                + Add
-              </button>
-            </div>
-
-            {addingProvider === provider ? (
-              <AddAccountPanel
-                key={provider}
-                provider={provider}
-                accounts={snapshot.accounts}
-                rpc={rpc}
-                onClose={() => setAddingProvider(null)}
-                onNotify={onNotify}
-              />
-            ) : null}
-
-            {providerAccounts.length === 0 ? (
-              <div className="border-b border-[var(--line)] py-3 text-[13px] text-[var(--fg-faint)]">
-                No accounts configured in this pool.
+          return (
+            <section
+              key={provider}
+              className="flex flex-col md:col-span-full md:grid md:grid-cols-subgrid"
+            >
+              <div className="flex items-center gap-2 border-b border-[var(--line)] pb-1.5 md:col-span-full">
+                <ProviderIcon provider={provider} size={18} />
+                <h2 className="m-0 text-[14.5px] font-semibold">{providerLabel(provider)}</h2>
+                <span className="ml-auto text-[12.5px] text-[var(--fg-soft)]">
+                  {isProviderBilled(provider)
+                    ? `metered · ${egressLabel(egressMode)}`
+                    : `${servingCount} of ${providerAccounts.length} serving · ${egressLabel(egressMode)}`}
+                </span>
+                <button
+                  type="button"
+                  className="iris-btn iris-btn-ghost px-2 py-0.5 text-[12px]"
+                  aria-expanded={addingProvider === provider}
+                  onClick={() => setAddingProvider((cur) => (cur === provider ? null : provider))}
+                >
+                  + Add
+                </button>
               </div>
-            ) : (
-              providerAccounts.map((account) => {
-                const { dotClass, textClass } = stateDotStyle(account.state);
-                const windows = deriveAccountDisplayWindows(account);
-                const isPaused = account.state === "paused";
-                const isReauth =
-                  account.state === "reauthentication_required" ||
-                  account.state === "pending_login";
-                const isSuspended = account.state === "entitlement_suspended";
-                const usableCredits = account.resetCredits?.usableNow ?? 0;
-                const cooldownRemaining = formatCountdown(
-                  account.cooldownUntil ?? account.circuitOpenUntil,
-                  nowMs,
-                );
-                const isBusy = busyAccount === account.id;
-                const displayName = accountDisplayName(account);
-                const isEditing = editingAccountId === account.id;
 
-                return (
-                  <div
-                    key={account.id}
-                    className="grid grid-cols-1 items-center gap-3 border-b border-[var(--line)] px-0.5 py-2 md:grid-cols-[minmax(170px,1.6fr)_repeat(3,minmax(0,1fr))_176px] lg:grid-cols-[minmax(200px,2fr)_repeat(3,minmax(0,1fr))_236px] md:gap-4"
-                  >
-                    {/* Account identity & honest state */}
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 truncate text-[14px] font-medium">
-                        <button
-                          type="button"
-                          className="cursor-pointer truncate text-left hover:underline"
-                          aria-expanded={isEditing}
-                          onClick={() => setEditingAccountId(isEditing ? null : account.id)}
-                        >
-                          {displayName}
-                        </button>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-[12.5px] whitespace-nowrap text-[var(--fg-soft)]">
-                        <span
-                          className={`inline-block h-[7px] w-[7px] shrink-0 rounded-full ${dotClass}`}
-                        />
-                        <b className={`font-medium ${textClass}`}>
-                          {accountStateLabel(account.state)}
-                        </b>
-                        {account.state === "live" && account.inflight > 0 ? (
-                          <span className="iris-num">· {account.inflight} req</span>
-                        ) : null}
-                        {account.state === "cooling" && cooldownRemaining ? (
-                          <span className="iris-num">· {cooldownRemaining}</span>
-                        ) : null}
-                        {account.state === "paused" ? <span>by you</span> : null}
-                        {account.pinned ? <span className="iris-tag">Pinned</span> : null}
-                        {account.purchasedCredits !== undefined && account.purchasedCredits > 0 ? (
-                          <span className="iris-num">· {account.purchasedCredits} cr</span>
-                        ) : null}
-                      </div>
-                    </div>
+              {addingProvider === provider ? (
+                <div className="md:col-span-full">
+                  <AddAccountPanel
+                    key={provider}
+                    provider={provider}
+                    accounts={snapshot.accounts}
+                    rpc={rpc}
+                    onClose={() => setAddingProvider(null)}
+                    onNotify={onNotify}
+                  />
+                </div>
+              ) : null}
 
-                    {/* Middle 3 columns: quota windows, metered spend, or blocked explanation */}
-                    {isReauth ? (
-                      <div className="text-[12.5px] text-[var(--fg-faint)] md:col-span-3">
-                        Usage unknown until signed in
-                      </div>
-                    ) : isSuspended ? (
-                      <div className="text-[12.5px] text-[var(--fg-faint)] md:col-span-3">
-                        {account.health.message ??
-                          "Out of the pool until the entitlement is restored"}
-                      </div>
-                    ) : windows.length === 0 && account.spend ? (
-                      <>
-                        <div className={`md:col-span-2 ${isPaused ? "opacity-45" : ""}`}>
-                          <div className="flex items-baseline gap-1.5 text-[12.5px] whitespace-nowrap">
-                            <span className="text-[var(--fg-soft)]">{account.spend.windowKey}</span>
-                            <b className="iris-num font-semibold">
-                              {formatUsd(account.spend.spendUsd)}
-                              {account.spend.capUsd !== undefined
-                                ? ` / ${formatUsd(account.spend.capUsd, 0)}`
-                                : ""}
-                            </b>
-                            {snapshot.fleetRunway?.apiSpendRateUsdPerHour ? (
-                              <span className="iris-num ml-auto text-[var(--fg-faint)]">
-                                {formatUsd(snapshot.fleetRunway.apiSpendRateUsdPerHour)}/h
-                              </span>
-                            ) : null}
-                          </div>
-                          <div className="mt-1 h-[5px] overflow-hidden rounded-full bg-[var(--track)]">
-                            <div
-                              className={`h-full rounded-full ${barFillClass(
-                                account.spend.capUsd
-                                  ? getWindowBarTone(
-                                      account.spend.spendUsd / account.spend.capUsd,
-                                      settings.display,
-                                    )
-                                  : "normal",
-                              )}`}
-                              style={{
-                                width: `${Math.min(
-                                  100,
-                                  account.spend.capUsd
-                                    ? Math.round(
-                                        (account.spend.spendUsd / account.spend.capUsd) * 100,
-                                      )
-                                    : 0,
-                                )}%`,
-                              }}
-                            />
-                          </div>
+              {providerAccounts.length === 0 ? (
+                <div className="border-b border-[var(--line)] py-3 text-[13px] text-[var(--fg-faint)] md:col-span-full">
+                  No accounts configured in this pool.
+                </div>
+              ) : (
+                providerAccounts.map((account) => {
+                  const { dotClass, textClass } = stateDotStyle(account.state);
+                  const windows = deriveAccountDisplayWindows(account);
+                  const isPaused = account.state === "paused";
+                  const isReauth =
+                    account.state === "reauthentication_required" ||
+                    account.state === "pending_login";
+                  const isSuspended = account.state === "entitlement_suspended";
+                  const usableCredits = account.resetCredits?.usableNow ?? 0;
+                  const cooldownRemaining = formatCountdown(
+                    account.cooldownUntil ?? account.circuitOpenUntil,
+                    nowMs,
+                  );
+                  const isBusy = busyAccount === account.id;
+                  const displayName = accountDisplayName(account);
+                  const isEditing = editingAccountId === account.id;
+
+                  return (
+                    <div
+                      key={account.id}
+                      className="grid grid-cols-1 items-center gap-3 border-b border-[var(--line)] px-0.5 py-2 md:col-span-full md:grid-cols-subgrid md:gap-4"
+                    >
+                      {/* Account identity & honest state */}
+                      <div className="min-w-0 md:max-w-[360px]">
+                        <div className="flex items-center gap-1.5 truncate text-[14px] font-medium">
+                          <button
+                            type="button"
+                            className="cursor-pointer truncate text-left hover:underline"
+                            aria-expanded={isEditing}
+                            onClick={() => setEditingAccountId(isEditing ? null : account.id)}
+                          >
+                            {displayName}
+                          </button>
                         </div>
-                        <div className="hidden md:block" />
-                      </>
-                    ) : (
-                      <>
-                        {[0, 1, 2].map((slotIndex) => {
-                          const win = windows[slotIndex];
-                          if (!win) {
-                            return <div key={slotIndex} className="hidden md:block" />;
-                          }
-                          const pct = Math.round(win.utilization * 100);
-                          const tone = getWindowBarTone(win.utilization, settings.display);
-                          const resetStr = formatCountdown(win.resetsAt, nowMs);
-                          return (
-                            <div key={win.key} className={isPaused ? "opacity-45" : undefined}>
-                              <div className="flex items-baseline gap-1.5 text-[12.5px] whitespace-nowrap">
-                                <span className="text-[var(--fg-soft)]">{win.label}</span>
-                                <b className="iris-num font-semibold">{pct}%</b>
-                                {resetStr ? (
-                                  <span className="iris-num ml-auto text-[var(--fg-faint)]">
-                                    {resetStr}
-                                  </span>
-                                ) : null}
-                              </div>
-                              <div className="mt-1 h-[5px] overflow-hidden rounded-full bg-[var(--track)]">
-                                <div
-                                  className={`h-full rounded-full ${barFillClass(tone)}`}
-                                  style={{ width: `${Math.min(100, pct)}%` }}
-                                />
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </>
-                    )}
+                        <div className="flex items-center gap-1.5 text-[12.5px] whitespace-nowrap text-[var(--fg-soft)]">
+                          <span
+                            className={`inline-block h-[7px] w-[7px] shrink-0 rounded-full ${dotClass}`}
+                          />
+                          <b className={`font-medium ${textClass}`}>
+                            {accountStateLabel(account.state)}
+                          </b>
+                          {account.state === "live" && account.inflight > 0 ? (
+                            <span className="iris-num">· {account.inflight} req</span>
+                          ) : null}
+                          {account.state === "cooling" && cooldownRemaining ? (
+                            <span className="iris-num">· {cooldownRemaining}</span>
+                          ) : null}
+                          {account.state === "paused" ? <span>by you</span> : null}
+                          {account.pinned ? <span className="iris-tag">Pinned</span> : null}
+                          {account.purchasedCredits !== undefined &&
+                          account.purchasedCredits > 0 ? (
+                            <span className="iris-num">· {account.purchasedCredits} cr</span>
+                          ) : null}
+                        </div>
+                      </div>
 
-                    {/* Action column */}
-                    <div className="flex flex-wrap items-center justify-end gap-1.5">
-                      {usableCredits > 0 ? (
-                        <button
-                          type="button"
-                          className="iris-btn"
-                          disabled={isBusy}
-                          onClick={() =>
-                            void runAccountAction(
-                              account.id,
-                              async () => {
-                                await rpc.redeemResetCredit({
-                                  requestId: createClientRequestId(),
-                                  accountName: account.name,
-                                  creditKind: "weekly",
-                                });
-                              },
-                              `Redeeming 7d reset credit on ${displayName}`,
-                            )
-                          }
-                        >
-                          Redeem 7d
-                        </button>
-                      ) : null}
-
+                      {/* Middle 3 columns: quota windows, metered spend, or blocked explanation */}
                       {isReauth ? (
-                        <button
-                          type="button"
-                          className="iris-btn"
-                          onClick={() => setOpenReloginAccount(account.name)}
-                        >
-                          Sign in
-                        </button>
-                      ) : isPaused ? (
-                        <button
-                          type="button"
-                          className="iris-btn"
-                          disabled={isBusy}
-                          onClick={() =>
-                            void runAccountAction(
-                              account.id,
-                              async () => {
-                                await rpc.setAccountDisabled(account.name, false);
-                              },
-                              `Resumed ${displayName}`,
-                            )
-                          }
-                        >
-                          Resume
-                        </button>
-                      ) : isSuspended ? null : (
+                        <div className="text-[12.5px] text-[var(--fg-faint)] md:col-span-3">
+                          Usage unknown until signed in
+                        </div>
+                      ) : isSuspended ? (
+                        <div className="text-[12.5px] text-[var(--fg-faint)] md:col-span-3">
+                          {account.health.message ??
+                            "Out of the pool until the entitlement is restored"}
+                        </div>
+                      ) : windows.length === 0 && account.spend ? (
                         <>
-                          {isProviderBilled(provider) ? (
-                            <Link to="/spend" className="iris-btn no-underline">
-                              Edit cap
-                            </Link>
-                          ) : (
+                          <div className={`md:col-span-2 ${isPaused ? "opacity-45" : ""}`}>
+                            <div className="flex items-baseline gap-1.5 text-[12.5px] whitespace-nowrap">
+                              <span className="text-[var(--fg-soft)]">
+                                {account.spend.windowKey}
+                              </span>
+                              <b className="iris-num font-semibold">
+                                {formatUsd(account.spend.spendUsd)}
+                                {account.spend.capUsd !== undefined
+                                  ? ` / ${formatUsd(account.spend.capUsd, 0)}`
+                                  : ""}
+                              </b>
+                              {snapshot.fleetRunway?.apiSpendRateUsdPerHour ? (
+                                <span className="iris-num ml-auto text-[var(--fg-faint)]">
+                                  {formatUsd(snapshot.fleetRunway.apiSpendRateUsdPerHour)}/h
+                                </span>
+                              ) : null}
+                            </div>
+                            <div className="mt-1 h-[5px] overflow-hidden rounded-full bg-[var(--track)]">
+                              <div
+                                className={`h-full rounded-full ${barFillClass(
+                                  account.spend.capUsd
+                                    ? getWindowBarTone(
+                                        account.spend.spendUsd / account.spend.capUsd,
+                                        settings.display,
+                                      )
+                                    : "normal",
+                                )}`}
+                                style={{
+                                  width: `${Math.min(
+                                    100,
+                                    account.spend.capUsd
+                                      ? Math.round(
+                                          (account.spend.spendUsd / account.spend.capUsd) * 100,
+                                        )
+                                      : 0,
+                                  )}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <div className="hidden md:block" />
+                        </>
+                      ) : (
+                        <>
+                          {[0, 1, 2].map((slotIndex) => {
+                            const win = windows[slotIndex];
+                            if (!win) {
+                              return <div key={slotIndex} className="hidden md:block" />;
+                            }
+                            const pct = Math.round(win.utilization * 100);
+                            const tone = getWindowBarTone(win.utilization, settings.display);
+                            const resetStr = formatCountdown(win.resetsAt, nowMs);
+                            return (
+                              <div key={win.key} className={isPaused ? "opacity-45" : undefined}>
+                                <div className="flex items-baseline gap-1.5 text-[12.5px] whitespace-nowrap">
+                                  <span className="text-[var(--fg-soft)]">{win.label}</span>
+                                  <b className="iris-num font-semibold">{pct}%</b>
+                                  {resetStr ? (
+                                    <span className="iris-num ml-auto text-[var(--fg-faint)]">
+                                      {resetStr}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <div className="mt-1 h-[5px] overflow-hidden rounded-full bg-[var(--track)]">
+                                  <div
+                                    className={`h-full rounded-full ${barFillClass(tone)}`}
+                                    style={{ width: `${Math.min(100, pct)}%` }}
+                                  />
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </>
+                      )}
+
+                      {/* Action column */}
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        {usableCredits > 0 ? (
+                          <button
+                            type="button"
+                            className="iris-btn"
+                            disabled={isBusy}
+                            onClick={() =>
+                              void runAccountAction(
+                                account.id,
+                                async () => {
+                                  await rpc.redeemResetCredit({
+                                    requestId: createClientRequestId(),
+                                    accountName: account.name,
+                                    creditKind: "weekly",
+                                  });
+                                },
+                                `Redeeming 7d reset credit on ${displayName}`,
+                              )
+                            }
+                          >
+                            Redeem 7d
+                          </button>
+                        ) : null}
+
+                        {isReauth ? (
+                          <button
+                            type="button"
+                            className="iris-btn"
+                            onClick={() => setOpenReloginAccount(account.name)}
+                          >
+                            Sign in
+                          </button>
+                        ) : isPaused ? (
+                          <button
+                            type="button"
+                            className="iris-btn"
+                            disabled={isBusy}
+                            onClick={() =>
+                              void runAccountAction(
+                                account.id,
+                                async () => {
+                                  await rpc.setAccountDisabled(account.name, false);
+                                },
+                                `Resumed ${displayName}`,
+                              )
+                            }
+                          >
+                            Resume
+                          </button>
+                        ) : isSuspended ? null : (
+                          <>
+                            {isProviderBilled(provider) ? (
+                              <Link to="/spend" className="iris-btn no-underline">
+                                Edit cap
+                              </Link>
+                            ) : (
+                              <button
+                                type="button"
+                                className="iris-btn iris-btn-ghost px-2 py-1 text-[12px]"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  void runAccountAction(
+                                    account.id,
+                                    async () => {
+                                      await rpc.pinAccount(account.pinned ? null : account.name);
+                                    },
+                                    account.pinned
+                                      ? `Unpinned ${displayName}`
+                                      : `Pinned ${displayName}`,
+                                  )
+                                }
+                              >
+                                {account.pinned ? "Unpin" : "Pin"}
+                              </button>
+                            )}
                             <button
                               type="button"
                               className="iris-btn iris-btn-ghost px-2 py-1 text-[12px]"
@@ -519,87 +547,69 @@ export function CockpitView({ rpc, onNotify }: CockpitViewProps) {
                                 void runAccountAction(
                                   account.id,
                                   async () => {
-                                    await rpc.pinAccount(account.pinned ? null : account.name);
+                                    await rpc.setAccountDisabled(account.name, true);
                                   },
-                                  account.pinned
-                                    ? `Unpinned ${displayName}`
-                                    : `Pinned ${displayName}`,
+                                  `Paused ${displayName}`,
                                 )
                               }
                             >
-                              {account.pinned ? "Unpin" : "Pin"}
+                              Pause
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            className="iris-btn iris-btn-ghost px-2 py-1 text-[12px]"
-                            disabled={isBusy}
-                            onClick={() =>
-                              void runAccountAction(
-                                account.id,
-                                async () => {
-                                  await rpc.setAccountDisabled(account.name, true);
-                                },
-                                `Paused ${displayName}`,
-                              )
-                            }
-                          >
-                            Pause
-                          </button>
-                        </>
-                      )}
+                          </>
+                        )}
 
-                      {isPaused || isReauth || isSuspended ? (
-                        confirmRemoveId === account.id ? (
-                          <button
-                            type="button"
-                            className="iris-btn iris-btn-danger px-2 py-1 text-[12px]"
-                            aria-label={`Confirm removing ${displayName} and its stored credential`}
-                            disabled={isBusy}
-                            ref={(button) => button?.focus()}
-                            onBlur={() => setConfirmRemoveId(null)}
-                            onClick={() =>
-                              void runAccountAction(
-                                account.id,
-                                async () => {
-                                  setConfirmRemoveId(null);
-                                  await rpc.removeAccount(account.name);
-                                },
-                                `Removed ${displayName}`,
-                              )
-                            }
-                          >
-                            Confirm
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className="iris-btn iris-btn-ghost px-2 py-1 text-[12px]"
-                            disabled={isBusy}
-                            onClick={() => setConfirmRemoveId(account.id)}
-                          >
-                            Remove
-                          </button>
-                        )
+                        {isPaused || isReauth || isSuspended ? (
+                          confirmRemoveId === account.id ? (
+                            <button
+                              type="button"
+                              className="iris-btn iris-btn-danger px-2 py-1 text-[12px]"
+                              aria-label={`Confirm removing ${displayName} and its stored credential`}
+                              disabled={isBusy}
+                              ref={(button) => button?.focus()}
+                              onBlur={() => setConfirmRemoveId(null)}
+                              onClick={() =>
+                                void runAccountAction(
+                                  account.id,
+                                  async () => {
+                                    setConfirmRemoveId(null);
+                                    await rpc.removeAccount(account.name);
+                                  },
+                                  `Removed ${displayName}`,
+                                )
+                              }
+                            >
+                              Confirm
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="iris-btn iris-btn-ghost px-2 py-1 text-[12px]"
+                              disabled={isBusy}
+                              onClick={() => setConfirmRemoveId(account.id)}
+                            >
+                              Remove
+                            </button>
+                          )
+                        ) : null}
+                      </div>
+
+                      {isEditing ? (
+                        <EditAccountPanel
+                          key={account.id}
+                          account={account}
+                          rpc={rpc}
+                          onClose={() => setEditingAccountId(null)}
+                          onNotify={onNotify}
+                        />
                       ) : null}
                     </div>
-
-                    {isEditing ? (
-                      <EditAccountPanel
-                        key={account.id}
-                        account={account}
-                        rpc={rpc}
-                        onClose={() => setEditingAccountId(null)}
-                        onNotify={onNotify}
-                      />
-                    ) : null}
-                  </div>
-                );
-              })
-            )}
-          </section>
-        );
-      })}
+                  );
+                })
+              )}
+            </section>
+          );
+        })}
+      </div>
 
       {/* Connected Machines strip */}
       <footer className="flex flex-wrap items-center gap-3.5 pt-1 text-[12.5px] text-[var(--fg-soft)]">

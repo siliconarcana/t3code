@@ -59,7 +59,7 @@ export function EditAccountPanel({ account, rpc, onClose, onNotify }: EditAccoun
 
   return (
     <form
-      className="my-2 flex flex-col gap-2.5 rounded-lg border border-[var(--line)] bg-[var(--background)] px-3.5 py-3 md:col-span-5"
+      className="my-2 flex flex-col gap-2.5 rounded-lg border border-[var(--line)] bg-[var(--background)] px-3.5 py-3 md:col-span-full"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
