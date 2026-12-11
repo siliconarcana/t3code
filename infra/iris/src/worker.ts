@@ -1,11 +1,32 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
+import type { SpendRollupQuery } from "@lathe/iris-contract/spend";
+import { EgressMode, ProviderId, Route, RouteKind } from "@lathe/iris-contract/status";
 import { IRIS_EGRESS_ALLOWED_HOSTS } from "@lathe/iris-core/egress/hmac";
 import * as Alchemy from "alchemy";
+import * as Config from "effect/Config";
+import * as Digest from "effect/crypto/Digest";
+import * as Mac from "effect/crypto/Mac";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Signature from "effect/crypto/Signature";
 import * as Effect from "effect/Effect";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as Jwks from "effect/jose/Jwks";
 import * as Layer from "effect/Layer";
-import * as Stream from "effect/Stream";
+import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
+import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
 
+import { KeycloakAuth, keycloakJwksUrl, makeKeycloakAuthLayer } from "./auth/keycloak.ts";
+import { projectSnapshotToV1Status } from "./compat/v1.ts";
+import {
+  consumeApnsQueueStream,
+  consumeFcmQueueStream,
+  isConnectRoutePath,
+  makeConnectRouter,
+} from "./connect/index.ts";
 import {
   IRIS_PRIMARY_DO_LOCATION_HINT,
   IRIS_WORKER_OBSERVABILITY,
@@ -15,6 +36,17 @@ import * as ConnectDO from "./do/ConnectDO.ts";
 import * as GatewayDO from "./do/GatewayDO.ts";
 import * as HookInboxDO from "./do/HookInboxDO.ts";
 import * as LogDO from "./do/LogDO.ts";
+import { makeEgressTransportLayer } from "./egress/EgressTransportLive.ts";
+import {
+  handleAnthropicMessages,
+  handleAntigravityRequest,
+  handleCodexRequest,
+  handleJevDecide,
+  handleOpenRouterRequest,
+  LeaseUnavailableError,
+  type GatewayLeaseCoordinator,
+  type LogRecorder,
+} from "./proxy/index.ts";
 import {
   IrisApnsDeliveryDeadLetterQueue,
   IrisApnsDeliveryQueue,
@@ -22,6 +54,47 @@ import {
   IrisFcmDeliveryQueue,
 } from "./queues.ts";
 import { IrisBackupsBucket } from "./storage.ts";
+
+const layerWebCrypto = Layer.mergeAll(
+  Digest.layerWebCrypto,
+  Mac.layerWebCrypto,
+  Signature.layerWebCrypto,
+).pipe(Layer.provideMerge(SecureRandom.layerWebCrypto));
+
+const PinAccountPayload = Schema.Struct({ accountName: Schema.NullOr(Schema.String) });
+const SetDisabledPayload = Schema.Struct({
+  accountName: Schema.String,
+  disabled: Schema.Boolean,
+});
+const UpsertRoutePayload = Schema.Struct({ route: Route });
+const DeleteRoutePayload = Schema.Struct({ kind: RouteKind, fromModel: Schema.String });
+const SetEgressPayload = Schema.Struct({ provider: ProviderId, mode: EgressMode });
+const ImportLegacyPayload = Schema.Struct({
+  configJson: Schema.String,
+  stateJson: Schema.optional(Schema.String),
+});
+const SpendQueryPayload = Schema.Struct({
+  fromMs: Schema.Int,
+  toMs: Schema.Int,
+  groupBy: Schema.Literals(["provider", "model", "account", "account_type", "identity", "kind"]),
+  bucket: Schema.optional(Schema.Literals(["hour", "day", "total"])),
+  provider: Schema.optional(ProviderId),
+  model: Schema.optional(Schema.String),
+  account: Schema.optional(Schema.String),
+  accountType: Schema.optional(Schema.Literals(["oauth", "api_key"])),
+  identity: Schema.optional(Schema.String),
+});
+
+const decodePinPayload = Schema.decodeUnknownOption(PinAccountPayload);
+const decodeSetDisabledPayload = Schema.decodeUnknownOption(SetDisabledPayload);
+const decodeUpsertRoutePayload = Schema.decodeUnknownOption(UpsertRoutePayload);
+const decodeDeleteRoutePayload = Schema.decodeUnknownOption(DeleteRoutePayload);
+const decodeSetEgressPayload = Schema.decodeUnknownOption(SetEgressPayload);
+const decodeImportLegacyPayload = Schema.decodeUnknownOption(ImportLegacyPayload);
+const decodeSpendQueryPayload = Schema.decodeUnknownOption(SpendQueryPayload);
+const decodeJsonUnknown = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
+
+const PushJobSigningSecret = Alchemy.makeRandom("IrisPushJobSigningSecret", { bytes: 32 });
 
 export class IrisWorker extends Cloudflare.Worker<IrisWorker, {}>()("IrisWorker") {}
 
@@ -53,13 +126,142 @@ export const layer = IrisWorker.make(
 
     const apnsSender = yield* Cloudflare.Queues.WriteQueue(apnsDeliveryQueue);
     const fcmSender = yield* Cloudflare.Queues.WriteQueue(fcmDeliveryQueue);
+    const pushJobSigningSecretRef = yield* yield* PushJobSigningSecret;
     const alchemyRuntimeContext: Alchemy.BaseRuntimeContext = yield* Cloudflare.Worker;
 
-    // Reference bindings in Phase 0 so Alchemy wires every declared resource into the Worker env.
-    void backupsBucket;
+    const flyShimOrigin = yield* Config.String("IRIS_EGRESS_SHIM_URL").pipe(
+      Config.withDefault("https://iris-egress.fly.dev"),
+      Effect.orDie,
+    );
+    const egressSecretOption = yield* Config.option(Config.Redacted("EGRESS_SHARED_SECRET")).pipe(
+      Effect.orDie,
+    );
+    const egressSharedSecret = Option.getOrElse(egressSecretOption, () =>
+      Redacted.make("iris-dev-egress-secret"),
+    );
+    const jevEnabled = yield* Config.Boolean("IRIS_JEV_ENABLED").pipe(
+      Config.withDefault(false),
+      Effect.orDie,
+    );
+    const jevModel = yield* Config.String("IRIS_JEV_MODEL").pipe(
+      Config.withDefault("google/gemini-2.5-flash"),
+      Effect.orDie,
+    );
+
     void apnsSender;
     void fcmSender;
-    void hookInboxNamespace;
+    void backupsBucket;
+
+    const getGatewayStub = () =>
+      gatewayNamespace.getByName("singleton", {
+        locationHint: IRIS_PRIMARY_DO_LOCATION_HINT,
+      });
+    const getLogStub = () =>
+      logNamespace.getByName("singleton", {
+        locationHint: IRIS_PRIMARY_DO_LOCATION_HINT,
+      });
+    const getConnectStub = () =>
+      connectNamespace.getByName("singleton", {
+        locationHint: IRIS_PRIMARY_DO_LOCATION_HINT,
+      });
+
+    const provideAlchemy = <A, E>(effect: Effect.Effect<A, E, Alchemy.RuntimeContext>) =>
+      effect.pipe(Effect.provideService(Alchemy.RuntimeContext, alchemyRuntimeContext));
+
+    const layerAuth = makeKeycloakAuthLayer({
+      issuer: config.keycloakIssuer,
+      audience: config.keycloakAudience,
+    }).pipe(
+      Layer.provide(
+        Jwks.layerRemote({
+          url: keycloakJwksUrl(config.keycloakIssuer),
+        }).pipe(
+          Layer.provide(
+            FetchHttpClient.layer.pipe(
+              Layer.provide(Layer.succeed(FetchHttpClient.RequestInit, { redirect: "manual" })),
+            ),
+          ),
+          Layer.orDie,
+        ),
+      ),
+      Layer.provide(layerWebCrypto),
+    );
+
+    const layerEgress = makeEgressTransportLayer({
+      flyShimOrigin,
+      sharedSecret: egressSharedSecret,
+      resolveMode: (provider) =>
+        provideAlchemy(getGatewayStub().getEgressPolicy()).pipe(
+          Effect.map((policy) => policy.providers[provider] ?? "fly-relay"),
+          Effect.catchCause(() => Effect.succeed("fly-relay" as const)),
+        ),
+    }).pipe(Layer.provide(layerWebCrypto));
+
+    const layerRuntime = Layer.mergeAll(layerWebCrypto, layerAuth, layerEgress);
+
+    const coordinator: GatewayLeaseCoordinator = {
+      acquire: (input) =>
+        provideAlchemy(getGatewayStub().acquireLease(input)).pipe(
+          Effect.flatMap((result) =>
+            result.ok
+              ? Effect.succeed(result.lease)
+              : Effect.fail(
+                  new LeaseUnavailableError({
+                    status: result.status,
+                    errorType: result.errorType,
+                    detail: result.detail,
+                    ...(result.retryAfterSec !== undefined
+                      ? { retryAfterSec: result.retryAfterSec }
+                      : {}),
+                  }),
+                ),
+          ),
+        ),
+      failAndReacquire: (failure, nextInput) =>
+        provideAlchemy(getGatewayStub().failAndReacquireLease(failure, nextInput)).pipe(
+          Effect.flatMap((result) =>
+            result.ok
+              ? Effect.succeed(result.lease)
+              : Effect.fail(
+                  new LeaseUnavailableError({
+                    status: result.status,
+                    errorType: result.errorType,
+                    detail: result.detail,
+                    ...(result.retryAfterSec !== undefined
+                      ? { retryAfterSec: result.retryAfterSec }
+                      : {}),
+                  }),
+                ),
+          ),
+        ),
+      complete: (input) => provideAlchemy(getGatewayStub().completeLease(input)),
+    };
+
+    const logRecorder: LogRecorder = {
+      appendRequest: (entry) => provideAlchemy(getLogStub().appendRequest(entry)),
+    };
+
+    const connectRouter = makeConnectRouter({
+      irisIssuer: config.publicOrigin,
+      connect: {
+        upsertEnvironmentLink: (input) =>
+          provideAlchemy(getConnectStub().upsertEnvironmentLink(input)),
+        revokeEnvironmentLink: (userId, environmentId, revokedAt) =>
+          provideAlchemy(getConnectStub().revokeEnvironmentLink(userId, environmentId, revokedAt)),
+        listEnvironments: (userId) => provideAlchemy(getConnectStub().listEnvironments(userId)),
+        recordDpopProof: (params) => provideAlchemy(getConnectStub().recordDpopProof(params)),
+        upsertMobileDevice: (device) => provideAlchemy(getConnectStub().upsertMobileDevice(device)),
+      },
+      hookInbox: {
+        hold: (endpointKey, hook, baseUrl) =>
+          provideAlchemy(hookInboxNamespace.getByName(endpointKey).hold(hook, baseUrl)),
+        wake: (endpointKey, baseUrl) =>
+          provideAlchemy(hookInboxNamespace.getByName(endpointKey).wake(baseUrl)),
+        clear: (endpointKey) => provideAlchemy(hookInboxNamespace.getByName(endpointKey).clear()),
+        pendingCount: (endpointKey) =>
+          provideAlchemy(hookInboxNamespace.getByName(endpointKey).pendingCount()),
+      },
+    });
 
     yield* Cloudflare.Queues.consumeQueueMessages<unknown>(
       apnsDeliveryQueue,
@@ -71,13 +273,19 @@ export const layer = IrisWorker.make(
         deadLetterQueue: apnsDeliveryDeadLetterQueue.queueName as unknown as string,
       },
       (stream) =>
-        stream.pipe(
-          Stream.runForEach((message) =>
-            Effect.logDebug("Iris APNs delivery skeleton received message", {
-              id: message.id,
-            }),
-          ),
-        ),
+        Effect.gen(function* () {
+          const signingSecret = yield* pushJobSigningSecretRef;
+          return yield* consumeApnsQueueStream(
+            stream,
+            (job) =>
+              Effect.logInfo("Iris APNs delivery queued job", {
+                jobId: job.jobId,
+                kind: job.kind,
+                deviceId: job.target.deviceId,
+              }),
+            { secret: signingSecret },
+          );
+        }).pipe(Effect.provide(layerWebCrypto)),
     );
 
     yield* Cloudflare.Queues.consumeQueueMessages<unknown>(
@@ -90,35 +298,34 @@ export const layer = IrisWorker.make(
         deadLetterQueue: fcmDeliveryDeadLetterQueue.queueName as unknown as string,
       },
       (stream) =>
-        stream.pipe(
-          Stream.runForEach((message) =>
-            Effect.logDebug("Iris FCM delivery skeleton received message", {
-              id: message.id,
-            }),
-          ),
-        ),
+        Effect.gen(function* () {
+          const signingSecret = yield* pushJobSigningSecretRef;
+          return yield* consumeFcmQueueStream(
+            stream,
+            (job) =>
+              Effect.logInfo("Iris FCM delivery queued job", {
+                jobId: job.jobId,
+                kind: job.kind,
+                deviceId: job.target.deviceId,
+              }),
+            { secret: signingSecret },
+          );
+        }).pipe(Effect.provide(layerWebCrypto)),
     );
 
     const fetch = Effect.gen(function* () {
       const request = yield* Cloudflare.Workers.Request;
+      const executionContext = yield* Cloudflare.Workers.WorkerExecutionContext;
       const url = new URL(request.url);
 
       if (url.pathname === "/healthz") {
-        const gateway = gatewayNamespace.getByName("singleton", {
-          locationHint: IRIS_PRIMARY_DO_LOCATION_HINT,
-        });
-        const logs = logNamespace.getByName("singleton", {
-          locationHint: IRIS_PRIMARY_DO_LOCATION_HINT,
-        });
-        const connect = connectNamespace.getByName("singleton", {
-          locationHint: IRIS_PRIMARY_DO_LOCATION_HINT,
-        });
-
-        const [snapshot, requestCount, environments] = yield* Effect.all([
-          gateway.getSnapshot(),
-          logs.countRequests(),
-          connect.listEnvironments("healthcheck"),
-        ]).pipe(Effect.provideService(Alchemy.RuntimeContext, alchemyRuntimeContext));
+        const [snapshot, requestCount, environments] = yield* provideAlchemy(
+          Effect.all([
+            getGatewayStub().getSnapshot(),
+            getLogStub().countRequests(),
+            getConnectStub().listEnvironments("healthcheck"),
+          ]),
+        );
 
         return HttpServerResponse.jsonUnsafe({
           ok: true,
@@ -137,15 +344,232 @@ export const layer = IrisWorker.make(
         });
       }
 
+      if (isConnectRoutePath(url.pathname)) {
+        return yield* connectRouter.handle(request);
+      }
+
+      const auth = yield* KeycloakAuth;
+      const principalResult = yield* auth
+        .verifyAuthorizationHeader(request.headers.get("authorization"))
+        .pipe(Effect.result);
+
+      if (Result.isFailure(principalResult)) {
+        return HttpServerResponse.jsonUnsafe(
+          {
+            code: "unauthorized",
+            reason: principalResult.failure.reason,
+            detail: principalResult.failure.detail,
+          },
+          { status: 401 },
+        );
+      }
+
+      const principal = principalResult.success;
+
+      if (url.pathname === "/v2/ws") {
+        const httpReq = HttpServerRequest.fromWeb(request);
+        return yield* provideAlchemy(getGatewayStub().fetch(httpReq));
+      }
+
+      if (url.pathname === "/api/status" && request.method === "GET") {
+        const snapshot = yield* provideAlchemy(getGatewayStub().getSnapshot());
+        return HttpServerResponse.jsonUnsafe(projectSnapshotToV1Status(snapshot));
+      }
+
+      if (url.pathname.startsWith("/v2/rpc/") && request.method === "POST") {
+        const procedure = decodeURIComponent(url.pathname.slice("/v2/rpc/".length));
+        const rawBody = yield* Effect.tryPromise({
+          try: (): Promise<string> => request.text(),
+          catch: () => "",
+        }).pipe(Effect.orElseSucceed(() => ""));
+        const parsedBody =
+          rawBody.trim().length > 0 ? Option.getOrUndefined(decodeJsonUnknown(rawBody)) : {};
+
+        switch (procedure) {
+          case "gateway.getSnapshot":
+            return HttpServerResponse.jsonUnsafe(
+              yield* provideAlchemy(getGatewayStub().getSnapshot()),
+            );
+          case "gateway.pinAccount": {
+            const payload = decodePinPayload(parsedBody);
+            if (Option.isNone(payload)) {
+              return HttpServerResponse.jsonUnsafe(
+                { code: "invalid_argument", detail: "Invalid pinAccount payload" },
+                { status: 400 },
+              );
+            }
+            return HttpServerResponse.jsonUnsafe(
+              yield* provideAlchemy(getGatewayStub().pinAccount(payload.value.accountName)),
+            );
+          }
+          case "gateway.setAccountDisabled": {
+            const payload = decodeSetDisabledPayload(parsedBody);
+            if (Option.isNone(payload)) {
+              return HttpServerResponse.jsonUnsafe(
+                { code: "invalid_argument", detail: "Invalid setAccountDisabled payload" },
+                { status: 400 },
+              );
+            }
+            return HttpServerResponse.jsonUnsafe(
+              yield* provideAlchemy(
+                getGatewayStub().setAccountDisabled(
+                  payload.value.accountName,
+                  payload.value.disabled,
+                ),
+              ),
+            );
+          }
+          case "gateway.upsertRoute": {
+            const payload = decodeUpsertRoutePayload(parsedBody);
+            if (Option.isNone(payload)) {
+              return HttpServerResponse.jsonUnsafe(
+                { code: "invalid_argument", detail: "Invalid upsertRoute payload" },
+                { status: 400 },
+              );
+            }
+            return HttpServerResponse.jsonUnsafe(
+              yield* provideAlchemy(getGatewayStub().upsertRoute(payload.value.route)),
+            );
+          }
+          case "gateway.deleteRoute": {
+            const payload = decodeDeleteRoutePayload(parsedBody);
+            if (Option.isNone(payload)) {
+              return HttpServerResponse.jsonUnsafe(
+                { code: "invalid_argument", detail: "Invalid deleteRoute payload" },
+                { status: 400 },
+              );
+            }
+            return HttpServerResponse.jsonUnsafe(
+              yield* provideAlchemy(
+                getGatewayStub().deleteRoute(payload.value.kind, payload.value.fromModel),
+              ),
+            );
+          }
+          case "gateway.setEgressPolicy": {
+            const payload = decodeSetEgressPayload(parsedBody);
+            if (Option.isNone(payload)) {
+              return HttpServerResponse.jsonUnsafe(
+                { code: "invalid_argument", detail: "Invalid setEgressPolicy payload" },
+                { status: 400 },
+              );
+            }
+            return HttpServerResponse.jsonUnsafe(
+              yield* provideAlchemy(
+                getGatewayStub().setEgressMode(payload.value.provider, payload.value.mode),
+              ),
+            );
+          }
+          case "logs.querySpendRollups": {
+            const payload = decodeSpendQueryPayload(parsedBody);
+            if (Option.isNone(payload)) {
+              return HttpServerResponse.jsonUnsafe(
+                { code: "invalid_argument", detail: "Invalid querySpendRollups payload" },
+                { status: 400 },
+              );
+            }
+            return HttpServerResponse.jsonUnsafe(
+              yield* provideAlchemy(
+                getLogStub().querySpendRollups(payload.value as SpendRollupQuery),
+              ),
+            );
+          }
+          case "connect.listEnvironments":
+            return HttpServerResponse.jsonUnsafe(
+              yield* provideAlchemy(getConnectStub().listEnvironments(principal.subject)),
+            );
+          case "ops.createBackupSnapshot":
+            return HttpServerResponse.jsonUnsafe(
+              yield* provideAlchemy(getGatewayStub().createBackupSnapshot()),
+            );
+          case "ops.listBackupSnapshots":
+            return HttpServerResponse.jsonUnsafe(
+              yield* provideAlchemy(getGatewayStub().listBackupSnapshots()),
+            );
+          case "ops.importLegacyState": {
+            const payload = decodeImportLegacyPayload(parsedBody);
+            if (Option.isNone(payload)) {
+              return HttpServerResponse.jsonUnsafe(
+                { code: "invalid_argument", detail: "Invalid importLegacyState payload" },
+                { status: 400 },
+              );
+            }
+            return HttpServerResponse.jsonUnsafe(
+              yield* provideAlchemy(
+                getGatewayStub().importLegacyState({
+                  configJson: payload.value.configJson,
+                  ...(payload.value.stateJson !== undefined
+                    ? { stateJson: payload.value.stateJson }
+                    : {}),
+                }),
+              ),
+            );
+          }
+          default:
+            return HttpServerResponse.jsonUnsafe(
+              { code: "not_found", detail: `Unknown RPC procedure '${procedure}'` },
+              { status: 404 },
+            );
+        }
+      }
+
+      const proxyDeps = {
+        coordinator,
+        logRecorder,
+        identity: principal.identity,
+      };
+
+      const runProxy = Effect.fn("iris.worker.runProxy")(function* (
+        effect: Effect.Effect<
+          { readonly response: Response; readonly onComplete: Effect.Effect<void> },
+          never,
+          never
+        >,
+      ) {
+        const handled = yield* effect;
+        yield* executionContext.waitUntil(handled.onComplete.pipe(Effect.ignore));
+        return HttpServerResponse.fromWeb(handled.response);
+      });
+
+      if (url.pathname === "/v1/messages") {
+        return yield* runProxy(
+          handleAnthropicMessages(request, proxyDeps).pipe(Effect.provide(layerRuntime)),
+        );
+      }
+
+      if (url.pathname === "/v1/jev/decide") {
+        return yield* runProxy(
+          handleJevDecide(request, { enabled: jevEnabled, model: jevModel }, proxyDeps).pipe(
+            Effect.provide(layerRuntime),
+          ),
+        );
+      }
+
+      if (url.pathname.startsWith("/codex/v1/")) {
+        return yield* runProxy(
+          handleCodexRequest(request, proxyDeps).pipe(Effect.provide(layerRuntime)),
+        );
+      }
+
+      if (url.pathname.startsWith("/openrouter/v1/")) {
+        return yield* runProxy(
+          handleOpenRouterRequest(request, proxyDeps).pipe(Effect.provide(layerRuntime)),
+        );
+      }
+
+      if (url.pathname.startsWith("/antigravity/")) {
+        return yield* runProxy(
+          handleAntigravityRequest(request, proxyDeps).pipe(Effect.provide(layerRuntime)),
+        );
+      }
+
       return HttpServerResponse.jsonUnsafe(
         {
-          error: "not_implemented",
-          phase: 0,
+          error: "not_found",
           path: url.pathname,
         },
-        { status: 501 },
+        { status: 404 },
       );
-    });
+    }).pipe(Effect.provide(layerRuntime));
 
     return { fetch };
   }).pipe(

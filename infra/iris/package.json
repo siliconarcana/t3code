@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
+    "@lathe/shared": "workspace:*",
     "@types/node": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"

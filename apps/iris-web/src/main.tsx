@@ -1,8 +1,10 @@
-import { RegistryProvider } from "@effect/atom-react";
+import { RegistryContext } from "@effect/atom-react";
 import { RouterProvider } from "@tanstack/react-router";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import React from "react";
 import ReactDOM from "react-dom/client";
 
+import { connectGatewayWebSocket } from "./client/irisClient.ts";
 import "./index.css";
 import { router } from "./router.tsx";
 
@@ -11,10 +13,18 @@ if (!rootElement) {
   throw new Error("Missing #root element");
 }
 
+const registry = AtomRegistry.make();
+const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+const stopGatewayWs = connectGatewayWebSocket({
+  registry,
+  wsUrl: `${wsProtocol}//${window.location.host}/v2/ws`,
+});
+import.meta.hot?.dispose(stopGatewayWs);
+
 ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
-    <RegistryProvider>
+    <RegistryContext.Provider value={registry}>
       <RouterProvider router={router} />
-    </RegistryProvider>
+    </RegistryContext.Provider>
   </React.StrictMode>,
 );
