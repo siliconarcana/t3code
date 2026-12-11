@@ -6,6 +6,7 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
 import {
+  estimateProviderListPriceUsd,
   estimateRequestMaximumUsd,
   estimateUsd,
   extractUsage,
@@ -164,5 +165,42 @@ describe("billing", () => {
         '{"model":"gpt-5.6-sol","max_output_tokens":1000}',
       ).ok,
     ).toBe(true);
+  });
+
+  it("estimates list-price USD for Codex and Gemini/Antigravity models by prefix", () => {
+    const codexEst = estimateProviderListPriceUsd("openai_codex", "gpt-6.2-sol", {
+      inputTokens: 1_000_000,
+      outputTokens: 1_000_000,
+      cacheCreationInputTokens: 0,
+      cacheCreation5m: 0,
+      cacheCreation1h: 0,
+      cacheReadInputTokens: 10_000_000,
+    });
+    expect(codexEst.known).toBe(true);
+    // $2 in + $10 out + 10 * $0.10 cache read = $13
+    expect(codexEst.usd).toBeCloseTo(13.0, 12);
+
+    const geminiEst = estimateProviderListPriceUsd("antigravity", "gemini-4-neon-high", {
+      inputTokens: 1_000_000,
+      outputTokens: 1_000_000,
+      cacheCreationInputTokens: 0,
+      cacheCreation5m: 0,
+      cacheCreation1h: 0,
+      cacheReadInputTokens: 10_000_000,
+    });
+    expect(geminiEst.known).toBe(true);
+    // $3 in + $15 out + 10 * $0.15 cache read = $19.50
+    expect(geminiEst.usd).toBeCloseTo(19.5, 12);
+
+    const unknownEst = estimateProviderListPriceUsd("antigravity", "unknown", {
+      inputTokens: 100,
+      outputTokens: 100,
+      cacheCreationInputTokens: 0,
+      cacheCreation5m: 0,
+      cacheCreation1h: 0,
+      cacheReadInputTokens: 0,
+    });
+    expect(unknownEst.known).toBe(false);
+    expect(unknownEst.usd).toBe(0);
   });
 });

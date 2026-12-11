@@ -8,6 +8,7 @@ import type {
   SpendRollupResponse,
   SpendRollupRow,
 } from "@lathe/iris-contract/spend";
+import { estimateProviderListPriceUsd } from "@lathe/iris-core/billing";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
@@ -540,3 +541,84 @@ export const importHistoricalRequestsBatch = Effect.fn("LogStore.importHistorica
     );
   },
 );
+
+export const backfillUnknownCosts = Effect.fn("LogStore.backfillUnknownCosts")(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  return yield* sql.withTransaction(
+    Effect.gen(function* () {
+      const rollupCandidates = yield* sql<RollupHourlyRow>`
+        SELECT hour_ms, kind, provider, model, account, account_type, identity,
+               req_count, err_count, input_tokens, output_tokens,
+               cache_read_tokens, cache_creation_tokens, cost_usd,
+               cost_unknown_count, questions
+        FROM spend_rollups_hourly
+        WHERE cost_usd = 0
+          AND provider IN ('openai_codex', 'antigravity', 'openai_api')
+          AND (input_tokens > 0 OR output_tokens > 0 OR cache_read_tokens > 0 OR cache_creation_tokens > 0)
+      `;
+
+      let rollupsUpdated = 0;
+      let addedUsd = 0;
+      for (const row of rollupCandidates) {
+        const est = estimateProviderListPriceUsd(row.provider as ProviderId, row.model, {
+          inputTokens: row.input_tokens,
+          outputTokens: row.output_tokens,
+          cacheCreationInputTokens: row.cache_creation_tokens,
+          cacheCreation5m: 0,
+          cacheCreation1h: 0,
+          cacheReadInputTokens: row.cache_read_tokens,
+        });
+        if (!est.known || est.usd <= 0) continue;
+        yield* sql`
+          UPDATE spend_rollups_hourly
+          SET cost_usd = ${est.usd}, cost_unknown_count = 0
+          WHERE hour_ms = ${row.hour_ms}
+            AND kind = ${row.kind}
+            AND provider = ${row.provider}
+            AND model = ${row.model}
+            AND account = ${row.account}
+            AND account_type = ${row.account_type}
+            AND identity = ${row.identity}
+        `;
+        rollupsUpdated += 1;
+        addedUsd += est.usd;
+      }
+
+      const requestCandidates = yield* sql<{
+        readonly id: string;
+        readonly provider: ProviderId;
+        readonly model: string;
+        readonly input_tokens: number;
+        readonly output_tokens: number;
+        readonly cache_read_tokens: number;
+        readonly cache_creation_tokens: number;
+      }>`
+        SELECT id, provider, model, input_tokens, output_tokens,
+               cache_read_tokens, cache_creation_tokens
+        FROM requests
+        WHERE (cost_usd IS NULL OR cost_usd = 0)
+          AND provider IN ('openai_codex', 'antigravity', 'openai_api')
+          AND (input_tokens > 0 OR output_tokens > 0 OR cache_read_tokens > 0 OR cache_creation_tokens > 0)
+      `;
+
+      let requestsUpdated = 0;
+      for (const row of requestCandidates) {
+        const est = estimateProviderListPriceUsd(row.provider, row.model, {
+          inputTokens: row.input_tokens,
+          outputTokens: row.output_tokens,
+          cacheCreationInputTokens: row.cache_creation_tokens,
+          cacheCreation5m: 0,
+          cacheCreation1h: 0,
+          cacheReadInputTokens: row.cache_read_tokens,
+        });
+        if (!est.known || est.usd <= 0) continue;
+        yield* sql`
+          UPDATE requests SET cost_usd = ${est.usd} WHERE id = ${row.id}
+        `;
+        requestsUpdated += 1;
+      }
+
+      return { rollupsUpdated, requestsUpdated, addedUsd };
+    }),
+  );
+});

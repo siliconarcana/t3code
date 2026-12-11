@@ -1,5 +1,5 @@
 import type { ProviderId } from "@lathe/iris-contract/status";
-import { EMPTY_USAGE } from "@lathe/iris-core/billing";
+import { EMPTY_USAGE, estimateProviderListPriceUsd } from "@lathe/iris-core/billing";
 import {
   type CodexShimNames,
   createStreamRestorer,
@@ -492,8 +492,12 @@ export const handleCodexRequest = Effect.fn("iris.proxy.codex")(function* (
   ) {
     const rawText = yield* Effect.promise(() => finalResponse.text());
     const usage = extractUsageOpenAIAny(rawText);
-    const costEst = pricer?.estimateUsd(activeModel, usage);
-    const costUsd = costEst?.known ? costEst.usd : undefined;
+    const routeEst = pricer?.estimateUsd(activeModel, usage);
+    const listEst =
+      routeEst?.known === true
+        ? routeEst
+        : estimateProviderListPriceUsd(targetProvider, activeModel, usage);
+    const costUsd = listEst.known ? listEst.usd : undefined;
     const restoredResult = yield* restoreJson(rawText, shimNames).pipe(Effect.result);
     const finishedAt = yield* Clock.currentTimeMillis;
 
@@ -660,8 +664,12 @@ export const handleCodexRequest = Effect.fn("iris.proxy.codex")(function* (
       isResponsesTurn && finalResponse.status >= 200 && finalResponse.status < 300
         ? extractUsageOpenAIAny(usageBytes)
         : EMPTY_USAGE;
-    const costEst = pricer?.estimateUsd(activeModel, usage);
-    const costUsd = costEst?.known ? costEst.usd : undefined;
+    const routeEst = pricer?.estimateUsd(activeModel, usage);
+    const listEst =
+      routeEst?.known === true
+        ? routeEst
+        : estimateProviderListPriceUsd(targetProvider, activeModel, usage);
+    const costUsd = listEst.known ? listEst.usd : undefined;
 
     yield* deps.coordinator.complete({
       leaseId: lease.leaseId,

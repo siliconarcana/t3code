@@ -32,6 +32,11 @@ export class LogDO extends Cloudflare.DurableObject<
     readonly importHistoricalRequestsBatch: (
       rows: ReadonlyArray<LogStore.RequestLogInput>,
     ) => Call<{ readonly insertedCount: number; readonly totalCount: number }>;
+    readonly backfillUnknownCosts: () => Call<{
+      readonly rollupsUpdated: number;
+      readonly requestsUpdated: number;
+      readonly addedUsd: number;
+    }>;
   }
 >()("LogDO") {}
 
@@ -88,6 +93,9 @@ export const layer = LogDO.make(
           rows: ReadonlyArray<LogStore.RequestLogInput>,
         ) {
           return yield* run(LogStore.importHistoricalRequestsBatch(rows));
+        }),
+        backfillUnknownCosts: Effect.fn("LogDO.backfillUnknownCosts")(function* () {
+          return yield* run(LogStore.backfillUnknownCosts());
         }),
       };
     });
