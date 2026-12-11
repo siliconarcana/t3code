@@ -487,21 +487,21 @@ function terminalContextMenuItems(options: {
 const isTerminalProcessChanged = Schema.is(TerminalProcessChangedError);
 
 /**
- * A writable session's output generation. A new one is a fresh PTY (or a
- * reconnect) that has not seen the surface's grid yet.
+ * A writable session's attachment identity. A new one is a fresh PTY or
+ * reconnect/re-attach that has not seen the surface's grid yet.
  */
 function writableSessionGeneration(
   session: TerminalSessionState,
   canOperate: boolean,
-): number | null {
+): string | null {
   return canOperate && session.version > 0 && session.status === "running"
-    ? session.output.generation
+    ? `${session.output.generation}:${session.attachGeneration}`
     : null;
 }
 
 export function shouldHandleTerminalExit(
   current: TerminalSessionState["status"],
-  synchronized: TerminalSessionState["status"],
+  synchronized: TerminalSessionState["status"] | null,
   alreadyHandled: boolean,
   version: number,
 ): boolean {
@@ -576,36 +576,40 @@ function TerminalSessionViewport({
   );
   const canOpenHostEditor = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const canReadFilesystem = useEnvironmentScope(environmentId, AuthFilesystemReadScope);
-  const [hoveredLink, setHoveredLink] = useState<{ text: string; fallback?: string } | null>(null);
+  // The hovered candidate's readings, longest first.
+  const [hoveredLink, setHoveredLink] = useState<ReadonlyArray<string> | null>(null);
   const metadataThreadRef = useContext(FileMetadataThreadContext);
   const serverConfig = useAtomValue(serverEnvironment.configValueAtom(environmentId));
   const hostname = serverConfig?.hostname;
   const readHostname = useEffectEvent(() => hostname);
-  const hoveredMetadataQuery = (text: string | undefined) =>
-    text !== undefined && canOpenHostEditor && canReadFilesystem
+  const linkMetadataQueries = (hoveredLink ?? []).map((text) =>
+    canOpenHostEditor && canReadFilesystem
       ? getFileMetadataQueryAtom(
           environmentId,
           resolveTerminalLinkTarget(text, cwd, hostname),
           cwd,
           metadataThreadRef,
         )
-      : null;
-  const linkMetadataQuery = hoveredMetadataQuery(hoveredLink?.text);
-  const fallbackMetadataQuery = hoveredMetadataQuery(hoveredLink?.fallback);
+      : null,
+  );
   const canActivateTerminalLink = useEffectEvent((text: string) => {
     if (isTerminalUrl(text)) return true;
     if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) return false;
-    const exists = (query: typeof linkMetadataQuery) => {
+    const exists = (query: (typeof linkMetadataQueries)[number] | undefined) => {
       const metadata = query ? AsyncResult.getOrElse(appAtomRegistry.get(query), () => null) : null;
       return metadata?.kind === "file" || metadata?.kind === "directory";
     };
-    if (text === hoveredLink?.text) return exists(linkMetadataQuery);
-    // The shorter reading stands in only once the whole candidate is known to be no file.
+    const index = hoveredLink?.indexOf(text) ?? -1;
+    // A shorter reading stands in only once every longer one is known to be no file.
     return (
-      text === hoveredLink?.fallback &&
-      (!linkMetadataQuery || AsyncResult.isSuccess(appAtomRegistry.get(linkMetadataQuery))) &&
-      !exists(linkMetadataQuery) &&
-      exists(fallbackMetadataQuery)
+      index !== -1 &&
+      linkMetadataQueries
+        .slice(0, index)
+        .every(
+          (query) =>
+            (!query || AsyncResult.isSuccess(appAtomRegistry.get(query))) && !exists(query),
+        ) &&
+      exists(linkMetadataQueries[index])
     );
   });
   const validateTerminalLink = useEffectEvent(async (text: string) => {
@@ -690,7 +694,7 @@ function TerminalSessionViewport({
       appAtomRegistry.subscribe(terminalSessionAtom, listener),
   );
   // The surface reports a resent grid like any other, so the next report is the retry.
-  const resizeRetryGenerationRef = useRef<number | null>(null);
+  const resizeRetryGenerationRef = useRef<string | null>(null);
   const resizeTerminal = useEffectEvent(async (cols: number, rows: number) => {
     const generation = writableSessionGeneration(readTerminalSession(), hasTerminalWriteAccess());
     const retry = generation !== null && generation === resizeRetryGenerationRef.current;
@@ -710,7 +714,8 @@ function TerminalSessionViewport({
   const browserLaunches = usePendingTerminalBrowserLaunches(sessionBrowserLaunches);
   useReleaseSettledAuthRelayHosts(browserLaunches);
   const outputCursorRef = useRef<TerminalOutputCursor>(INITIAL_TERMINAL_OUTPUT_CURSOR);
-  const synchronizedStatusRef = useRef<TerminalSessionState["status"]>("closed");
+  // Null until a surface sees its first session, so one already closed while loading still closes.
+  const synchronizedStatusRef = useRef<TerminalSessionState["status"] | null>(null);
   const synchronizeTerminalStatus = useEffectEvent(
     (terminal: GhosttyTerminalSurface, status: TerminalSessionState["status"], version: number) => {
       const synchronized = synchronizedStatusRef.current;
@@ -750,14 +755,14 @@ function TerminalSessionViewport({
   // oxlint-disable-next-line lathe/no-unreasoned-state-sync -- refreshes the imperative terminal's hovered link after filesystem metadata or editor permissions change
   useEffect(() => {
     const refresh = () => terminalRef.current?.refreshLinkActivation();
-    const unsubscribes = [linkMetadataQuery, fallbackMetadataQuery].flatMap((query) =>
+    const unsubscribes = linkMetadataQueries.flatMap((query) =>
       query ? [appAtomRegistry.subscribe(query, refresh, { immediate: true })] : [],
     );
     if (unsubscribes.length === 0) refresh();
     return () => {
       for (const unsubscribe of unsubscribes) unsubscribe();
     };
-  }, [linkMetadataQuery, fallbackMetadataQuery]);
+  }, [linkMetadataQueries]);
 
   // oxlint-disable-next-line lathe/no-unreasoned-state-sync -- pushes visibility into the terminal surface before paint and consumes focus requests made while hidden
   useLayoutEffect(() => {
@@ -800,12 +805,9 @@ function TerminalSessionViewport({
         onLinkActivate: (text, event) => handleLinkActivate(text, event),
         canActivateLink: (text) => canActivateTerminalLink(text),
         validateLink: (text) => validateTerminalLink(text),
-        onLinkHover: (text, fallback) =>
-          setHoveredLink(
-            text !== null && !isTerminalUrl(text)
-              ? { text, ...(fallback === undefined ? {} : { fallback }) }
-              : null,
-          ),
+        linkFolder: cwd,
+        onLinkHover: (text, ...fallbacks) =>
+          setHoveredLink(text !== null && !isTerminalUrl(text) ? [text, ...fallbacks] : null),
         // Surface listeners start before WASM loading finishes and the terminal handler exists.
         onContextMenu: (event) => {
           if (terminalRef.current) void showTerminalContextMenu(event);
@@ -839,7 +841,7 @@ function TerminalSessionViewport({
       }
       outputCursorRef.current = initialOutput.cursor;
       if (latestSession.error !== null) writeSystemMessage(terminal, latestSession.error);
-      synchronizedStatusRef.current = "closed";
+      synchronizedStatusRef.current = null;
       synchronizeTerminalStatus(terminal, latestSession.status, latestSession.version);
       // Read and subscribe in one synchronous step so no output lands between them.
       let previousSession = latestSession;
@@ -854,6 +856,14 @@ function TerminalSessionViewport({
             if (nextResizeGeneration !== null) terminal.resendSize();
           }
           const previous = previousSession;
+          if (
+            previous.version > 0 &&
+            session.version === 0 &&
+            session.error === null &&
+            session.status !== "error"
+          ) {
+            return;
+          }
           previousSession = session;
           terminal.setSharedGrid(session.grid);
           synchronizeTerminalStatus(terminal, session.status, session.version);
@@ -1058,7 +1068,7 @@ function TerminalSessionViewport({
         };
         return writeInput(
           data,
-          async (chunk, framing) => {
+          async (chunk, framing, cancelled) => {
             if (terminalRef.current !== terminal) return "not-dispatched";
             const currentSession = appAtomRegistry.get(terminalSessionAtom);
             if (
@@ -1077,7 +1087,20 @@ function TerminalSessionViewport({
             if (result._tag === "Success") return true;
             const error = squashAtomCommandFailure(result);
             if (isTerminalProcessChanged(error)) return "not-dispatched";
-            if (terminalRef.current === terminal && !isAtomCommandInterrupted(result)) {
+            const latestSession =
+              terminalRef.current === terminal ? appAtomRegistry.get(terminalSessionAtom) : null;
+            const staleSession =
+              latestSession !== null &&
+              latestSession.version > 0 &&
+              (latestSession.lifecycleVersion !== lifecycleVersion ||
+                latestSession.status === "closed" ||
+                latestSession.status === "exited");
+            if (
+              terminalRef.current === terminal &&
+              !isAtomCommandInterrupted(result) &&
+              !cancelled?.() &&
+              !staleSession
+            ) {
               report(thrownErrorMessage(error, m) ?? fallbackError);
             }
             return false;
@@ -1089,8 +1112,12 @@ function TerminalSessionViewport({
             const pidGuard = expectedPid === undefined ? {} : { expectedPid };
             if (!bracketed) {
               // Only releases the server's hold, which also ends when that process exits.
-              const current = appAtomRegistry.get(terminalSessionAtom);
-              if (current.lifecycleVersion !== lifecycleVersion) return true;
+              if (terminalRef.current === terminal) {
+                const current = appAtomRegistry.get(terminalSessionAtom);
+                if (current.version > 0 && current.lifecycleVersion !== lifecycleVersion) {
+                  return true;
+                }
+              }
               await writeInputChunk("", undefined, { plainWrite: "abort", ...pidGuard });
               return true;
             }
@@ -1137,7 +1164,7 @@ function TerminalSessionViewport({
 
       function handleBeforeKey(event: KeyboardEvent): boolean {
         const currentKeybindings = readKeybindings();
-        const options = { context: { terminalFocus: true, terminalOpen: true } };
+        const options = { context: { ...readThreadShortcutContext(), terminalFocus: true } };
         if (preventTerminalCloseShortcut(event, currentKeybindings)) {
           return false;
         }
@@ -1149,9 +1176,7 @@ function TerminalSessionViewport({
           isTerminalCycleShortcut(event, currentKeybindings, options) ||
           isDiffToggleShortcut(event, currentKeybindings, options) ||
           // Match Sidebar's context, or a key it will reject skips the shell.
-          isThreadNavigationShortcut(event, currentKeybindings, {
-            context: { ...readThreadShortcutContext(), terminalFocus: true },
-          })
+          isThreadNavigationShortcut(event, currentKeybindings, options)
         ) {
           return false;
         }

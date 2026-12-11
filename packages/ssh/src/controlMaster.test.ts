@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - the fake ssh child acts synchronously inside the spawner.
+// oxlint-disable effecttsgo/node-builtin-import -- the fake ssh child acts synchronously inside the spawner.
 import { assert, describe, it } from "@effect/vitest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";

@@ -28,7 +28,8 @@ import {
 } from "@lathe/contracts";
 import { addDays } from "@lathe/shared/roadmapCalc";
 
-import { hasUnseenCompletion, resolveThreadLastVisitedAt } from "../Sidebar.logic";
+import { hasUnseenCompletion } from "@lathe/client-runtime/state/thread-status";
+import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
 import { ROADMAP_AREA_LABELS, ROADMAP_AREAS } from "./roadmap.logic";
 
 /** What Today needs from one attached thread's shell. */

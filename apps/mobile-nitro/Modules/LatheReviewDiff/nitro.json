@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "lathereviewdiff"],
+  "apple": {
+    "moduleName": "LatheReviewDiff"
+  },
+  "android": {
+    "namespace": ["app", "lathereviewdiff"],
+    "cxxLibName": "LatheReviewDiff"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

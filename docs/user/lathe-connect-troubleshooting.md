@@ -11,7 +11,7 @@ When a connection fails, open **Settings → Environments**, select the environm
 
 ## The host's tunnel is offline
 
-Lathe Connect could not reach the host's tunnel (host is asleep/offline, Lathe isn't running, or outbound port 7844 is blocked).
+T3 Connect could not reach the host's tunnel (host is asleep/offline, Lathe isn't running, or outbound port 7844 is blocked).
 
 1. Confirm the host is awake and running Lathe.
 2. Run `lathe connect status` on the host.

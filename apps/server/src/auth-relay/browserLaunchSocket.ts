@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - the helper talks to a private local socket, and the token is raw randomness with no Effect service in the terminal path.
+// oxlint-disable effecttsgo/node-builtin-import -- the helper talks to a private local socket, and the token is raw randomness with no Effect service in the terminal path.
 import * as NodeCrypto from "node:crypto";
 import * as NodeNet from "node:net";
 import * as NodeOS from "node:os";

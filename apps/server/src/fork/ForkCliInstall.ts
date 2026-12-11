@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - synchronous so pinnedRuntimePaths can swap one line.
+// oxlint-disable effecttsgo/node-builtin-import -- synchronous so pinnedRuntimePaths can swap one line.
 /**
  * Fork-only names the CLI uses to find what the fork's installers put on disk.
  */

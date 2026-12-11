@@ -43,16 +43,43 @@ export function rekeyForkCatalogs(input: ForkCatalogRekeyInput): ForkCatalogReke
     added.set(text(value), [...(added.get(text(value)) ?? []), key]);
   }
 
+  const candidatesOf = (value: unknown) => {
+    const exact = added.get(text(value)) ?? [];
+    return exact.length === 0 && input.renameSharedText
+      ? (added.get(input.renameSharedText(text(value))) ?? [])
+      : exact;
+  };
+  const stale = Object.entries(renamedSource).filter(
+    ([key]) => !Object.hasOwn(generatedSource, key),
+  );
+  // One text can sit under several keys (a <T> and a msg() of the same words). When as many stale
+  // keys as new keys share it and every locale translates them alike, any pairing is the same.
+  const staleByCandidates = new Map<ReadonlyArray<string>, string[]>();
+  for (const [key, value] of stale) {
+    const candidates = candidatesOf(value);
+    if (candidates.length > 1) {
+      staleByCandidates.set(candidates, [...(staleByCandidates.get(candidates) ?? []), key]);
+    }
+  }
+  const interchangeable = new Map<string, string>();
+  for (const [candidates, keys] of staleByCandidates) {
+    const agree = Object.values(input.locales).every((catalog) =>
+      keys.every((key) => text(catalog[key]) === text(catalog[keys[0]!])),
+    );
+    if (keys.length === candidates.length && agree) {
+      keys.forEach((key, index) => interchangeable.set(key, candidates[index]!));
+    }
+  }
+
   const moved: Record<string, string> = {};
   const paired = new Set<string>();
-  for (const [key, value] of Object.entries(renamedSource)) {
-    if (Object.hasOwn(generatedSource, key)) continue;
-    const exact = added.get(text(value)) ?? [];
-    const candidates =
-      exact.length === 0 && input.renameSharedText
-        ? (added.get(input.renameSharedText(text(value))) ?? [])
-        : exact;
-    if (candidates.length === 0) {
+  for (const [key, value] of stale) {
+    const candidates = candidatesOf(value);
+    const pick = interchangeable.get(key);
+    if (pick !== undefined) {
+      moved[key] = pick;
+      paired.add(pick);
+    } else if (candidates.length === 0) {
       problems.push(`${key} ${text(value)} has no new key`);
     } else if (candidates.length > 1) {
       problems.push(

@@ -45,6 +45,31 @@ describe("rekeyForkCatalogs", () => {
     expect(result.problems).toEqual(['a1 "Lathe" matches 2 new keys (x1, x2); pair them by hand']);
   });
 
+  it("pairs as many stale keys as new keys for one text when every locale agrees on them", () => {
+    const result = rekeyForkCatalogs({
+      renamedSource: { a1: "Lathe", a2: "Lathe" },
+      generatedSource: { x1: "Lathe", x2: "Lathe" },
+      locales: { de: { a1: "Lathe!", a2: "Lathe!" } },
+    });
+
+    expect(result.problems).toEqual([]);
+    expect(result.moved).toEqual({ a1: "x1", a2: "x2" });
+    expect(result.locales.de).toEqual({ x1: "Lathe!", x2: "Lathe!" });
+  });
+
+  it("refuses those keys when a locale translates them differently", () => {
+    const result = rekeyForkCatalogs({
+      renamedSource: { a1: "Lathe", a2: "Lathe" },
+      generatedSource: { x1: "Lathe", x2: "Lathe" },
+      locales: { de: { a1: "Lathe!", a2: "Lathe?" } },
+    });
+
+    expect(result.problems).toEqual([
+      'a1 "Lathe" matches 2 new keys (x1, x2); pair them by hand',
+      'a2 "Lathe" matches 2 new keys (x1, x2); pair them by hand',
+    ]);
+  });
+
   it("reports source entries the rename left without a new key", () => {
     const result = rekeyForkCatalogs({
       renamedSource: { a1: "Gone", b2: "Kept" },

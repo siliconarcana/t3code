@@ -25,6 +25,7 @@ import {
   type RenameOccurrence,
   type RenameRule,
 } from "./lib/forkRenameRules.ts";
+import { parseTrackedFiles } from "./lib/forkRenameCodemod.ts";
 
 export class ForkRenameUnclassifiedError extends Schema.TaggedError<ForkRenameUnclassifiedError>()(
   "ForkRenameUnclassifiedError",
@@ -150,14 +151,16 @@ const collect = <E>(stream: Stream.Stream<Uint8Array, E>) =>
     ),
   );
 
-/** Tracked files, as repo-relative paths. */
+/** Tracked files other than symlinks, as repo-relative paths; a symlink's target is read at its own path. */
 const trackedFiles = Effect.fn("trackedFiles")(function* (repoRoot: string) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const child = yield* spawner.spawn(
-    ChildProcess.make("git", ["ls-files", "-z"], { cwd: repoRoot }),
+    ChildProcess.make("git", ["ls-files", "-s", "-z"], { cwd: repoRoot }),
   );
   const output = yield* collect(child.stdout);
-  return output.split("\0").filter((file) => file !== "" && !IGNORED_PATH.test(file));
+  return parseTrackedFiles(output)
+    .filter((file) => !file.symlink && !IGNORED_PATH.test(file.path))
+    .map((file) => file.path);
 }, Effect.scoped);
 
 export const writeForkRenameReport = Effect.fn("writeForkRenameReport")(function* (output: string) {

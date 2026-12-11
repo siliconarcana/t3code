@@ -1,4 +1,5 @@
-import { type EnvironmentId, type SecretReference, type UnifiedSettings } from "@lathe/contracts";
+import type { EnvironmentId, SecretReference, UnifiedSettings } from "@lathe/contracts";
+import { parseUrl } from "@lathe/shared/url";
 import { T, useGT } from "gt-react";
 import { useId, useState } from "react";
 
@@ -50,7 +51,7 @@ export function AddUsageLimitSourceDialog({
   const [clientId, setClientId] = useState("");
   const trimmedUrl = url.trim();
   const http = kind === "http";
-  const endpoint = URL.parse(trimmedUrl);
+  const endpoint = parseUrl(trimmedUrl);
   const canSave =
     kind === "modelproxy"
       ? trimmedUrl.length > 0 &&

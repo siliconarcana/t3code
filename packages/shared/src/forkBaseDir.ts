@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - synchronous so every resolver can swap one line.
+// oxlint-disable effecttsgo/node-builtin-import -- synchronous so every resolver can swap one line.
 /**
  * Fork-only, Node only: the web bundle must not import it. The base directory was `.t3f` before
  * the Lathe rename and `.lathe` after. An existing `.t3f` stays in use because running and

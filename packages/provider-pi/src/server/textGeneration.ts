@@ -139,20 +139,18 @@ export const makePiTextGeneration = Effect.fn("makePiTextGeneration")(function* 
       let turnError: string | undefined;
       // Fork: background generation usage. `--no-session` leaves no transcript to scan.
       const endedMessages: Array<unknown> = [];
-      yield* Effect.gen(function* () {
-        while (true) {
-          const event = yield* Queue.take(connection.events);
-          if (event["type"] === "agent_settled") return;
-          const message = event["message"];
-          if (event["type"] === "message_end") endedMessages.push(message);
-          if (event["type"] === "message_end" && piRecordString(message, "role") === "assistant") {
-            turnError =
-              piRecordString(message, "stopReason") === "error"
-                ? piTurnErrorDetail(piRecordString(message, "errorMessage"))
-                : undefined;
-          }
+      while (true) {
+        const event = yield* Queue.take(connection.events);
+        if (event["type"] === "agent_settled") break;
+        const message = event["message"];
+        if (event["type"] === "message_end") endedMessages.push(message);
+        if (event["type"] === "message_end" && piRecordString(message, "role") === "assistant") {
+          turnError =
+            piRecordString(message, "stopReason") === "error"
+              ? piTurnErrorDetail(piRecordString(message, "errorMessage"))
+              : undefined;
         }
-      });
+      }
       const generationUsage = piGenerationUsage(endedMessages);
       if (generationUsage !== null) {
         yield* reportTextGenerationUsage({ provider: "pi", sessionId: "", ...generationUsage });

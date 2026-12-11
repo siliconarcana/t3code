@@ -64,10 +64,7 @@ jobs:
         run: vp run i18n:check
 
       - name: Check
-        run: vp check
-
-      - name: Typecheck
-        run: vpr typecheck
+        run: vpr check
 
       - name: Install browser secret helper build libraries
         run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev pkg-config

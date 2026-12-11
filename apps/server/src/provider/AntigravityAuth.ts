@@ -192,10 +192,11 @@ export const makeAntigravityAuth = Effect.fn("makeAntigravityAuth")(function* <
           };
         }),
         Effect.mapError(
-          () =>
+          (cause) =>
             new AuthRelayError({
               operation: "start",
               detail: "Antigravity returned an invalid Google sign-in URL.",
+              cause,
             }),
         ),
       ),

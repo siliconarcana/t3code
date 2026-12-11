@@ -124,6 +124,7 @@ export class ModelproxyReadError extends Schema.TaggedError<ModelproxyReadError>
     unsupported: Schema.optional(Schema.Boolean),
     /** The HTTP status of a redeem the gateway answered with an error. */
     status: Schema.optional(Schema.Number),
+    cause: Schema.optional(Schema.Defect()),
   },
 ) {
   override get message(): string {
@@ -363,7 +364,12 @@ export const makeModelproxyApi = Effect.gen(function* () {
       .pipe(
         Effect.timeout("15 seconds"),
         Effect.mapError(
-          () => new ModelproxyReadError({ detail: "The gateway did not answer.", transient: true }),
+          (cause) =>
+            new ModelproxyReadError({
+              detail: "The gateway did not answer.",
+              transient: true,
+              cause,
+            }),
         ),
       );
     if (response.status === 401 || response.status === 403) {
@@ -380,13 +386,18 @@ export const makeModelproxyApi = Effect.gen(function* () {
     }
     const body = yield* response.json.pipe(
       Effect.mapError(
-        () =>
-          new ModelproxyReadError({ detail: "The gateway status was not JSON.", transient: true }),
+        (cause) =>
+          new ModelproxyReadError({
+            detail: "The gateway status was not JSON.",
+            transient: true,
+            cause,
+          }),
       ),
     );
     return yield* decodeStatus(body).pipe(
       Effect.mapError(
-        () => new ModelproxyReadError({ detail: "The gateway status was not understood." }),
+        (cause) =>
+          new ModelproxyReadError({ detail: "The gateway status was not understood.", cause }),
       ),
     );
   });
@@ -418,8 +429,12 @@ export const makeModelproxyApi = Effect.gen(function* () {
           .pipe(
             Effect.timeout("15 seconds"),
             Effect.mapError(
-              () =>
-                new ModelproxyReadError({ detail: "The gateway did not answer.", transient: true }),
+              (cause) =>
+                new ModelproxyReadError({
+                  detail: "The gateway did not answer.",
+                  transient: true,
+                  cause,
+                }),
             ),
           );
         if (response.status === 401 || response.status === 403) {
@@ -515,7 +530,8 @@ export const makeModelproxyApi = Effect.gen(function* () {
         )
         .pipe(
           Effect.mapError(
-            () => new ModelproxyReadError({ detail: REDEEM_UNANSWERED, transient: true }),
+            (cause) =>
+              new ModelproxyReadError({ detail: REDEEM_UNANSWERED, transient: true, cause }),
           ),
         );
       if (response.status === 401 || response.status === 403) {
@@ -543,14 +559,15 @@ export const makeModelproxyApi = Effect.gen(function* () {
       }
       const text = yield* response.text.pipe(
         Effect.mapError(
-          () => new ModelproxyReadError({ detail: REDEEM_UNANSWERED, transient: true }),
+          (cause) => new ModelproxyReadError({ detail: REDEEM_UNANSWERED, transient: true, cause }),
         ),
       );
       const body = yield* decodeRedeemReplyJson(text).pipe(
         Effect.mapError(
-          () =>
+          (cause) =>
             new ModelproxyReadError({
               detail: `The gateway's answer was not understood. ${REDEEM_MAY_HAVE_APPLIED}`,
+              cause,
             }),
         ),
       );

@@ -200,6 +200,25 @@ const UPSTREAM_REPLACED_IDENTITY_LINES: ReadonlyArray<readonly [string, RegExp]>
 ];
 
 let rulesWithoutMobile: ReadonlyArray<RenameRule> | undefined;
+let rulesWithoutMobileNitro: ReadonlyArray<RenameRule> | undefined;
+
+/** apps/mobile-nitro, and the workflow and patch that exist only for it. */
+const MOBILE_NITRO_PATH =
+  /^apps\/mobile-nitro\/|^\.github\/workflows\/mobile-nitro-|^patches\/nitro-ui-/;
+/** Nitro's own names where other files spell them: workspace packages, module dirs, bundle ids. */
+const MOBILE_NITRO_NAME =
+  /app-t3(?:uikit|platform|terminal|voice|clerk|highlights|markdown|reviewdiff)\b|Modules\/T3[A-Z]|^T3UIKit\b|com\.t3tools\.nitrotrial/;
+const inMobileNitro = (o: RenameOccurrence) =>
+  MOBILE_NITRO_PATH.test(o.path) || MOBILE_NITRO_NAME.test(o.token);
+
+/** Rules written for the kept apps/mobile that also match nitro's own names. */
+const RULES_MOBILE_NITRO_OVERRIDES: ReadonlySet<string> = new Set([
+  "kept-mobile-app",
+  "kept-mobile-native-modules",
+  "kept-linux-capture-helpers",
+  "upstream-replaced-identity",
+  "upstream-repo-fields",
+]);
 
 /**
  * Mobile source that must change with shared code even while mobile keeps its names: imports of
@@ -256,6 +275,14 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     path: /^\.(?:agents|cursor|claude|codex)\/|(?:^|\/)(?:AGENTS|CLAUDE|GEMINI)\.md$/,
   },
   {
+    id: "id-lint-directives",
+    class: "identifier",
+    reason:
+      "Lint directives name the repo's oxlint plugin, which the fork renames, so they rename in every file, kept or not.",
+    token: /^t3code\/[a-z-]+$/,
+    line: /oxlint-(?:disable|enable)/,
+  },
+  {
     id: "id-package-scope",
     class: "identifier",
     reason:
@@ -271,7 +298,7 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
       "Workspace-package exports that the kept mobile app and upstream's site import; they rename with the packages.",
     path: /^apps\/(?:mobile|marketing)\//,
     token:
-      /(?:^|[^A-Za-z0-9_$])(?:T3McpTool(?:Logo|Presentation)|resolveT3McpTool(?:Definition|Presentation)|T3_CODE_(?:DARK|LIGHT)_THEME_COLORS|T3_PROJECT_FILE_NAME|parseT3ProjectFile|buildT3ProjectFileJsonSchema)(?:$|[^A-Za-z0-9_$])/,
+      /(?:^|[^A-Za-z0-9_$])(?:T3McpTool(?:Logo|Presentation)|isT3McpServer|resolveT3McpTool(?:Definition|Presentation)|T3_CODE_(?:DARK|LIGHT)_THEME_COLORS|T3_PROJECT_FILE_NAME|parseT3ProjectFile|buildT3ProjectFileJsonSchema)(?:$|[^A-Za-z0-9_$])/,
   },
   // false positives: a "t3" that is part of another word or of encoded data
   {
@@ -366,6 +393,33 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     class: "display",
     reason: "Troubleshooting anchors for headings that name the product, renamed with the doc.",
     token: /the-host-runs-an-older-t3-code/,
+  },
+  {
+    id: "kept-mobile-nitro-shared-with-mobile",
+    class: "kept",
+    reason:
+      "What apps/mobile-nitro shares with the kept apps/mobile: the lexer C sources it links, the tunnel Swift it symlinks and the T3Loopback enum that Swift calls, the RN app's link schemes it accepts, theme ids, paths into apps/mobile, and the T3VT magic its terminal snapshots spell.",
+    test: (o) =>
+      inMobileNitro(o) &&
+      (/t3_highlights(?:_tokenize|\.[ch])?$|^T3_HIGHLIGHTS_H$|^T3(?:HostSwap|Loopback|SocksConnection|SocksListener|TunnelDiagnostics|TunnelFailure)\b|^T3VT$|modules\/t3-|^t3code(?:-dev|-preview)?:/.test(
+        o.token,
+      ) ||
+        (o.token === "t3code" && /\bAPP_SCHEME\b/.test(o.line)) ||
+        (o.token === "t3-code" && /ThemeId\b|\b(?:paletteId|themeId)\b/.test(o.line))),
+  },
+  {
+    id: "id-mobile-nitro-app",
+    class: "identifier",
+    reason:
+      "apps/mobile-nitro, upstream's trial Nitro UI port of the mobile app, takes Lathe names: its modules, packages, bundle ids, schemes, resources and native symbols, wherever they are spelled. Rules written for the kept apps/mobile do not hold it back.",
+    test: (o) => {
+      if (!inMobileNitro(o)) return false;
+      rulesWithoutMobileNitro ??= FORK_RENAME_RULES.filter(
+        (rule) => rule.id !== "id-mobile-nitro-app",
+      );
+      const rule = classifyRenameOccurrence(rulesWithoutMobileNitro, o);
+      return rule === undefined || RULES_MOBILE_NITRO_OVERRIDES.has(rule.id);
+    },
   },
   {
     id: "kept-mobile-app",
@@ -512,13 +566,28 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     token: /^["'`]?t3-color-scheme["'`]?/,
   },
   {
+    id: "wire-connect-host-request-hashes",
+    class: "wire-peer",
+    reason:
+      "Hash domains for T3 Connect host request codes and addresses; the relay and every client must compute the same values.",
+    token: /^t3-host-request-(?:code|address)-v1:/,
+  },
+  {
+    id: "wire-audio-cpp-releases",
+    class: "wire-peer",
+    reason:
+      "Release tags of upstream's pingdotgg/audio.cpp, which the server downloads speech libraries and voice clips from.",
+    token: /^t3-\d{4}\.\d{2}\.\d{2}$/,
+    line: /\b(?:VOICE_CLIP_RELEASE|AUDIO_CPP_VERSION)\b/,
+  },
+  {
     id: "wire-mcp-app-document-channel",
     class: "wire-peer",
     reason:
       "The MCP app document handshake: the server's injected bootstrap posts { t3: \"t3-mcp-app-document\" } and the client reads it, so upstream's hosted app, the kept mobile app and a Lathe server must agree.",
     test: (o) =>
       /^["'`]?t3-mcp-app-document["'`]?;?$/.test(o.token) ||
-      (/MCP_APP_DOCUMENT_MESSAGE/.test(o.line) && /^\.?t3:?\$?$/.test(o.token)),
+      (/MCP_APP_DOCUMENT_MESSAGE/.test(o.line) && /^(?:e\.data)?\.?t3:?\$?$/.test(o.token)),
   },
   {
     id: "wire-telemetry-names",
@@ -531,6 +600,15 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
       ) || /service\.namespace|service\.runtime|serviceName:/.test(o.line),
   },
 
+  {
+    id: "id-mcp-sign-in-owner",
+    class: "identifier",
+    reason:
+      "Who runs an MCP sign-in, kept in the server's memory for the attempt's lifetime; unlike a provider credential owner, no client reads it.",
+    path: /^apps\/server\/src\/mcpApps\/McpSignIn\.ts$/,
+    token: /^t3$/,
+    line: /\bowner\b/,
+  },
   {
     id: "wire-credential-owner",
     class: "wire-peer",
@@ -1218,7 +1296,7 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
       // lint rule names, command-line flags, systemd unit names, storage keys, DOM
       // attributes and the preview's certificate approvals file.
       !/attribution|user-?agent|userAgent|DISPLAY/i.test(o.line) &&
-      !/\.slice\b|-protect\.conf|^["'`]?t3code:[a-z]|t3code\/compile-cache|^data-t3code-|t3code-(?:certificate-approvals|backend-recovery)/.test(
+      !/\.slice\b|-protect\.conf|^["'`]?t3code:[a-z]|t3code\/compile-cache|t3code\/moved\/|^data-t3code-|t3code-(?:certificate-approvals|backend-recovery)/.test(
         o.token,
       ) &&
       !/^t3code\/no-/.test(o.token.slice(o.offset)) &&
@@ -1232,7 +1310,15 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     class: "identifier",
     reason: "CSS classes and custom properties (font-t3-*, --t3-*).",
     token:
-      /(?:^|[^A-Za-z])font-t3-|--t3-|t3-file-icon-|t3-(?:assistant-citation|thread-find|document-comment)/,
+      /(?:^|[^A-Za-z])font-t3-|--t3-|t3-file-icon-|t3-(?:assistant-citation|thread-find|file-find|read-aloud-|document-comment)/,
+  },
+  {
+    id: "id-docs-site-names",
+    class: "identifier",
+    reason:
+      "The docs site's own CSS classes, data attributes, element ids and its sidebar state key.",
+    path: /^apps\/docs\//,
+    token: /data-t3-|t3-(?:docs|nav)-/,
   },
   {
     id: "id-lint-plugin",
@@ -1278,7 +1364,10 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     id: "display-product-name",
     class: "display",
     reason: 'The product name "T3 Code" in UI strings, docs and comments.',
-    test: (o) => o.token.slice(o.offset) === "T3" && / ?T3 Code\b/.test(o.line),
+    test: (o) =>
+      o.token.slice(o.offset) === "T3" &&
+      / ?T3 Code\b/.test(o.line) &&
+      !/^T3 (?:Connect|account|services|Environment|App)\b/.test(o.line.slice(o.column)),
   },
   {
     id: "display-short-name",
@@ -1401,7 +1490,7 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     reason:
       "Runtime ids, temp and socket prefixes, log tags, MIME types, CSS transition, highlight and theme names, DOM ids, FFI library labels and symbols, OpenCode user MCP server prefixes, cache directories, AudioWorklet and IPC message names, headers between the server and its own provider sessions, asset files and test identities; nothing reads them across versions.",
     test: (o) =>
-      /t3(?:code)?-\$|t3_\$|t3-(?:cli|token|math|bench-gone)-\$|t3-desktop-readiness|^t3-claude$|t3code-startup-warmup|t3-(?:host|mermaid|term|orchestrator-v2|preview|ghostty-input|permission-check|acp-cli|acp-mock|collab-mock|pi-mcp|markdown-inline-prefix|mobile-|draft-hero|snap-shot|agent|black-|iris|checkpoint-index|kde-bus|browser-launch|darwin|advapi32|kernel32|libsystem|pcm-capture|cut-line-note|speech-reply|tool-exposure|service-tier|prompt-\$|create-\$|epub-|handoff-index-\$|submodules-pending|syntax-\$|client-metrics)|t3u-|t3_process_identities|tmp_objdir-t3(?:code)?-|__t3codeStartupModuleProfiler|t3code-(?:desktop|git-trace2|review-index|ssh-askpass|pierre)|\.t3-(?:capture|icon-export|replaced-|rule-copies\.json|setup-)|\/\.t3\.X{6}|t3_capture_|t3ssh-|\/tmp\/t3-|x-t3code-|t3continue-|t3-xai-prompt-|msg_t3_|refs\/t3code\/|\.cache\/t3code\/|^t3\.export\.|^\[t3-|^t3:jsonrpc|\$t3:|t3code_no_provider|t3_dev_session_|noreply@t3\.codes|t3code@users\.noreply|t3code-test@|-t3\.\d+|dist-exe\/t3|npm-launcher\/t3\.mjs|release\/t3-|\/t3\.tgz|^\/t3\/$|\.\{t3,lathe,t3f\}|\\\.t3\b|t3\/[a-z0-9-]+\/[A-Z]|^\/?t3-connect$|^\[t3-|^["'`]t3\/orchestration-v2\/|t3-page\.localhost|t3-sqlite-state|not-a-t3-server|app-t3code-agents/.test(
+      /t3(?:code)?-\$|t3_\$|t3-(?:cli|token|math|bench-gone)-\$|t3-desktop-readiness|^t3-claude$|t3code-startup-warmup|t3-(?:host|mermaid|term|orchestrator-v2|preview|ghostty-input|permission-check|acp-cli|acp-mock|collab-mock|pi-mcp|markdown-inline-prefix|mobile-|draft-hero|snap-shot|agent|black-|iris|checkpoint-index|kde-bus|browser-launch|darwin|advapi32|kernel32|libsystem|pcm-capture|cut-line-note|speech-reply|tool-exposure|service-tier|prompt-\$|create-\$|epub-|handoff-index-\$|submodules-pending|syntax-\$|client-metrics|synthesis-|device-forwards-held|handoff-init|thread-popout:|direct-tools|fullscreen$|mcp-app-document-check|connect-host-requests)|t3u-|t3_process_identities|tmp_objdir-t3(?:code)?-|__t3codeStartupModuleProfiler|t3code-(?:desktop|git-trace2|review-index|ssh-askpass|pierre)|\.t3-(?:capture|icon-export|replaced-|rule-copies\.json|setup-|complete$|refresh-)|\/\.t3\.X{6}|t3_capture_|t3ssh-|\/tmp\/t3-|x-t3code-|t3continue-|t3-xai-prompt-|msg_t3_|refs\/t3code\/|\.cache\/t3code\/|^t3\.export\.|^\[t3-|^t3:jsonrpc|\$t3:|t3code_no_provider|t3_dev_session_|noreply@t3\.codes|t3code@users\.noreply|t3code-test@|-t3\.\d+|dist-exe\/t3|npm-launcher\/t3\.mjs|release\/t3-|\/t3\.tgz|^\/t3\/$|\.\{t3,lathe,t3f\}|\\\.t3\b|t3\/[a-z0-9-]+\/[A-Z]|^\/?t3-connect$|^\[t3-|^["'`]t3\/orchestration-v2\/|t3-page\.localhost|t3-sqlite-state|not-a-t3-server|app-t3code-agents|^t3code\/moved\/|^\/@t3code\/desktop-frontend$|^t3code-frontend-v1$|^\.\.\.t3\.export$/.test(
         o.token,
       ) ||
       (/^t3[.:]?$/.test(o.token) &&
@@ -1417,7 +1506,7 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     class: "display",
     reason:
       "Sample worktree branches in the settings sidebar preview, which use the fork's lathe/ prefix.",
-    path: /^apps\/web\/src\/components\/settings\/sidebarRowPreviewThreads\.ts$/,
+    path: /^apps\/web\/src\/components\/settings\/sidebarRowPreviewThreads\.ts$|^packages\/client-runtime\/src\/threadRowPreviewThreads\.ts$/,
     token: /^t3\/[a-z-]+$/,
   },
   {
@@ -1470,10 +1559,11 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     reason:
       "Links to upstream's site and legal pages, T3 Chat, upstream's web channel router, a vendored dependency's upstream branch, upstream's own release workflow, and the clipboard tests' URL normalization cases, whose host spellings must match their links.",
     test: (o) =>
-      /^https:\/\/t3\.(?:codes|chat)(?:\/[a-z-]+(?:\.sh|\.ps1)?)?\/?(?:$|\\)|t3code_web_channel|__t3code\/channel|tree\/t3code\//.test(
+      /(?:^|\\[nrt])https:\/\/t3\.(?:codes|chat)(?:\/[a-z-]+(?:\.sh|\.ps1)?)?\/?(?:$|\\)|^https:\/\/t3\.codes\/docs\/[a-z-]+$|t3code_web_channel|__t3code\/channel|tree\/t3code\//.test(
         o.token,
       ) ||
       o.path === ".github/workflows/release.yml" ||
+      (o.path === "packages/shared/src/readAloud.test.ts" && /^t3\.codes\/docs,?$/.test(o.token)) ||
       (/^apps\/web\/src\/markdown-clipboard\./.test(o.path) &&
         /^https?:\/\/t3\.codes\b/i.test(o.token)),
   },
@@ -1626,7 +1716,7 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     class: "identifier",
     reason:
       "Test data: replay transcripts, example paths, temp prefixes, ids. Follows the code it tests.",
-    path: /(?:\.test\.[cm]?[jt]sx?|\.testkit\.ts|\/testkit\/|\/fixtures\/|__snapshots__\/.*|\.snap|\.ndjson)$|\/testkit\/|\/fixtures\//,
+    path: /(?:\.test\.[cm]?[jt]sx?|\.story\.ts|\.testkit\.ts|\/testkit\/|\/fixtures\/|__snapshots__\/.*|\.snap|\.ndjson)$|\/testkit\/|\/fixtures\//,
   },
   // Last, so it only sees what nothing above classifies.
   {

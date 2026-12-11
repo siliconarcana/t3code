@@ -7,6 +7,7 @@ import * as Schema from "effect/Schema";
 import {
   mergeProviderInstanceEnvironment,
   overlayEnvironment,
+  withVendorCliInstallPath,
 } from "@lathe/provider-core/server/instanceEnvironment";
 import { expandHomePath } from "@lathe/provider-core/server/pathExpansion";
 import * as HostProcess from "@lathe/shared/HostProcess";
@@ -82,7 +83,9 @@ export const mergeClaudeProcessEnvironment = Effect.fn("mergeClaudeProcessEnviro
     ELECTRON_RUN_AS_NODE: undefined,
     CLAUDE_CODE_ENTRYPOINT: "lathe",
   });
-  const environment = yield* mergeProviderInstanceEnvironment(instanceEnvironment, baseEnvironment);
+  const environment = yield* withVendorCliInstallPath(
+    yield* mergeProviderInstanceEnvironment(instanceEnvironment, baseEnvironment),
+  );
   // A turned-off Claude never runs, so its settings stay unread.
   if (!config.enabled) return environment;
   const settingsEntrypoint = (yield* readClaudeSettingsEnv(config, undefined, environment))
@@ -184,5 +187,5 @@ export const claudeSignedOutMessage = (input: {
     input.configDir !== undefined
       ? ` from ${quotePath(input.cwd)}, with CLAUDE_CONFIG_DIR set to ${quotePath(input.configDir)}`
       : "";
-  return `Claude could not authenticate. For subscription login, run \`claude auth login\` on this environment's machine${configuration}, then start a new thread. For API-key authentication, check this instance's configured credentials.`;
+  return `Claude could not authenticate. Sign in to Claude Code in this provider's settings, or run \`claude auth login\` on this environment's machine${configuration}, then start a new thread. For API-key authentication, check this instance's configured credentials.`;
 };

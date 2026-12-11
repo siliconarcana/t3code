@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- copies the repo to a temp dir and runs release commands with execFileSync
 import * as NodeChildProcess from "node:child_process";
 import { FORK_IDENTITY } from "@lathe/shared/forkIdentity";
 import * as NodeFS from "node:fs";
@@ -22,10 +22,20 @@ const workspaceFiles = [
   "apps/mobile/modules/t3-source-text/package.json",
   "apps/mobile/modules/t3-review-diff/package.json",
   "apps/mobile/modules/t3-terminal/package.json",
+  "apps/mobile-nitro/package.json",
+  "apps/mobile-nitro/Modules/LatheClerk/package.json",
+  "apps/mobile-nitro/Modules/LatheHighlights/package.json",
+  "apps/mobile-nitro/Modules/LatheMarkdown/package.json",
+  "apps/mobile-nitro/Modules/LathePlatform/package.json",
+  "apps/mobile-nitro/Modules/LatheReviewDiff/package.json",
+  "apps/mobile-nitro/Modules/LatheTerminal/package.json",
+  "apps/mobile-nitro/Modules/LatheUIKit/package.json",
+  "apps/mobile-nitro/Modules/LatheVoice/package.json",
   "apps/docs/package.json",
   "apps/marketing/package.json",
   "infra/relay/package.json",
   "oxlint-plugin-lathe/package.json",
+  "packages/audio-cpp/package.json",
   "packages/client-runtime/package.json",
   "packages/contracts/package.json",
   "packages/shared/package.json",

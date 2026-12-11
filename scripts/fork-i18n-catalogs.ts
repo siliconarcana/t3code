@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off - A one-shot mirror step beside i18n-check.ts; synchronous Node APIs keep it small.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- A one-shot mirror step beside i18n-check.ts; synchronous Node APIs keep it small.
 /**
  * Fork-only. Brings each app's GT catalogs in line with its source, from a fresh `gt generate`.
  * `rekey` (mirror, after the codemod) moves locale entries to renamed messages' new keys and writes

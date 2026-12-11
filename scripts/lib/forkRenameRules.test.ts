@@ -1222,6 +1222,265 @@ describe("FORK_RENAME_RULES", () => {
     ],
     // The older exported names stay persisted: both spellings are exported.
     ["apps/server/src/x.ts", "      T3CODE_PROJECT_ROOT: root,", "persisted"],
+    // apps/mobile-nitro renames its own names, and every file that names them follows.
+    ["apps/mobile-nitro/Modules/T3UIKit/Package.swift", 'let name = "T3UIKit"', "identifier"],
+    ["apps/mobile-nitro/package.json", '    "app-t3uikit": "workspace:*",', "identifier"],
+    [
+      "apps/mobile-nitro/Modules/T3Terminal/nitro.json",
+      '  "namespace": ["app", "t3terminal"],',
+      "identifier",
+    ],
+    [
+      "apps/mobile-nitro/android/app/src/main/java/com/t3tools/nitrotrial/MainActivity.kt",
+      "package com.t3tools.nitrotrial",
+      "identifier",
+    ],
+    [
+      "apps/mobile-nitro/Modules/T3UIKit/ios/CacheFilePreview.swift",
+      '      .appendingPathComponent("t3code", isDirectory: true),',
+      "identifier",
+    ],
+    [
+      "apps/mobile-nitro/Modules/T3Platform/android/src/main/java/com/margelo/nitro/app/t3platform/T3AgentNotifications.kt",
+      'private const val STORE = "t3-agent-notifications"',
+      "identifier",
+    ],
+    [
+      ".github/scripts/asc-next-build-number.mjs",
+      'const DEFAULT_BUNDLE_ID = "com.t3tools.nitrotrial";',
+      "identifier",
+    ],
+    [
+      ".github/workflows/mobile-nitro-cd.yml",
+      "# (com.t3tools.nitrotrial) to TestFlight",
+      "identifier",
+    ],
+    ["pnpm-lock.yaml", "      app-t3uikit:", "identifier"],
+    ["pnpm-lock.yaml", "        specifier: link:Modules/T3UIKit", "identifier"],
+    [
+      "patches/nitro-ui-navigation@0.4.0.patch",
+      '+      val resId = context.resources.getIdentifier("ic_t3_compose", "drawable", context.packageName)',
+      "identifier",
+    ],
+    [
+      "scripts/release-smoke.ts",
+      '  "apps/mobile-nitro/Modules/T3UIKit/package.json",',
+      "identifier",
+    ],
+    // ...except what it shares with the kept apps/mobile: linked lexer sources, symlinked tunnel
+    // Swift, the RN app's link schemes, theme ids and the paths into apps/mobile.
+    [
+      "apps/mobile-nitro/Modules/T3Highlights/cpp/HybridT3Highlights.cpp",
+      '#include "t3_highlights.h"',
+      "kept",
+    ],
+    [
+      "apps/mobile-nitro/Modules/T3Highlights/android/src/main/cpp/T3HighlightsJni.cpp",
+      "  const int64_t count = t3_highlights_tokenize(",
+      "kept",
+    ],
+    [
+      "apps/mobile-nitro/Modules/T3UIKit/ios/HybridTunnelWebView.swift",
+      "  private var listener: T3SocksListener?",
+      "kept",
+    ],
+    [
+      "apps/mobile-nitro/Modules/T3UIKit/ios/HybridTunnelWebView.swift",
+      "enum T3Loopback {",
+      "kept",
+    ],
+    [
+      "apps/mobile-nitro/Modules/T3Terminal/android/src/main/cpp/T3TerminalJni.cpp",
+      '// "T3VT" in little endian.',
+      "kept",
+    ],
+    [
+      "apps/mobile-nitro/scripts/native-fingerprint.ts",
+      '  "apps/mobile/modules/t3-terminal/android/src/main/jniLibs",',
+      "kept",
+    ],
+    [
+      ".github/workflows/mobile-nitro-cd.yml",
+      "      - apps/mobile/modules/t3-highlights/**",
+      "kept",
+    ],
+    [
+      "apps/mobile-nitro/src/features/settings/pairing.ts",
+      '  if (url.protocol === "t3code:") {',
+      "kept",
+    ],
+    ["apps/mobile-nitro/src/state/preferences.logic.ts", '  lightThemeId: "t3-code",', "kept"],
+    // New internal names in shared code.
+    [
+      "apps/server/src/speech/localSynthesisWorker.ts",
+      '        type: "t3-synthesis-chunk",',
+      "identifier",
+    ],
+    [
+      "apps/server/src/speech/LocalSpeechSynthesis.ts",
+      '    const completeMarker = path.join(runtimeDirectory, ".t3-complete");',
+      "identifier",
+    ],
+    [
+      "apps/server/src/device/SshDeviceHost.ts",
+      'const FORWARDS_HELD = "t3-device-forwards-held";',
+      "identifier",
+    ],
+    [
+      "apps/server/src/peer/handoff/HandoffGit.ts",
+      'export const MOVED_BRANCH_PREFIX = "t3code/moved/";',
+      "identifier",
+    ],
+    [
+      "apps/server/src/peer/handoff/HandoffGit.ts",
+      'const SUBMODULE_PROBE_BRANCH = "t3-handoff-init";',
+      "identifier",
+    ],
+    [
+      "apps/server/src/vcs/GitVcsDriverCore.ts",
+      "  const copyPath = `${indexPath}.t3-refresh-${process.pid}-${++indexRefreshCopies}`;",
+      "identifier",
+    ],
+    [
+      "apps/server/src/orchestration-v2/story/regressions/provider-event-ingestor.story.ts",
+      '      const branch = renamed ? "t3/abcd1234" : "child-feature";',
+      "identifier",
+    ],
+    [
+      "apps/web/src/components/cloud/HostRequests.tsx",
+      '    <section className="border-t py-4" aria-labelledby="t3-connect-host-requests">',
+      "identifier",
+    ],
+    [
+      "apps/web/src/components/files/RenderedMarkdownFind.tsx",
+      '    CSS.highlights.set("t3-file-find-active", fileHighlights.active);',
+      "identifier",
+    ],
+    [
+      "apps/web/src/speech/readAloudHighlight.ts",
+      'const WORD_HIGHLIGHT = "t3-read-aloud-word";',
+      "identifier",
+    ],
+    [
+      "apps/web/src/threadPopoutStore.ts",
+      "  const name = `t3-thread-popout:${openedPopouts}`;",
+      "identifier",
+    ],
+    [
+      "packages/client-runtime/src/threadRowPreviewThreads.ts",
+      '  "t3/mobile-workflows",',
+      "display",
+    ],
+    [
+      "packages/provider-core/src/server/mcpSession.ts",
+      'export const MCP_DIRECT_TOOLS_HEADER = "t3-direct-tools";',
+      "identifier",
+    ],
+    [
+      "packages/shared/src/devProxy.ts",
+      'export const DESKTOP_FRONTEND_WATCH_PATH = "/@t3code/desktop-frontend";',
+      "identifier",
+    ],
+    [
+      "packages/shared/src/devProxy.ts",
+      '    JSON.stringify(["t3code-frontend-v1", challenge, instance, url, status, type, digest]),',
+      "identifier",
+    ],
+    [
+      "packages/shared/src/htmlRender.ts",
+      'export const HTML_RENDER_FULLSCREEN_PARAM = "t3-fullscreen";',
+      "identifier",
+    ],
+    [
+      "packages/shared/src/mcpApp.ts",
+      'var check=new Event("t3-mcp-app-document-check"),confirmed=false;',
+      "identifier",
+    ],
+    [
+      "packages/shared/src/otelEnvironment.ts",
+      '  return { url, export: { ...t3.export, headers: undefined }, source: "settings" };',
+      "identifier",
+    ],
+    ["apps/docs/Sidebar.astro", "<div data-t3-sidebar>", "identifier"],
+    ["apps/docs/Sidebar.astro", 'const KEY = "t3-docs-nav-groups";', "identifier"],
+    ["apps/docs/theme.css", ".t3-nav-more:hover {", "identifier"],
+    // A shared export the kept mobile app imports renames with its package.
+    [
+      "apps/mobile/src/features/threads/McpSignInSheet.tsx",
+      'import { isT3McpServer } from "@t3tools/shared/agentTools";',
+      "identifier",
+    ],
+    // MCP sign-in owners live only in the server's memory, unlike provider credential owners.
+    [
+      "apps/server/src/mcpApps/McpSignIn.ts",
+      '          owners.set(key, { owner: "t3" });',
+      "identifier",
+    ],
+    ["apps/server/src/mcpApps/McpSignIn.ts", '      if (attempt?.owner === "t3") {', "identifier"],
+    // Lint directives name the renamed plugin in every file, relay source and test fixtures too.
+    [
+      "infra/relay/src/http/Api.ts",
+      "    // oxlint-disable-next-line t3code/require-error-cause -- auth failure",
+      "identifier",
+    ],
+    [
+      "apps/server/src/mcp/McpToolAccess.race.test.ts",
+      "    // oxlint-disable-next-line t3code/require-error-cause -- test stub tool",
+      "identifier",
+    ],
+    // The MCP app document handshake key, read back by a relay document.
+    [
+      "apps/mobile-nitro/src/features/thread/mcpAppRelayDocument.ts",
+      "    if(!e.data||e.data.t3!==${scriptValue(MCP_APP_DOCUMENT_MESSAGE)}||e.data.proof!==proof){",
+      "wire-peer",
+    ],
+    // An upstream link right after an escape sequence is still an upstream link.
+    [
+      "apps/mobile-nitro/src/features/sharing/incomingShareModel.test.ts",
+      '      "Fix this bug:\\n\\nhttps://t3.codes",',
+      "upstream-reference",
+    ],
+    // T3 Connect host requests hash these domains, and the relay must compute the same code.
+    [
+      "packages/shared/src/hostRequest.ts",
+      "  const digest = hash(`t3-host-request-code-v1:${input.requestId}:${input.hostKeyThumbprint}`);",
+      "wire-peer",
+    ],
+    // How read-aloud speaks an upstream link it is given.
+    [
+      "packages/shared/src/readAloud.test.ts",
+      '    "proj merge request 7, t3.codes/docs, example.com, labeled",',
+      "upstream-reference",
+    ],
+    // Branches a handoff makes, also where a test builds one.
+    [
+      "apps/server/src/peer/handoff/ThreadHandoff.test.ts",
+      "      const branch = `t3code/moved/${moved.handoffId.slice(0, 8)}/1-sub-bisect`;",
+      "identifier",
+    ],
+    // A line naming the product and T3 Connect renames only the product.
+    [
+      "packages/client-runtime/src/connection/diagnosis.ts",
+      "  msg`did not accept this device's sign-in. Retry, or sign out of T3 Connect and sign in to T3 Code again.`,",
+      "upstream-reference",
+    ],
+    // Releases of upstream's audio.cpp repository, which the server downloads from.
+    [
+      "packages/audio-cpp/src/runtime.ts",
+      'export const AUDIO_CPP_VERSION = "t3-2026.11.30";',
+      "wire-peer",
+    ],
+    [
+      "apps/server/src/speech/LocalSpeechSynthesis.ts",
+      'const VOICE_CLIP_RELEASE = "t3-2026.11.17";',
+      "wire-peer",
+    ],
+    // Upstream's docs site; main points the picker at the fork's own guide instead.
+    [
+      "apps/desktop/src/window/DesktopFrontendPages.ts",
+      'export const GUIDE = "https://t3.codes/docs/custom-frontends";',
+      "upstream-reference",
+    ],
   ])("classifies %s: %s as %s", (path, line, expected) => {
     expect(classOf(path, line)).toBe(expected);
   });

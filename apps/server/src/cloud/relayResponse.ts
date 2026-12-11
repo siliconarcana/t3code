@@ -1,4 +1,5 @@
 import { RelayProtectedError } from "@lathe/contracts/relay";
+import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -28,8 +29,14 @@ export function relayRequestError(cause: unknown): RelayRequestError {
     ? cause
     : new RelayRequestError({
         rejection: "unavailable",
-        description: `Could not complete the T3 Connect relay request. ${isHttpClientError(cause) ? `The relay request failed (${cause.reason._tag}).` : "The relay returned an unexpected response."} Check this machine's network connection and relay availability, then retry.`,
+        description: `Could not complete the T3 Connect relay request. ${relayFailureReason(cause)} Check this machine's network connection and relay availability, then retry.`,
       });
+}
+
+function relayFailureReason(cause: unknown): string {
+  if (isHttpClientError(cause)) return `The relay request failed (${cause.reason._tag}).`;
+  if (Cause.isTimeoutError(cause)) return "The relay did not respond in time.";
+  return "The relay returned an unexpected response.";
 }
 
 export const shouldRetryRelayRequest = (error: unknown): boolean =>
@@ -62,12 +69,12 @@ export function relayRetryAfterMillis(error: unknown): number | undefined {
 function recoveryHint(error: RelayProtectedError): string {
   switch (error._tag) {
     case "RelayEnvironmentLinkLimitExceededError":
-      return "Unlink an unused environment in Lathe Connect, then restart Lathe on this machine.";
+      return "Unlink an unused environment in T3 Connect, then restart Lathe on this machine.";
     case "RelayAuthInvalidError":
       return "Run `lathe connect login` to check this machine's authorization. If the stored credential was revoked, sign out with `lathe connect logout`, then run `lathe connect` again. Restart Lathe after signing in.";
     case "RelayEnvironmentLinkProofInvalidError":
       if (error.reason === "environment_key_mismatch") {
-        return "Lathe Connect already has this environment linked with a different key. Unlink it in Lathe Connect, then restart Lathe on this machine.";
+        return "T3 Connect already has this environment linked with a different key. Unlink it in T3 Connect, then restart Lathe on this machine.";
       }
       return "Check this machine's date and time, update Lathe, then restart it.";
     case "RelayEnvironmentLinkProofExpiredError":
@@ -88,7 +95,7 @@ export const filterRelayResponse = Effect.fn("cloud.filter_relay_response")(func
   const requestId = ray && /^[a-zA-Z0-9-]{1,128}$/.test(ray) ? ` Cloudflare Ray ID: ${ray}.` : "";
   const description = Option.isSome(decoded)
     ? `T3 Connect: ${decoded.value.message}. ${recoveryHint(decoded.value)} Trace ID: ${decoded.value.traceId}.`
-    : `Lathe Connect relay returned HTTP ${response.status} without a recognized error response. Check relay access and any proxy or firewall restrictions, then restart Lathe.${requestId}`;
+    : `T3 Connect relay returned HTTP ${response.status} without a recognized error response. Check relay access and any proxy or firewall restrictions, then restart Lathe.${requestId}`;
 
   // Only a schema-decoded expired-proof 401 is retryable for clock skew; every other 401 is permanent.
   if (

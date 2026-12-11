@@ -354,6 +354,7 @@ const make = Effect.gen(function* () {
 
     const areaByLogin = (yield* settings.getSettings.pipe(
       Effect.mapError(
+        // oxlint-disable-next-line lathe/require-error-cause -- RPC wire error with no cause field; clients show only this message
         () => new RoadmapError({ code: "internal", message: "Could not read settings." }),
       ),
     )).roadmap.areaByLogin;

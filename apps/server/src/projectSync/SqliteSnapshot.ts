@@ -1,5 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off
-
 /** The source boundary only exposes reads; nothing here can migrate or update it. */
 export async function openReadOnlyDatabase(filename: string) {
   const NodeSqlite = await import("node:sqlite");

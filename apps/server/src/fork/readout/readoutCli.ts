@@ -1,6 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - a CLI fast path in plain Node, loaded without the full CLI.
-// @effect-diagnostics globalTimers:off
-// @effect-diagnostics globalDate:off
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers, effecttsgo/global-date -- a CLI fast path in plain Node, loaded without the full CLI or an Effect runtime.
 /**
  * Fork: readouts. `lathe readout set` posts one update and `lathe readout run -- <command>` keeps a
  * readout current while the command runs, from the feed the agent's environment carries. Outside

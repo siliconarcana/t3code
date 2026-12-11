@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - the host binds a loopback port a browser on this machine returns to; there is no client, proxy or redirect handling involved.
+// oxlint-disable effecttsgo/node-builtin-import -- the host binds a loopback port a browser on this machine returns to; there is no client, proxy or redirect handling involved.
 import * as NodeHttp from "node:http";
 
 import type {

@@ -4,7 +4,7 @@ import * as HostProcess from "@lathe/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- Runs the written shim the way an agent's shell would.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Runs the written shim the way an agent's shell would.
 import * as NodeChildProcess from "node:child_process";
 
 import { installAgentCli } from "./agentCli.ts";
