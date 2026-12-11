@@ -69,17 +69,45 @@ export function formatRunwayHours(hours: number | undefined, exhausted: boolean)
   return `${(hours / 24).toFixed(1)} d`;
 }
 
+const INT_FORMATTER = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 0,
+});
+
+function formatFixedNumber(value: number, digits: number): string {
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
+}
+
+export function formatInt(count: number): string {
+  if (!Number.isFinite(count)) return "-";
+  return INT_FORMATTER.format(Math.round(count));
+}
+
 export function formatUsd(amount: number | undefined, precision?: number): string {
   if (amount === undefined || !Number.isFinite(amount)) return "-";
-  if (precision !== undefined) return `$${amount.toFixed(precision)}`;
-  if (amount > 0 && amount < 0.01) return `$${amount.toFixed(4)}`;
-  return `$${amount.toFixed(2)}`;
+  const digits = precision !== undefined ? precision : amount > 0 && amount < 0.01 ? 4 : 2;
+  const sign = amount < 0 ? "-" : "";
+  return `${sign}$${formatFixedNumber(Math.abs(amount), digits)}`;
 }
 
 export function formatTokensCompact(count: number): string {
-  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(count >= 10_000_000 ? 1 : 2)}M`;
-  if (count >= 1_000) return `${(count / 1_000).toFixed(1)}k`;
-  return String(count);
+  if (!Number.isFinite(count)) return "-";
+  const abs = Math.abs(count);
+  const sign = count < 0 ? "-" : "";
+  if (abs >= 1_000_000_000) {
+    const val = abs / 1_000_000_000;
+    return `${sign}${formatFixedNumber(val, val >= 10 ? 1 : 2)}B`;
+  }
+  if (abs >= 1_000_000) {
+    const val = abs / 1_000_000;
+    return `${sign}${formatFixedNumber(val, val >= 10 ? 1 : 2)}M`;
+  }
+  if (abs >= 1_000) {
+    return `${sign}${formatFixedNumber(abs / 1_000, 1)}k`;
+  }
+  return formatInt(count);
 }
 
 export function formatBytes(bytes: number): string {
