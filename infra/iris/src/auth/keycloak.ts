@@ -53,6 +53,7 @@ export interface KeycloakVerifierConfig {
   readonly issuer: string;
   readonly audience?: string;
   readonly requiredRole?: string;
+  readonly allowedRoles?: ReadonlyArray<string>;
   readonly clockToleranceSeconds?: number;
 }
 
@@ -146,6 +147,16 @@ export const makeKeycloakAuthLayer = (
           return yield* new KeycloakAuthError({
             reason: "missing_role",
             detail: `Token lacks required realm role '${config.requiredRole}'`,
+          });
+        }
+        if (
+          config.allowedRoles &&
+          config.allowedRoles.length > 0 &&
+          !config.allowedRoles.some((allowed) => roles.includes(allowed))
+        ) {
+          return yield* new KeycloakAuthError({
+            reason: "missing_role",
+            detail: `Token lacks any allowed realm role (${config.allowedRoles.join(", ")})`,
           });
         }
 

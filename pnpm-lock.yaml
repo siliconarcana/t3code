@@ -1183,6 +1183,9 @@ importers:
       '@ff-labs/fff-node':
         specifier: 0.11.0
         version: 0.11.0(patch_hash=2d4d4525f471c1bf49aeb7d6c1b331412ed1ae77caaba1f82487ceecc8612073)
+      '@lathe/iris-contract':
+        specifier: workspace:*
+        version: link:../../packages/iris-contract
       '@lathe/issue-tracker-jira':
         specifier: workspace:*
         version: link:../../packages/issue-tracker-jira

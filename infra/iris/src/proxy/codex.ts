@@ -49,6 +49,14 @@ const CODEX_PATH_MAP: Readonly<
     upstreamPath: "/backend-api/codex/responses",
     kind: "messages",
   },
+  "/codex/v1/responses/compact": {
+    upstreamPath: "/backend-api/codex/responses/compact",
+    kind: "codex_tool",
+  },
+  "/codex/v1/models": {
+    upstreamPath: "/backend-api/codex/models",
+    kind: "codex_tool",
+  },
   "/codex/v1/images/generations": {
     upstreamPath: "/backend-api/codex/images/generations",
     kind: "codex_tool",
@@ -95,13 +103,17 @@ function buildNativeCodexRequest(params: {
   if (params.lease.credential.accountExtId) {
     headers.set("chatgpt-account-id", params.lease.credential.accountExtId);
   }
-  const bodyCopy = new Uint8Array(params.body.byteLength);
-  bodyCopy.set(params.body);
+  const method = params.incoming.method.toUpperCase();
+  const hasBody = method !== "GET" && method !== "HEAD" && params.body.byteLength > 0;
+  const bodyCopy = hasBody ? new Uint8Array(params.body.byteLength) : undefined;
+  if (bodyCopy) {
+    bodyCopy.set(params.body);
+  }
 
   return new Request(`${baseUrl}${params.upstreamPath}${url.search}`, {
-    method: params.incoming.method,
+    method,
     headers,
-    body: bodyCopy,
+    ...(bodyCopy !== undefined ? { body: bodyCopy } : {}),
   });
 }
 

@@ -70,7 +70,9 @@ function buildNativeAnthropicUpstreamRequest(params: {
     params.lease.credential,
     params.upstreamOverrides,
   );
-  const targetUrl = `${baseUrl}/v1/messages${url.search}`;
+  const upstreamPath =
+    url.pathname === "/v1/messages/count_tokens" ? "/v1/messages/count_tokens" : "/v1/messages";
+  const targetUrl = `${baseUrl}${upstreamPath}${url.search}`;
 
   const headers = copyRequestHeaders(params.incoming.headers, [
     "authorization",
@@ -661,7 +663,11 @@ export const handleAnthropicMessages = Effect.fn("iris.proxy.anthropic.messages"
       rawText,
       requestedModel || activeModel,
     ).pipe(Effect.result);
-    const usage = extractUsageOpenAI(rawText);
+    const rawUsage = extractUsageOpenAI(rawText);
+    const usage =
+      rawUsage.inputTokens === 0 && rawUsage.outputTokens === 0 && Either.isSuccess(translatedRes)
+        ? extractUsage(translatedRes.success)
+        : rawUsage;
     const costEst = pricer?.estimateUsd(activeModel, usage);
     const costUsd = costEst?.known ? costEst.usd : undefined;
     const finishedAt = yield* Clock.currentTimeMillis;

@@ -124,6 +124,7 @@ const decodeRestoreBackupPayload = Schema.decodeUnknownOption(RestoreBackupPaylo
 const decodeListRecentRequestsPayload = Schema.decodeUnknownOption(ListRecentRequestsPayload);
 const decodeSpendQueryPayload = Schema.decodeUnknownOption(SpendQueryPayload);
 const decodeJsonUnknown = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
+const encodeJsonUnknown = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 
 const PushJobSigningSecret = Alchemy.makeRandom("IrisPushJobSigningSecret", { bytes: 32 });
 
@@ -144,6 +145,7 @@ export const layer = IrisWorker.make(
           "/healthz",
           "/v1/*",
           "/v2/*",
+          "/alpha/*",
           "/codex/*",
           "/openrouter/*",
           "/antigravity/*",
@@ -185,11 +187,11 @@ export const layer = IrisWorker.make(
       Redacted.make("iris-dev-egress-secret"),
     );
     const jevEnabled = yield* Config.Boolean("IRIS_JEV_ENABLED").pipe(
-      Config.withDefault(false),
+      Config.withDefault(true),
       Effect.orDie,
     );
     const jevModel = yield* Config.String("IRIS_JEV_MODEL").pipe(
-      Config.withDefault("google/gemini-2.5-flash"),
+      Config.withDefault("typesafe/jev-1.13"),
       Effect.orDie,
     );
 
@@ -217,7 +219,7 @@ export const layer = IrisWorker.make(
       issuer: config.keycloakIssuer,
       ...(config.keycloakAudience !== undefined ? { audience: config.keycloakAudience } : {}),
       ...(config.keycloakRequiredRole !== undefined
-        ? { requiredRole: config.keycloakRequiredRole }
+        ? { allowedRoles: [config.keycloakRequiredRole, "iris-admin"] }
         : {}),
     }).pipe(
       Layer.provide(
@@ -435,7 +437,22 @@ export const layer = IrisWorker.make(
 
       if (url.pathname === "/api/status" && request.method === "GET") {
         const snapshot = yield* provideAlchemy(getGatewayStub().getSnapshot());
-        return HttpServerResponse.jsonUnsafe(projectSnapshotToV1Status(snapshot));
+        return HttpServerResponse.jsonUnsafe(projectSnapshotToV1Status(snapshot), {
+          headers: { "x-iris-gateway-version": "2" },
+        });
+      }
+
+      if (url.pathname === "/api/status/stream" && request.method === "GET") {
+        const snapshot = yield* provideAlchemy(getGatewayStub().getSnapshot());
+        const v1 = projectSnapshotToV1Status(snapshot);
+        const encoded = `event: status\ndata: ${encodeJsonUnknown(v1)}\n\n: keepalive\n\n`;
+        return HttpServerResponse.text(encoded, {
+          headers: {
+            "content-type": "text/event-stream; charset=utf-8",
+            "cache-control": "no-cache",
+            "x-iris-gateway-version": "2",
+          },
+        });
       }
 
       if (url.pathname.startsWith("/v2/rpc/") && request.method === "POST") {
@@ -660,13 +677,13 @@ export const layer = IrisWorker.make(
         return HttpServerResponse.fromWeb(handled.response);
       });
 
-      if (url.pathname === "/v1/messages") {
+      if (url.pathname === "/v1/messages" || url.pathname === "/v1/messages/count_tokens") {
         return yield* runProxy(
           handleAnthropicMessages(request, proxyDeps).pipe(Effect.provide(layerRuntime)),
         );
       }
 
-      if (url.pathname === "/v1/jev/decide") {
+      if (url.pathname === "/v1/jev/decide" || url.pathname === "/alpha/decisions") {
         return yield* runProxy(
           handleJevDecide(request, { enabled: jevEnabled, model: jevModel }, proxyDeps).pipe(
             Effect.provide(layerRuntime),
