@@ -894,6 +894,10 @@ export const layer = IrisWorker.make(
                 ),
               );
             }
+            case "ops.backfillUnknownCosts":
+              return HttpServerResponse.jsonUnsafe(
+                yield* provideAlchemy(getLogStub().backfillUnknownCosts()),
+              );
             default:
               return HttpServerResponse.jsonUnsafe(
                 { code: "not_found", detail: `Unknown RPC procedure '${procedure}'` },
