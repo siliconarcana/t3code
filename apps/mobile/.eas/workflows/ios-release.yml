@@ -48,7 +48,7 @@ jobs:
       profile: production
 
   # The testflight job type needs a paid EAS plan to upload an EAS build; submit uploads the
-  # same build to App Store Connect, where the internal group picks it up.
+  # same build. No groups param: the internal group gets every build, and Apple rejects assigning one.
   submit:
     name: Send to TestFlight
     needs: [build]
@@ -56,7 +56,6 @@ jobs:
     params:
       build_id: ${{ needs.build.outputs.build_id }}
       profile: production
-      groups: ["Team (Expo)"]
 
   update:
     name: Publish an over-the-air update
