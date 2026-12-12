@@ -3,6 +3,7 @@ import type { ExpoConfig } from "expo/config";
 // Relative, because Expo requires this file and @lathe/shared exports only an import condition.
 import { LATHE_EMBER } from "../../packages/shared/src/forkBrandMark.ts";
 import { FORK_IDENTITY } from "../../packages/shared/src/forkIdentity.ts";
+import { clerkFrontendApiHostnameFromPublishableKey } from "../../packages/shared/src/relayAuth.ts";
 import { BRAND_ASSET_PATHS } from "../../scripts/lib/brand-assets.ts";
 import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
 
@@ -114,6 +115,10 @@ function resolveAppVariant(value: string | undefined): AppVariant {
 }
 
 const variant = VARIANT_CONFIG[APP_VARIANT];
+const clerkPublishableKey = repoEnv.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim();
+const clerkFrontendApiHost = clerkPublishableKey
+  ? clerkFrontendApiHostnameFromPublishableKey(clerkPublishableKey)
+  : undefined;
 // Fork: Lathe's Expo project, Apple team and hosted app, in place of upstream's.
 const { expoOwner, easProjectId, appleTeamId, hostedAppHost } = FORK_IDENTITY.mobile;
 // Copied thread links open the app once the hosted app's .well-known lists every variant.
@@ -263,9 +268,11 @@ const config: ExpoConfig = {
     bundleIdentifier: iosBundleIdentifier,
     // Avoid Personal Team fallback: it cannot sign App Groups, Apple sign-in or push entitlements.
     appleTeamId,
-    // Fork: only the hosted app, as on the shipped TestFlight builds. Clerk's domains would need
-    // Clerk to list Lathe's app ids, and the app uses neither passkeys nor Clerk links.
-    associatedDomains: [`applinks:${HOSTED_APP_HOST}`],
+    // Fork: Clerk's domain serves webcredentials only (no applinks), so passkeys are all it adds.
+    associatedDomains: [
+      `applinks:${HOSTED_APP_HOST}`,
+      ...(clerkFrontendApiHost ? [`webcredentials:${clerkFrontendApiHost}`] : []),
+    ],
     entitlements: {
       "keychain-access-groups": [`$(AppIdentifierPrefix)${variant.iosBundleIdentifier}`],
     },
@@ -388,9 +395,7 @@ const config: ExpoConfig = {
         mode: APP_VARIANT === "development" ? "development" : "production",
       },
     ],
-    // Fork: Sign in with Apple stays off, as on the shipped TestFlight builds. Clerk has no Apple
-    // credentials for Lathe's app ids.
-    ["@clerk/expo", { theme: "./clerk-theme.json", appleSignIn: false }],
+    ["@clerk/expo", { theme: "./clerk-theme.json", appleSignIn: true }],
     "expo-web-browser",
     [
       "expo-quick-actions",

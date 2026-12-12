@@ -76,13 +76,16 @@ it("builds and updates under Lathe's Expo project and Apple team", async () => {
   }
 });
 
-it("leaves out Clerk's associated domains and Sign in with Apple", async () => {
+it("entitles Clerk's passkey domain and Sign in with Apple", async () => {
   const config = await loadConfig("production", clerkPublishableKey("clerk.lathe.example"));
-  expect(config.ios?.associatedDomains).toEqual([`applinks:${FORK_IDENTITY.mobile.hostedAppHost}`]);
+  expect(config.ios?.associatedDomains).toEqual([
+    `applinks:${FORK_IDENTITY.mobile.hostedAppHost}`,
+    "webcredentials:clerk.lathe.example",
+  ]);
   const clerk = config.plugins?.find(
     (plugin) => Array.isArray(plugin) && plugin[0] === "@clerk/expo",
   );
-  expect(clerk).toEqual(["@clerk/expo", expect.objectContaining({ appleSignIn: false })]);
+  expect(clerk).toEqual(["@clerk/expo", expect.objectContaining({ appleSignIn: true })]);
 });
 
 it.each([
