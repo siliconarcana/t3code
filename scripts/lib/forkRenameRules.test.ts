@@ -326,6 +326,7 @@ describe("FORK_RENAME_RULES", () => {
       "wire-peer",
     ],
     ["README.md", "Fork of https://github.com/pingdotgg/t3code", "upstream-reference"],
+    ["infra/iris/site/index.html", "        open source T3 Code project.", "upstream-reference"],
     // Dotted uses of kept names keep them too.
     ["apps/web/src/a.tsx", "const all = snapshot?.groups.allT3;", "wire-peer"],
     ["apps/server/src/a.ts", "t3CodeVersion: packageJson.version,", "wire-peer"],
@@ -1159,7 +1160,7 @@ describe("FORK_RENAME_RULES", () => {
     [
       "infra/relay/src/monitoring.ts",
       '  url startswith "https://relay.t3.codes/v1/environments/" and',
-      "wire-peer",
+      "identifier",
     ],
     [
       "infra/relay/src/monitoring.ts",
@@ -1347,7 +1348,7 @@ describe("FORK_RENAME_RULES", () => {
     ["apps/web/vercel.ts", 'const ROUTER_HOST = "app.t3.codes";', "upstream-reference"],
     ["TRADEMARK.md", "- Websites: [app.t3.codes](https://app.t3.codes)", "upstream-reference"],
     ["apps/mobile/app.config.test.ts", '    "app.t3.codes",', "upstream-reference"],
-    ["infra/relay/src/x.ts", 'const RELAY = "https://relay.t3.codes";', "wire-peer"],
+    ["infra/relay/src/x.ts", 'const RELAY = "https://relay.t3.codes";', "identifier"],
     // The older exported names stay persisted: both spellings are exported.
     ["apps/server/src/x.ts", "      T3CODE_PROJECT_ROOT: root,", "persisted"],
     // apps/mobile-nitro renames its own names, and every file that names them follows.

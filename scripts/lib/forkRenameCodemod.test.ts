@@ -221,6 +221,11 @@ describe("renameForkText", () => {
     ],
     [
       "infra/relay/src/monitoring.ts",
+      '  url startswith "https://relay.t3.codes/v1/environments/" and',
+      '  url startswith "https://relay.lathe.codes/v1/environments/" and',
+    ],
+    [
+      "infra/relay/src/monitoring.ts",
       "| extend surface = tostring(['resource.custom']['t3.client.surface'])",
       "| extend surface = tostring(['resource.custom']['lathe.client.surface'])",
     ],
@@ -383,10 +388,6 @@ describe("renameForkText", () => {
     ["apps/web/vercel.ts", 'const NIGHTLY_ORIGIN = "https://nightly.app.t3.codes";'],
     ["TRADEMARK.md", "- Official domains (`t3.codes`, `app.t3.codes`) and official package"],
     ["apps/mobile/app.config.test.ts", '    "clerk.t3.codes",'],
-    [
-      "infra/relay/src/monitoring.ts",
-      '  url startswith "https://relay.t3.codes/v1/environments/" and',
-    ],
     ["apps/web/public/.well-known/assetlinks.json", '      "package_name": "com.t3tools.t3code",'],
   ])("leaves kept, wire, upstream and false-positive names alone: %s", (path, input) => {
     expect(rename(path, input)).toBe(input);

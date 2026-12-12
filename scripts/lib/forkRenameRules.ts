@@ -427,6 +427,13 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     path: /^apps\/marketing\//,
   },
   {
+    id: "upstream-lathe-site-credit",
+    class: "upstream-reference",
+    reason: "lathe.codes credits the upstream project Lathe is built on, by name and repository.",
+    path: /^infra\/iris\/site\//,
+    test: (o) => /^T3 Code\b/.test(o.line.slice(o.column)) || /pingdotgg\/t3code/.test(o.token),
+  },
+  {
     id: "upstream-aur-packaging",
     class: "upstream-reference",
     reason:
@@ -696,14 +703,6 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     class: "wire-peer",
     reason: "Upstream's product analytics endpoint, which Lathe leaves off by default.",
     token: /(?:^|[^a-z])ingest\\?\.t3\\?\.codes/i,
-  },
-  {
-    id: "wire-relay-own-host",
-    class: "wire-peer",
-    reason:
-      "A relay host infra/relay names itself, as in its dashboard queries. It changes with the relay's own deployment, not with Lathe's clients.",
-    path: /^infra\/relay\//,
-    token: CONNECT_HOST,
   },
   {
     id: "upstream-hosted-web-deploy",
