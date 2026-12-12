@@ -37,7 +37,7 @@ const EXTRA_OWNERS = [
     /^apps\/mobile\/src\/features\/(browser\/preview-stream|devices\/device-stream)\.browser\.ts$/,
     ["@lathe/mobile-nitro"],
   ],
-  [/^apps\/mobile\/modules\/(lathe-highlights|t3-terminal)\//, ["@lathe/mobile-nitro"]],
+  [/^apps\/mobile\/modules\/(lathe-highlights|lathe-terminal)\//, ["@lathe/mobile-nitro"]],
   [
     /^apps\/mobile\/modules\/lathe-preview-tunnel\/ios\/LatheSocksListener\.swift$/,
     ["@lathe/mobile-nitro"],

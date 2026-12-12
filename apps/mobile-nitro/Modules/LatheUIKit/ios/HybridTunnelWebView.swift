@@ -5,9 +5,9 @@ internal import NitroUIRenderer
 internal import UIKit
 internal import WebKit
 
-// apps/mobile/modules/t3-preview-tunnel/ios/T3TunnelWebView.swift behind a HybridView: the same
+// apps/mobile/modules/lathe-preview-tunnel/ios/LatheTunnelWebView.swift behind a HybridView: the same
 // proxy, data store and loopback stand-in, with Nitro callbacks in place of Expo events.
-// T3SocksListener.swift is linked from that module unchanged.
+// LatheSocksListener.swift is linked from that module unchanged.
 
 final class HybridTunnelWebView: HybridTunnelWebViewSpec {
   typealias AllowedChildrenType = Never
@@ -180,7 +180,7 @@ final class TunnelHostView: UIView, WKNavigationDelegate {
       return
     }
     pendingUrl = nil
-    guard let target = URL(string: url).map(T3Loopback.standIn), webView.url != target else {
+    guard let target = URL(string: url).map(LatheLoopback.standIn), webView.url != target else {
       return
     }
     requestedUrl = target
@@ -193,7 +193,7 @@ final class TunnelHostView: UIView, WKNavigationDelegate {
       pendingUrl = url
       return
     }
-    guard let target = URL(string: url).map(T3Loopback.standIn) else { return }
+    guard let target = URL(string: url).map(LatheLoopback.standIn) else { return }
     requestedUrl = target
     webView.load(URLRequest(url: target))
   }
@@ -258,7 +258,7 @@ final class TunnelHostView: UIView, WKNavigationDelegate {
     guard let webView else { return }
     onNavigationChange?.callAndForget(
       TunnelNavigation(
-        url: webView.url.map(T3Loopback.shown)?.absoluteString ?? "",
+        url: webView.url.map(LatheLoopback.shown)?.absoluteString ?? "",
         title: webView.title ?? "",
         loading: webView.isLoading,
         canGoBack: webView.canGoBack,
@@ -296,12 +296,12 @@ final class TunnelHostView: UIView, WKNavigationDelegate {
   ) {
     let url = navigationAction.request.url
     guard let url, navigationAction.targetFrame?.isMainFrame ?? true,
-      T3Loopback.standIn(url) != url
+      LatheLoopback.standIn(url) != url
     else { return decisionHandler(.allow) }
     decisionHandler(.cancel)
     // The same request at the stand-in host, so a form keeps its method, headers and body.
     var request = navigationAction.request
-    let target = T3Loopback.standIn(url)
+    let target = LatheLoopback.standIn(url)
     request.url = target
     requestedUrl = target
     webView.load(request)
@@ -319,14 +319,14 @@ final class TunnelHostView: UIView, WKNavigationDelegate {
     let error = error as NSError
     if error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled { return }
     let failingUrl = (error.userInfo[NSURLErrorFailingURLStringErrorKey] as? String)
-      .flatMap(URL.init(string:)).map(T3Loopback.shown)?.absoluteString
+      .flatMap(URL.init(string:)).map(LatheLoopback.shown)?.absoluteString
     onLoadError?.callAndForget(
       TunnelLoadError(
         code: Double(error.code),
         description: error.localizedDescription,
         url: failingUrl ?? "",
         debug: "\(error.domain) \(error.code), port \(proxyPort.map(String.init) ?? "none"), "
-          + T3TunnelDiagnostics.shared.summary,
+          + LatheTunnelDiagnostics.shared.summary,
         cause: environmentId
           .flatMap { LatheEnvironmentProxy.forEnvironment($0).lastFailure?.rawValue } ?? ""))
   }
@@ -357,7 +357,7 @@ private final class LatheEnvironmentProxy {
   }
 
   private var views: [WeakTunnelView] = []
-  private var listener: T3SocksListener?
+  private var listener: LatheSocksListener?
   private var port: UInt16?
   private var waiting: [(UInt16) -> Void] = []
   private var dataStore: WKWebsiteDataStore?
@@ -369,7 +369,7 @@ private final class LatheEnvironmentProxy {
       socksv5Proxy: .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: proxyPort)!)
     )
     // Only the stand-in host belongs to the environment; everything else loads directly.
-    proxy.matchDomains = [T3Loopback.standInHost]
+    proxy.matchDomains = [LatheLoopback.standInHost]
     proxy.allowFailover = false
     store.proxyConfigurations = [proxy]
     dataStore = store
@@ -391,7 +391,7 @@ private final class LatheEnvironmentProxy {
 
   private func startListener(attempt: Int) {
     listener?.stop()
-    let listener = T3SocksListener { [weak self] completion in
+    let listener = LatheSocksListener { [weak self] completion in
       LatheTunnelAccess.shared.request(
         ask: { requestId in
           DispatchQueue.main.async {
@@ -428,7 +428,7 @@ private final class LatheEnvironmentProxy {
     )
   }
 
-  var lastFailure: T3TunnelFailure? { listener?.lastFailure }
+  var lastFailure: LatheTunnelFailure? { listener?.lastFailure }
 
   private func ready(_ port: UInt16) {
     self.port = port
@@ -446,7 +446,7 @@ private struct WeakTunnelView {
 /// view loads them under a stand-in host the proxy does carry, and shows `localhost` instead.
 /// It is as long as `localhost`, so the proxy can swap the two in plain HTTP without
 /// changing a message's length.
-enum T3Loopback {
+enum LatheLoopback {
   static let standInHost = "lathelo.test"
 
   static func isLoopbackHost(_ host: String) -> Bool {

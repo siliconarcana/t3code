@@ -144,7 +144,7 @@ export function HostPressureDiagnosisSettings(props: {
             onPress={() => props.onChange({ hostPressureDiagnosisModelSelection: null })}
             className="mt-2 self-start active:opacity-70"
           >
-            <Text textRole="footnote" className="font-t3-medium text-primary-text">
+            <Text textRole="footnote" className="font-lathe-medium text-primary-text">
               <T>Reset to default on all selected</T>
             </Text>
           </Pressable>
@@ -245,7 +245,7 @@ export function HostPressureDiagnosisSettings(props: {
                         <Text
                           textRole="caption"
                           className={
-                            active ? "font-t3-medium text-primary-text" : "text-foreground"
+                            active ? "font-lathe-medium text-primary-text" : "text-foreground"
                           }
                         >
                           {choice.label}
@@ -303,7 +303,7 @@ export function HostPressureDiagnosisSettings(props: {
               }}
               className="active:opacity-70"
             >
-              <Text textRole="footnote" className="font-t3-medium text-primary-text">
+              <Text textRole="footnote" className="font-lathe-medium text-primary-text">
                 <T>Reset</T>
               </Text>
             </Pressable>

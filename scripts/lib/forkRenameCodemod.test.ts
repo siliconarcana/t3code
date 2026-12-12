@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { parseTrackedFiles, renameForkPath, renameForkText } from "./forkRenameCodemod.ts";
+import {
+  parseTrackedFiles,
+  renameForkPath,
+  renameForkSymlinkTarget,
+  renameForkText,
+} from "./forkRenameCodemod.ts";
 
 const rename = (path: string, text: string) => renameForkText(path, text).text;
 
@@ -224,6 +229,55 @@ describe("renameForkText", () => {
       "  - --filter=t3code-relay...",
       "  - --filter=lathe-connect...",
     ],
+    // The mobile app's own identity: codes.lathe.app and the lathe schemes.
+    [
+      "apps/mobile/app.config.ts",
+      '    iosBundleIdentifier: "com.t3tools.t3code.dev",',
+      '    iosBundleIdentifier: "codes.lathe.app.dev",',
+    ],
+    [
+      "apps/mobile/app.config.ts",
+      "    groupIdentifier: `group.com.t3tools.t3code`,",
+      "    groupIdentifier: `group.codes.lathe.app`,",
+    ],
+    ["apps/mobile/app.config.ts", '    scheme: "t3code-preview",', '    scheme: "lathe-preview",'],
+    ["apps/mobile/app.config.ts", '  slug: "t3-code",', '  slug: "lathe",'],
+    ["apps/mobile/app.config.ts", '    appName: "T3 Code Dev",', '    appName: "Lathe Dev",'],
+    [
+      "apps/mobile/modules/t3-terminal/android/build.gradle",
+      "group = 'com.t3tools.terminal'",
+      "group = 'codes.lathe.terminal'",
+    ],
+    [
+      "apps/mobile/modules/t3-terminal/expo-module.config.json",
+      '"modules": ["expo.modules.t3terminal.T3TerminalModule"]',
+      '"modules": ["expo.modules.latheterminal.LatheTerminalModule"]',
+    ],
+    [
+      "apps/mobile/plugins/withAndroidFreshLaunchIntent.cjs",
+      'outState.putBoolean("com.t3tools.t3code.STATE_LAUNCH_INTENT_CONSUMED", consumed)',
+      'outState.putBoolean("codes.lathe.app.STATE_LAUNCH_INTENT_CONSUMED", consumed)',
+    ],
+    [
+      "scripts/scenarios/terminal-font-size-follows-app-language.e2e.ts",
+      'await device.openLink(`t3code-dev://settings/${page}`, { app: "com.t3tools.t3code.dev" });',
+      'await device.openLink(`lathe-dev://settings/${page}`, { app: "codes.lathe.app.dev" });',
+    ],
+    [
+      "docs/user/install.md",
+      "[Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code)",
+      "[Google Play](https://play.google.com/store/apps/details?id=codes.lathe.app)",
+    ],
+    [
+      "infra/relay/src/agentActivity/FcmClient.test.ts",
+      '  packageName: "com.t3tools.t3code.dev",',
+      '  packageName: "codes.lathe.app.dev",',
+    ],
+    [
+      "apps/mobile/src/features/cloud/managedRelayTokenStore.ts",
+      '["t3-mobile", "t3-web"]',
+      '["lathe-mobile", "lathe-web"]',
+    ],
   ])("renames %s: %s", (path, input, expected) => {
     expect(rename(path, input)).toBe(expected);
   });
@@ -247,9 +301,9 @@ describe("renameForkText", () => {
     ],
     ["infra/relay/src/worker.ts", '  yield* Config.option(Config.Redacted("T3CHAT_LINK_SECRET")),'],
     ["infra/relay/src/accounts/AccountEmails.ts", "T3 Tools, Inc. · https://t3.codes`;"],
-    ["infra/relay/src/agentActivity/FcmClient.test.ts", '  packageName: "com.t3tools.t3code.dev",'],
     ["apps/web/src/observability/clientTracing.ts", '    "service.runtime": "t3-web",'],
     [".env.example", "# Optional: T3 Connect source builds"],
+    ["apps/web/public/.well-known/assetlinks.json", '      "package_name": "com.t3tools.t3code",'],
   ])("leaves kept, wire, upstream and false-positive names alone: %s", (path, input) => {
     expect(rename(path, input)).toBe(input);
   });
@@ -295,8 +349,27 @@ describe("renameForkText", () => {
 
 describe("renameForkPath", () => {
   it.each<readonly [string, string]>([
-    // Mobile keeps upstream's names until its own rename project.
-    ["apps/mobile/modules/t3-terminal/index.ts", "apps/mobile/modules/t3-terminal/index.ts"],
+    [
+      "apps/mobile/modules/t3-review-diff/index.ts",
+      "apps/mobile/modules/lathe-review-diff/index.ts",
+    ],
+    // Its prebuilt libraries match the global gitignore, so only this directory keeps its name.
+    [
+      "apps/mobile/modules/t3-terminal/ios/T3TerminalView.swift",
+      "apps/mobile/modules/t3-terminal/ios/LatheTerminalView.swift",
+    ],
+    [
+      "apps/mobile/modules/t3-terminal/android/src/main/jniLibs/x86/libghostty-vt.so",
+      "apps/mobile/modules/t3-terminal/android/src/main/jniLibs/x86/libghostty-vt.so",
+    ],
+    [
+      "apps/mobile/modules/t3-native-controls/android/src/main/java/expo/modules/t3nativecontrols/T3NativeControlsModule.kt",
+      "apps/mobile/modules/lathe-native-controls/android/src/main/java/expo/modules/lathenativecontrols/LatheNativeControlsModule.kt",
+    ],
+    [
+      "apps/mobile-nitro/Modules/LatheHighlights/lexer/t3_highlights.c",
+      "apps/mobile-nitro/Modules/LatheHighlights/lexer/lathe_highlights.c",
+    ],
     [
       "oxlint-plugin-t3code/rules/no-test-in-loop.ts",
       "oxlint-plugin-lathe/rules/no-test-in-loop.ts",
@@ -315,6 +388,30 @@ describe("renameForkPath", () => {
     ["skills/t3-workflows/SKILL.md", "skills/lathe-workflows/SKILL.md"],
   ])("renames %s", (path, expected) => {
     expect(renameForkPath(path)).toBe(expected);
+  });
+});
+
+describe("renameForkSymlinkTarget", () => {
+  it.each<readonly [string, string, string]>([
+    // A link into a renamed directory follows it, from wherever the link itself moves.
+    [
+      "apps/mobile-nitro/Modules/LatheHighlights/lexer/t3_highlights.c",
+      "../../../../mobile/modules/t3-highlights/cpp/t3_highlights.c",
+      "../../../../mobile/modules/lathe-highlights/cpp/lathe_highlights.c",
+    ],
+    [
+      "apps/mobile-nitro/Modules/LatheUIKit/ios/T3SocksListener.swift",
+      "../../../../mobile/modules/t3-preview-tunnel/ios/T3SocksListener.swift",
+      "../../../../mobile/modules/lathe-preview-tunnel/ios/LatheSocksListener.swift",
+    ],
+    [".claude/skills", "../.agents/skills", "../.agents/skills"],
+    [
+      "apps/mobile-nitro/Modules/LatheTerminal/Vendor",
+      "../../../mobile/modules/t3-terminal/Vendor",
+      "../../../mobile/modules/t3-terminal/Vendor",
+    ],
+  ])("retargets %s -> %s", (link, target, expected) => {
+    expect(renameForkSymlinkTarget(link, target)).toBe(expected);
   });
 });
 

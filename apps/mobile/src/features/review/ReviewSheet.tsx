@@ -196,7 +196,7 @@ const SHOWCASE_ENABLED = process.env.EXPO_PUBLIC_SHOWCASE === "1";
 const ReviewNotice = function ReviewNotice(props: { readonly notice: string }) {
   return (
     <ContentBand tone="warning">
-      <Text className="text-xs font-t3-bold uppercase text-warning-foreground">
+      <Text className="text-xs font-lathe-bold uppercase text-warning-foreground">
         <T>Partial diff</T>
       </Text>
       <Text className="text-xs leading-normal text-warning-foreground">{props.notice}</Text>
@@ -222,7 +222,7 @@ function ReviewSelectionActionBar(props: {
         tintColorClassName="accent-primary-foreground"
         type="monochrome"
       />
-      <Text className="text-base font-t3-bold text-primary-foreground">{props.title}</Text>
+      <Text className="text-base font-lathe-bold text-primary-foreground">{props.title}</Text>
     </>
   );
 
@@ -289,8 +289,8 @@ const ReviewFileNavigatorRow = function ReviewFileNavigatorRow(props: {
       <Text
         className={
           selected
-            ? "text-xs font-t3-bold text-foreground"
-            : "text-xs font-t3-medium text-foreground-secondary"
+            ? "text-xs font-lathe-bold text-foreground"
+            : "text-xs font-lathe-medium text-foreground-secondary"
         }
         numberOfLines={2}
       >
@@ -299,12 +299,12 @@ const ReviewFileNavigatorRow = function ReviewFileNavigatorRow(props: {
       {file.additions > 0 || file.deletions > 0 ? (
         <View className="mt-1 flex-row gap-2">
           {file.additions > 0 ? (
-            <Text className="text-2xs font-t3-bold text-adaptive-emerald-700-300">
+            <Text className="text-2xs font-lathe-bold text-adaptive-emerald-700-300">
               +{formatDiffCount(file.additions)}
             </Text>
           ) : null}
           {file.deletions > 0 ? (
-            <Text className="text-2xs font-t3-bold text-adaptive-rose-700-300">
+            <Text className="text-2xs font-lathe-bold text-adaptive-rose-700-300">
               −{formatDiffCount(file.deletions)}
             </Text>
           ) : null}
@@ -652,7 +652,7 @@ export function ReviewSheet(props: ReviewSheetProps) {
     if (error) {
       children.push(
         <ContentBand key="review-error">
-          <Text className="text-sm font-t3-bold text-foreground">
+          <Text className="text-sm font-lathe-bold text-foreground">
             <T>Review unavailable</T>
           </Text>
           <Text className="text-xs leading-normal text-foreground-muted">{error}</Text>

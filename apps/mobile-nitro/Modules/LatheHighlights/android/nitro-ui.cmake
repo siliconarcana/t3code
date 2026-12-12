@@ -1,7 +1,7 @@
 set(LatheH_LEXER "${CMAKE_CURRENT_LIST_DIR}/../lexer")
 
 add_library(LatheHighlightsLexer STATIC
-  "${LatheH_LEXER}/t3_highlights.c"
+  "${LatheH_LEXER}/lathe_highlights.c"
   "${LatheH_LEXER}/Vendor/highlights/highlights.c"
   "${LatheH_LEXER}/Vendor/wasm2c/wasm-rt-impl.c"
   "${LatheH_LEXER}/Vendor/wasm2c/wasm-rt-mem-impl.c"

@@ -56,6 +56,18 @@ export const FORK_IDENTITY = Object.freeze({
     systemdName: "t3code-fork",
     launchdLabel: "us.ainslies.t3code.service",
   }),
+  /**
+   * The mobile app (apps/mobile), its own App Store and Play app. The rename rules derive its bundle
+   * ids (codes.lathe.app...) and schemes; these are the values no rule can. A null leaves the
+   * value out of the Expo config until the Lathe Expo project and Apple team exist.
+   */
+  mobile: Object.freeze({
+    expoOwner: null as string | null,
+    easProjectId: null as string | null,
+    appleTeamId: null as string | null,
+    /** The hosted web app whose thread links open the app (associated domains, Android app links). */
+    hostedAppHost: "app.lathe.codes",
+  }),
   desktop: Object.freeze({
     production: Object.freeze({
       appId: "us.ainslies.t3code",

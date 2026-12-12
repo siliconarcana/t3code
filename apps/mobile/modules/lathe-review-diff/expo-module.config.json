@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["LatheReviewDiffModule"],
+    "podspecPath": "LatheReviewDiffNative.podspec"
+  },
+  "android": {
+    "modules": ["expo.modules.lathereviewdiff.LatheReviewDiffModule"]
+  }
+}

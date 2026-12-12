@@ -838,7 +838,7 @@ function RecentTurnsStepperRow(props: {
           className="rounded-full bg-subtle px-3 py-2 active:opacity-70"
           onPress={() => props.onValueChange(fallback)}
         >
-          <Text className="text-sm font-t3-medium text-foreground">
+          <Text className="text-sm font-lathe-medium text-foreground">
             {gt`Mixed · Set ${{ count: fallback }}`}
           </Text>
         </Pressable>

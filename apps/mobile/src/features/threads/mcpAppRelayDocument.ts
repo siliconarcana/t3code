@@ -16,7 +16,7 @@ var dispose=function(){
   if(port){port.onmessage=null;port.close();port=undefined;}
   unconfirmed.clear();
 };
-var stop=function(reason){dispose();send({t3:reason});};
+var stop=function(reason){dispose();send({lathe:reason});};
 window.addEventListener("pagehide",function(e){if(e.isTrusted&&live)stop(port?"navigated":"unlinked");});
 frame.addEventListener("load",function(){
   if(!live)return;

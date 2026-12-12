@@ -9,14 +9,14 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { hasCloudPublicConfig } from "../cloud/publicConfig";
-import { T3ConnectProfilePage } from "../cloud/T3ConnectProfilePage";
+import { LatheConnectProfilePage } from "../cloud/LatheConnectProfilePage";
 
 const USER_PROFILE_CUSTOM_PAGES = [
   {
-    path: "t3-connect",
+    path: "lathe-connect",
     label: "Lathe Connect",
     icon: "globe",
-    content: <T3ConnectProfilePage />,
+    content: <LatheConnectProfilePage />,
   },
 ] satisfies UserProfileCustomPage[];
 

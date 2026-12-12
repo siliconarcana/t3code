@@ -110,7 +110,7 @@ export function ThreadDependencyPickerRouteScreen({
       >
         {favicon}
         <View className="min-w-0 flex-1 gap-0.5">
-          <Text className="text-base font-t3-medium text-foreground" numberOfLines={1}>
+          <Text className="text-base font-lathe-medium text-foreground" numberOfLines={1}>
             {candidate.title}
           </Text>
           {subtitle ? (

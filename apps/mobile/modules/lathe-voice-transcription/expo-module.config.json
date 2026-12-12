@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["LatheVoiceTranscriptionModule"],
+    "podspecPath": "ios/LatheVoiceTranscription.podspec"
+  },
+  "android": {
+    "modules": ["expo.modules.lathevoicetranscription.LatheVoiceTranscriptionModule"]
+  }
+}

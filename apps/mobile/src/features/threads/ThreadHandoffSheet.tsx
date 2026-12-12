@@ -121,7 +121,7 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
               }}
               className="border-b border-border py-3.5 active:opacity-70 disabled:opacity-50"
             >
-              <Text className="text-base font-t3-bold text-foreground">
+              <Text className="text-base font-lathe-bold text-foreground">
                 {starting === option.environmentId
                   ? gt`Moving to ${{ machine: option.label }}…`
                   : option.label}

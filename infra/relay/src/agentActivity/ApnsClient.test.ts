@@ -182,7 +182,7 @@ describe("ApnsClient", () => {
       teamId: "team-spans",
       keyId: "key-spans",
       privateKey: Redacted.make(privateKey),
-      bundleId: "com.t3tools.test",
+      bundleId: "codes.lathe.test",
       environment: "sandbox",
     } satisfies ApnsCredentials;
     const spans: Array<Tracer.NativeSpan> = [];

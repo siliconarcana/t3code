@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Fork-only. Applies the Lathe rename (scripts/lib/forkRenameCodemod.ts) to every tracked file
- * outside `.repos/`: contents first, then paths with `git mv`. A dry run unless `--write`. Refuses
+ * outside `.repos/`: contents first, then paths with `git mv`, then symlink targets. A dry run unless `--write`. Refuses
  * to run while any `t3` occurrence is unclassified or two paths would rename to the same place.
  */
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
@@ -15,7 +15,12 @@ import * as Stream from "effect/Stream";
 import { Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { parseTrackedFiles, renameForkPath, renameForkText } from "./lib/forkRenameCodemod.ts";
+import {
+  parseTrackedFiles,
+  renameForkPath,
+  renameForkSymlinkTarget,
+  renameForkText,
+} from "./lib/forkRenameCodemod.ts";
 
 export class ForkRenamePathCollisionError extends Schema.TaggedError<ForkRenamePathCollisionError>()(
   "ForkRenamePathCollisionError",
@@ -123,17 +128,32 @@ export const runForkRenameCodemod = Effect.fn("runForkRenameCodemod")(function* 
   if (ignored.trim() !== "") {
     return yield* new ForkRenameIgnoredPathError({ paths: ignored.trim().split("\n") });
   }
+  // A symlink is never read through, but its target text follows the paths the rename moves.
+  const retargets: Array<readonly [link: string, target: string]> = [];
+  for (const link of symlinks) {
+    const target = yield* fs.readLink(path.join(repoRoot, link));
+    const renamed = renameForkSymlinkTarget(link, target);
+    if (renamed !== target) retargets.push([renameForkPath(link), renamed]);
+  }
   if (write) {
     for (const [absolute, text] of rewrites) yield* fs.writeFileString(absolute, text);
     for (const [from, to] of moves) {
       yield* fs.makeDirectory(path.dirname(path.join(repoRoot, to)), { recursive: true });
       yield* git(repoRoot, ["mv", from, to]);
     }
+    for (const [link, target] of retargets) {
+      const absolute = path.join(repoRoot, link);
+      yield* fs.remove(absolute);
+      yield* fs.symlink(target, absolute);
+    }
   }
   yield* Console.log(
-    `${write ? "Renamed" : "Would rename"} ${edits} occurrences in ${changedFiles} files and move ${moves.length} paths.`,
+    `${write ? "Renamed" : "Would rename"} ${edits} occurrences in ${changedFiles} files, move ${moves.length} paths and retarget ${retargets.length} symlinks.`,
   );
-  if (!write) for (const [from, to] of moves) yield* Console.log(`  ${from} -> ${to}`);
+  if (!write) {
+    for (const [from, to] of moves) yield* Console.log(`  ${from} -> ${to}`);
+    for (const [link, target] of retargets) yield* Console.log(`  ${link} => ${target}`);
+  }
 });
 
 const command = Command.make(

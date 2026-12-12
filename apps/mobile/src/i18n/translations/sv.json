@@ -276,12 +276,12 @@
     ["reason"],
     " Du kan fortfarande använda den strömmade webbläsaren för den här fliken."
   ],
-  "80b1b0502bbf468b": ["Uppdatera T3 Code på ", ["environment"]],
+  "80b1b0502bbf468b": ["Uppdatera Lathe på ", ["environment"]],
   "75468727bc97f171": ["Inte ansluten till ", ["environment"]],
   "ef0966762e0bc8a2": ["Kan inte nå ", ["host"]],
   "096be6a2dc8453b0": [
     ["environment"],
-    " kör en version av T3 Code som inte kan öppna sina localhost-sidor på den här enheten. Uppdatera den där och försök sedan igen."
+    " kör en version av Lathe som inte kan öppna sina localhost-sidor på den här enheten. Uppdatera den där och försök sedan igen."
   ],
   "e0024a2eaf9b5531": [
     "Sidor på localhost i ",
@@ -342,7 +342,7 @@
     ["device"],
     " anslöt via ",
     ["product"],
-    ". Om det inte var du, ta bort den under Inställningar → Åtkomst i T3 Code på den datorn."
+    ". Om det inte var du, ta bort den under Inställningar → Åtkomst i Lathe på den datorn."
   ],
   "16af35a8176b0068": [
     [
@@ -355,13 +355,13 @@
     ],
     " anslöt via ",
     ["product"],
-    ". Om det inte var du, ta bort dem under Inställningar → Åtkomst i T3 Code på den datorn."
+    ". Om det inte var du, ta bort dem under Inställningar → Åtkomst i Lathe på den datorn."
   ],
   "d1eec66737f59423": [
     ["device"],
     " anslöt via ",
     ["product"],
-    ". Om det inte var du, ta bort den under Inställningar → Åtkomst i T3 Code på varje dator."
+    ". Om det inte var du, ta bort den under Inställningar → Åtkomst i Lathe på varje dator."
   ],
   "cc883b1cc2dc20e3": [
     [
@@ -374,7 +374,7 @@
     ],
     " anslöt via ",
     ["product"],
-    ". Om det inte var du, ta bort dem under Inställningar → Åtkomst i T3 Code på varje dator."
+    ". Om det inte var du, ta bort dem under Inställningar → Åtkomst i Lathe på varje dator."
   ],
   "1b724aa461039271": "Neka",
   "24cb27df6ff1c9fc": "Godkänn",
@@ -620,7 +620,7 @@
   "86bfd4007360f1b2": "Agenterna misslyckas när disken är full. Ta bort worktrees du inte längre behöver.",
   "0963bf826f4ad0e4": [
     ["free"],
-    " kvar där T3 Code sparar sina data och worktrees. Agenterna misslyckas när det är fullt. Ta bort worktrees du inte längre behöver."
+    " kvar där Lathe sparar sina data och worktrees. Agenterna misslyckas när det är fullt. Ta bort worktrees du inte längre behöver."
   ],
   "79c1175191d93fb9": "Arbetet väntar på en ledig processor större delen av tiden, så agenter och byggen går långsamt.",
   "a6932d527b6e3772": "Arbetet väntar på läsningar och skrivningar till disken större delen av tiden, så agenterna går långsamt.",
@@ -870,7 +870,7 @@
   "06f372b474ad4cc7": "Miljön är offline",
   "d499607681259951": "Anslut igen för att läsa in ärenden.",
   "9d4dd7d1d3c2c1bf": "Ärenden är inte tillgängliga",
-  "7ee55b9f8c14931c": "Uppdatera miljöns T3 Code-server för att bläddra bland ärenden.",
+  "7ee55b9f8c14931c": "Uppdatera miljöns Lathe-server för att bläddra bland ärenden.",
   "a20baba0c6f9c47f": "Anslut en miljö",
   "6302509a41c43566": "Lägg till en miljö i Inställningar för att bläddra bland dess ärenden.",
   "ee07a37a7d4fa36f": "Nästa sida misslyckades.",
@@ -2299,7 +2299,7 @@
   "4453bd64f3953ed4": ["Konfigurationsmapp, t.ex. ", ["path"]],
   "200b118f02777c45": "Lägg till",
   "a7ddc2e3231f2462": "Uppdatera miljöer",
-  "5eaa9373a9868db5": ["Logga in på ditt T3-konto för att konfigurera ", ["product"], "."],
+  "5eaa9373a9868db5": ["Logga in på ditt Lathe-konto för att konfigurera ", ["product"], "."],
   "ec88a8212d95fe67": "Visa inte det här igen",
   "f340e3b7ed882d90": [
     "Den finns kvar på ditt ",
@@ -2389,15 +2389,15 @@
   "27c4ea0622dd8d08": "Inga miljöer anslutna än.",
   "20fb17df3ae85930": "Tryck på + för att lägga till en.",
   "30744965b7824336": "Av",
-  "835ae35fe909dfee": "Agenter skickar ingen återkoppling till T3-teamet.",
+  "835ae35fe909dfee": "Agenter skickar ingen återkoppling till Lathe-teamet.",
   "67b629d0f2dcabdb": "När jag ber om det",
   "0c642bfe7530bfda": "När du ber om det visas en kort rapport som du kan godkänna och skicka.",
   "7649181bd2173f19": "Automatisk",
-  "d232289475b3cd64": "Agenter rapporterar även problem med T3 Code som de själva stöter på.",
+  "d232289475b3cd64": "Agenter rapporterar även problem med Lathe som de själva stöter på.",
   "7f4410b72f4ab572": ["Beta: ", ["feature"]],
   "eaa192350a5a77de": "Snabb utcheckning av worktree",
-  "4c761353412ba780": "På en Mac klonas nya worktrees från en utcheckning som cachas i T3-hemmappen i stället för att varje fil skrivs. Använder Gits vanliga utcheckning när det inte går. Om du stänger av det tas cachen bort.",
-  "fc15ba6d7a466089": "Rapporter skickas till T3-teamet. En rapport du ber om visas för dig först i ett kort med en översikt över de senaste omgångarna. Slå på Ta med konversationen där för att lägga till meddelandena från de omgångar rapporten gäller.",
+  "4c761353412ba780": "På en Mac klonas nya worktrees från en utcheckning som cachas i Lathe-hemmappen i stället för att varje fil skrivs. Använder Gits vanliga utcheckning när det inte går. Om du stänger av det tas cachen bort.",
+  "fc15ba6d7a466089": "Rapporter skickas till Lathe-teamet. En rapport du ber om visas för dig först i ett kort med en översikt över de senaste omgångarna. Slå på Ta med konversationen där för att lägga till meddelandena från de omgångar rapporten gäller.",
   "e16a9dad2a2b646f": "Anslut en miljö för att prova dess betafunktioner.",
   "115808deb6cce3ae": "Beta: återkoppling från agenter",
   "0679c5c182b11ff5": ["Beta: återkoppling från agenter · ", ["label"]],
@@ -2720,7 +2720,7 @@
   "643ce90b70e3e880": "Worktrees",
   "bc8eac5a8919c85d": "Underhåll",
   "e6535d88f90039cc": "Ärv",
-  "699d9845fb4aed6e": "Använd repots t3.json, eller den aktuella utcheckningen.",
+  "699d9845fb4aed6e": "Använd repots lathe.json, eller den aktuella utcheckningen.",
   "5d846b3658d199c0": "Starta nya trådar i den befintliga arbetsytan.",
   "8026905e4e0749c4": "Ge varje ny tråd en egen utcheckning.",
   "112aa42155af0019": "Fråga före kommandon och filändringar.",
@@ -2731,7 +2731,7 @@
   "5289ecdc32c9f73d": "Visa svaret när agenten är klar.",
   "edb858c509e59378": "Färdiga stycken",
   "4049cded13bd35e9": "Visa varje stycke eller kodblock när det är klart.",
-  "f6b3c2bf9234e3fb": "Använd repots t3.json, eller initiera rekursivt.",
+  "f6b3c2bf9234e3fb": "Använd repots lathe.json, eller initiera rekursivt.",
   "4f2415e4e64f745b": "Rekursivt",
   "ce56f2b3158d3b23": "Initiera även nästlade submoduler.",
   "6da640c1bb806b85": "Bara översta nivån",
@@ -2832,7 +2832,7 @@
   "ed2b58aa84b4ca1c": "Håll vaken medan agenter arbetar",
   "6422aaf10e826a7a": "Hindra datorn från att gå i viloläge medan agenter arbetar. Att stänga locket på en bärbar dator försätter den ändå i viloläge.",
   "b35682794f0edef1": "Anslutningar",
-  "1afd0a56bbebc351": "T3-konto",
+  "1afd0a56bbebc351": "Lathe-konto",
   "d29aa6295b2ed960": "logga in",
   "15368ca423bc9cd5": "logga ut",
   "d84e696bb1658803": "inloggning",
@@ -3422,8 +3422,8 @@
   "334d39ccc4da3883": "Ange värden säkert",
   "60bdf5a1798475b3": "Ange säkert",
   "11635de46626cc0f": "Avböj",
-  "e3254c1ec8eb8f84": "Återkoppling till T3-teamet",
-  "5ee0369029c8e8c9": "Skicka den här rapporten till T3-teamet?",
+  "e3254c1ec8eb8f84": "Återkoppling till Lathe-teamet",
+  "5ee0369029c8e8c9": "Skicka den här rapporten till Lathe-teamet?",
   "b8cf226928423636": "Det här är allt som lämnar din dator. Inget skickas förrän du trycker på Skicka.",
   "840a2c62208b6191": "Ta med konversationen",
   "3edaf4f782a485b3": "Bara den som kan köra agenter på den här datorn kan skicka eller avböja rapporten.",
@@ -3587,7 +3587,7 @@
   "08ace06c89b1257e": "Slutför inloggningen",
   "702686f194689cec": "Fråga inte igen",
   "688280f8a1e75025": "Stäng av",
-  "c5f6aa310d74c0a2": ["Stäng av ", ["server"], " för agenter i T3 Code"],
+  "c5f6aa310d74c0a2": ["Stäng av ", ["server"], " för agenter i Lathe"],
   "2f534072153fe558": "Avstängd",
   "a10f79215faceff5": [["preview"], ", avstängd"],
   "9fe86c1eda93d28b": ["Bilden är inte tillgänglig. ", ["detail"]],
@@ -3608,7 +3608,7 @@
   "6d49600afc9dede2": "Inga meddelanden väntar i kön.",
   "509a461bc24d0107": "Bilagor",
   "7ac271fd763812bc": "Köat meddelande",
-  "b7054b4c036e62ba": "Skickat av T3 Code",
+  "b7054b4c036e62ba": "Skickat av Lathe",
   "79dc8f0e03d92a29": "Redigeras",
   "a4a5a4c55a65e00d": ["Åtgärder för köat meddelande ", ["number"]],
   "30acc752519ca54c": "Skicka nu",
@@ -4427,10 +4427,10 @@
   "ece7c59acc26a52f": "Löser deltan",
   "72ff7998c0bc5796": "Checkar ut filer",
   "f999afca00c8768e": "Har stannat",
-  "59c5fe7cd4fb1a64": [["organization"], " hanterar uppdateringar av T3 Code."],
+  "59c5fe7cd4fb1a64": [["organization"], " hanterar uppdateringar av Lathe."],
   "7447eed7dc069c7a": [
     ["organization"],
-    " hanterar uppdateringar av T3 Code. Bara stabila versioner kan installeras."
+    " hanterar uppdateringar av Lathe. Bara stabila versioner kan installeras."
   ],
   "78f24f0bffc911e5": [["organization"], " begränsar trådar till Övervakat."],
   "3d01047596ba4f86": [["organization"], " begränsar trådar till Godkänn ändringar automatiskt."],
@@ -4445,7 +4445,7 @@
     ["organization"],
     " tillåter inte anslutning från andra enheter."
   ],
-  "c98cfe0fec69c7eb": ["Policyn för ", ["organization"], " tillåter inte T3 Connect."],
+  "c98cfe0fec69c7eb": ["Policyn för ", ["organization"], " tillåter inte Lathe Connect."],
   "ce3cd163937e0408": ["Policyn för ", ["organization"], " tillåter inte webhook-uppgifter."],
   "dd55ffa14363ed2b": [
     "Policyn för ",
@@ -4468,7 +4468,7 @@
   "173fdc5b4643db9d": "Inte installerad på den här datorn.",
   "844111bf06abda7b": "Behöver åtkomst till nyckelringen för att läsa sina cookies.",
   "5200d1e06ba2b6af": "Ingen krypteringsnyckel i nyckelringen. Logga in i webbläsaren en gång och försök sedan igen.",
-  "0992093e87d1b5f3": "Ge T3 Code Full skivåtkomst i Systeminställningar → Integritet och säkerhet och försök sedan igen.",
+  "0992093e87d1b5f3": "Ge Lathe Full skivåtkomst i Systeminställningar → Integritet och säkerhet och försök sedan igen.",
   "0014fd338f658c7e": "Avsluta webbläsaren först så att dess cookie-databas kan läsas.",
   "a9c9b92f663fa340": "Import från den här webbläsaren går inte på den här plattformen.",
   "d8429a8868b599d8": "Systemets nyckelring kunde inte nås. Kontrollera att skrivbordets nyckelring körs och är upplåst och försök sedan igen.",
@@ -7053,9 +7053,9 @@
   "01072a167f10eb08": "Komprimerar…",
   "cd7b04b6cf312a8e": "Komprimerades automatiskt innan cachen gick ut",
   "29996e99c60908c9": "Kontexten komprimerades före sändning",
-  "d4a0723831e2d030": "Länka den här miljön till T3 Connect för en publik URL.",
-  "ede6fdaaf51acc62": "Bara den här datorn kan anropa den här adressen. Länka T3 Connect för en publik URL.",
-  "e6cc8cb833f62248": "Fungerar där den här miljöns adress kan nås, till exempel via Tailscale eller din egen proxy. Länka T3 Connect för en publik URL.",
+  "d4a0723831e2d030": "Länka den här miljön till Lathe Connect för en publik URL.",
+  "ede6fdaaf51acc62": "Bara den här datorn kan anropa den här adressen. Länka Lathe Connect för en publik URL.",
+  "e6cc8cb833f62248": "Fungerar där den här miljöns adress kan nås, till exempel via Tailscale eller din egen proxy. Länka Lathe Connect för en publik URL.",
   "50bf2c8a1914d74d": "Inte längre registrerat på den här servern",
   "ff740b9a85183f7a": "Körs som en del av andra arbetsflöden",
   "3a22d6e521b377c5": "Startas manuellt",
@@ -7091,7 +7091,7 @@
   ],
   "f2364cf2e915fb11": "Kunde inte skapa auktoriseringsbeviset för websocket.",
   "fa218ed09d743bea": "Din molninloggning har ändrats. Logga in igen för att auktorisera miljön.",
-  "128430598fd86014": "Väntar på att inloggningen till T3 Connect ska laddas.",
+  "128430598fd86014": "Väntar på att inloggningen till Lathe Connect ska laddas.",
   "84d2e00915e85ac4": "Kunde inte skapa miljöns auktoriseringsbevis.",
   "bb92b468263bf828": "Kunde inte läsa in miljöns auktoriseringsnyckel.",
   "10a08bee0ec77b65": "Tidsgränsen nåddes när miljöns autentiseringsuppgift skulle förnyas.",
@@ -7101,41 +7101,41 @@
     "."
   ],
   "965368591050aaf0": [
-    "Den här klienten kräver en nyare server. Uppdatera T3 Code på ",
+    "Den här klienten kräver en nyare server. Uppdatera Lathe på ",
     ["host"],
     " för att ansluta."
   ],
   "061db4286660c980": "Den här enheten är offline",
-  "e04c59f5e2c9818d": "Den här enheten läser fortfarande in sin T3 Connect-inloggning",
+  "e04c59f5e2c9818d": "Den här enheten läser fortfarande in sin Lathe Connect-inloggning",
   "bc1e9f13486ec3a5": [["host"], " väntar på att någon ska godkänna den här enheten"],
-  "ca714c280fd9fb42": [["host"], " kör en äldre T3 Code"],
+  "ca714c280fd9fb42": [["host"], " kör en äldre Lathe"],
   "1264a8595d7f54c0": "Den här enhetens klocka går fel",
-  "025d0e14d251330b": [["host"], " är inte länkad till ditt T3 Connect-konto"],
-  "318b7b64526dd225": "T3 Connect returnerade ett fel",
+  "025d0e14d251330b": [["host"], " är inte länkad till ditt Lathe Connect-konto"],
+  "318b7b64526dd225": "Lathe Connect returnerade ett fel",
   "9cb566bb725d2984": ["Tunneln för ", ["host"], " håller fortfarande på att konfigureras"],
-  "f447c27f60071992": ["T3 Connect är inte aktiverat för ", ["host"]],
+  "f447c27f60071992": ["Lathe Connect är inte aktiverat för ", ["host"]],
   "ec84381209552a7a": ["Tunneln för ", ["host"], " är offline"],
-  "27a31885be40ef82": ["Tunneln fungerar, men T3 Code på ", ["host"], " svarade inte"],
-  "c817f119311a99c6": ["T3 Code på ", ["host"], " skickade ett oväntat svar"],
+  "27a31885be40ef82": ["Tunneln fungerar, men Lathe på ", ["host"], " svarade inte"],
+  "c817f119311a99c6": ["Lathe på ", ["host"], " skickade ett oväntat svar"],
   "1eaee247ae41504e": ["Tunneladressen för ", ["host"], " kunde inte slås upp"],
   "e10f24b8aaffb6cc": ["Den säkra anslutningen till tunneln för ", ["host"], " misslyckades"],
   "89afd6fd3f7e1da0": ["Tunneln för ", ["host"], " nekade anslutningen"],
   "b55a208cde6310e5": [["host"], " svarade inte i tid"],
   "0e7c41f9168ff3d4": "Den här enheten kunde inte förbereda anslutningen",
-  "c643e3a66b7053ed": "T3 Connect godtog inte den här enhetens inloggning",
-  "9613d0d772e3691d": "Den här enheten når inte T3 Connect",
+  "c643e3a66b7053ed": "Lathe Connect godtog inte den här enhetens inloggning",
+  "9613d0d772e3691d": "Den här enheten når inte Lathe Connect",
   "8f820ec6dbabefd2": ["Den här enheten når inte tunneln för ", ["host"]],
-  "9489c72e1b9eaa9b": ["T3 Connect kunde inte nå tunneln för ", ["host"]],
-  "0bbe62c6cbd99400": ["T3 Code på ", ["host"], " godtog inte den här enheten"],
-  "e282b34d59b0880e": ["T3 Code på ", ["host"], " svarade inte"],
+  "9489c72e1b9eaa9b": ["Lathe Connect kunde inte nå tunneln för ", ["host"]],
+  "0bbe62c6cbd99400": ["Lathe på ", ["host"], " godtog inte den här enheten"],
+  "e282b34d59b0880e": ["Lathe på ", ["host"], " svarade inte"],
   "b4d3022aeb9a996f": [
     "Öppna Inställningar > Delning och åtkomst på ",
     ["host"],
-    " eller kör `t3 connect status`."
+    " eller kör `lathe connect status`."
   ],
-  "d4eaf44adb2de0f8": "Anslut den här enheten till internet. T3 Code återansluter av sig själv.",
-  "08552abb63854e63": "Vänta en stund. T3 Code försöker igen av sig själv.",
-  "a9aca53a57b13707": "Om den fortsätter att vänta, läs in igen eller starta om T3 Code på den här enheten.",
+  "d4eaf44adb2de0f8": "Anslut den här enheten till internet. Lathe återansluter av sig själv.",
+  "08552abb63854e63": "Vänta en stund. Lathe försöker igen av sig själv.",
+  "a9aca53a57b13707": "Om den fortsätter att vänta, läs in igen eller starta om Lathe på den här enheten.",
   "d8acbd125d2486c5": [
     "Öppna Inställningar > Delning och åtkomst på en enhet som redan är ansluten till ",
     ["host"],
@@ -7149,44 +7149,44 @@
     " och godkänn den här enheten."
   ],
   "047f083c39f5011d": [
-    "Eller kör `t3 auth connect-device approve ",
+    "Eller kör `lathe auth connect-device approve ",
     ["code"],
     "` på ",
     ["host"],
     "."
   ],
-  "33b1f175400de4f4": ["Uppdatera T3 Code på ", ["host"], "."],
+  "33b1f175400de4f4": ["Uppdatera Lathe på ", ["host"], "."],
   "1bac9f2b328d0f1a": [
     "Aktivera automatiskt datum och tid på den här enheten och på ",
     ["host"],
     " och försök sedan igen."
   ],
-  "a62b0674258dc5f5": "Kontrollera att den här enheten är inloggad på samma T3 Connect-konto som värden.",
+  "a62b0674258dc5f5": "Kontrollera att den här enheten är inloggad på samma Lathe Connect-konto som värden.",
   "e84f52534725b98d": [
     "Öppna Inställningar > Delning och åtkomst på ",
     ["host"],
-    " och aktivera T3 Connect."
+    " och aktivera Lathe Connect."
   ],
-  "81684ca8d7ca6bbf": "Vänta en minut. T3 Code försöker igen av sig själv.",
-  "e3140340f4f7ee79": "Vänta några minuter. T3 Code försöker igen av sig själv.",
+  "81684ca8d7ca6bbf": "Vänta en minut. Lathe försöker igen av sig själv.",
+  "e3140340f4f7ee79": "Vänta några minuter. Lathe försöker igen av sig själv.",
   "e3f82d69d5f4af68": "Om det fortsätter att misslyckas, kopiera diagnostiken och rapportera det.",
-  "7abc05cef8b3d900": ["Se till att ", ["host"], " är vaken och att T3 Code körs på den."],
+  "7abc05cef8b3d900": ["Se till att ", ["host"], " är vaken och att Lathe körs på den."],
   "39eb7a38b5f05efa": [
     "Ett VPN eller en Tailscale-exitnod på ",
     ["host"],
     " kan blockera tunneln (port 7844). Stäng av det eller tillåt tunneln."
   ],
-  "a56763037e1858b5": ["Öppna eller starta om T3 Code på ", ["host"], "."],
+  "a56763037e1858b5": ["Öppna eller starta om Lathe på ", ["host"], "."],
   "9bf7e48e6694d2cf": ["Se till att ", ["host"], " är vaken och online."],
-  "0f893843a2967ab5": "Starta om T3 Code på den här enheten.",
+  "0f893843a2967ab5": "Starta om Lathe på den här enheten.",
   "a06bdd94d9a766d7": [
     "Om det fortsätter att misslyckas, ta bort ",
     ["host"],
     " från den här enheten och lägg till den igen."
   ],
-  "1dd3bbde961a7837": "Logga ut från T3 Connect och logga in igen.",
+  "1dd3bbde961a7837": "Logga ut från Lathe Connect och logga in igen.",
   "e074b845dd506894": "Kontrollera den här enhetens internetanslutning.",
-  "0b30dcec159ab8b0": "Ett VPN, en brandvägg eller en annonsblockerare på den här enheten kan blockera T3 Connect.",
+  "0b30dcec159ab8b0": "Ett VPN, en brandvägg eller en annonsblockerare på den här enheten kan blockera Lathe Connect.",
   "78e71c35396e1200": "Ett VPN, en brandvägg eller ett DNS-filter på den här enheten kan blockera tunneln.",
   "1a91e028fcc66d25": "Prova ett annat nätverk eller lägg till en direkt rutt, till exempel en Tailscale-adress.",
   "a13e24621d73dee1": [
@@ -7196,10 +7196,10 @@
     ["host"],
     "."
   ],
-  "7a99d95fa55ab3e0": ["Se till att T3 Code körs på ", ["host"], "."],
+  "7a99d95fa55ab3e0": ["Se till att Lathe körs på ", ["host"], "."],
   "908211dc25baaa25": "Försök igen. Om det fortsätter att misslyckas, kopiera diagnostiken.",
   "febd60fc49e52e52": ["Tunnel för ", ["host"]],
-  "b96e86ff447bd2d4": ["T3 Code på ", ["host"]],
+  "b96e86ff447bd2d4": ["Lathe på ", ["host"]],
   "19525502f7f9d83d": "Orsak",
   "142615b813f083e3": "HTTP-status",
   "5097e97ca9105f0b": "Försök",
@@ -7218,7 +7218,7 @@
     " är inte tillgänglig."
   ],
   "b0f95cc8f6067cc7": [
-    "Den här adressen kör nu en annan T3 Code-installation (",
+    "Den här adressen kör nu en annan Lathe-installation (",
     ["actual"],
     ", inte ",
     ["expected"],
@@ -7245,7 +7245,7 @@
     ],
     ")."
   ],
-  "5cf3fd826bf6ae4b": ["T3 Code på ", ["host"], " var för upptagen för att svara."],
+  "5cf3fd826bf6ae4b": ["Lathe på ", ["host"], " var för upptagen för att svara."],
   "8abbb805af80b2a5": "Uppgifterna för parkopplingen är ogiltiga.",
   "f0d1a3ad1f6a872f": [
     "Den adressen leder till ",
@@ -7256,11 +7256,11 @@
   "78b74c9039fcde9a": "Bara sparade bearer-miljöer kan redigeras.",
   "3aebd53b885b54da": "Den sparade bearer-uppgiften är inte tillgänglig.",
   "4f2e3ea7099222cb": [
-    "Uppdatera T3 Code på ",
+    "Uppdatera Lathe på ",
     ["host"],
     " manuellt; det kan inte uppdatera sig självt."
   ],
-  "6e884dc903f0719b": [["host"], " kom inte tillbaka med en kompatibel version av T3 Code."],
+  "6e884dc903f0719b": [["host"], " kom inte tillbaka med en kompatibel version av Lathe."],
   "967e098b5f1cd486": "Tillgänglig",
   "e5178e2feb17b236": "Ansluter...",
   "fc6c336587b4276a": "Väntar på godkännande på värden",
@@ -7316,7 +7316,7 @@
   "4f334daae8d6f5fd": "Den här webbläsaren kan inte ta emot enhetens WebRTC-ström.",
   "f1b60a28c714227b": "Den här webbläsaren kan inte avkoda Android-strömmen (WebCodecs är inte tillgängligt).",
   "65dacd78e64ee408": "Den här webbläsaren kan inte avkoda enhetens ström (WebCodecs är inte tillgängligt).",
-  "3271eb98845b0d87": "Din DNS eller brandvägg kanske blockerar T3 Connect. Prova ett annat nätverk, till exempel ett annat wifi eller mobildata.",
+  "3271eb98845b0d87": "Din DNS eller brandvägg kanske blockerar Lathe Connect. Prova ett annat nätverk, till exempel ett annat wifi eller mobildata.",
   "6fe2a1d2cdd2b639": "Den kan vara överbelastad, i viloläge eller utanför nätverket.",
   "94bf1f38fc8b649e": [["host"], " bekräftade inte meddelandet inom 60 sekunder."],
   "43f8b64a91308514": "Git-URL",
@@ -7351,9 +7351,9 @@
   "c0f95819f7b40c4a": "Reläet avvisade den autentiserade begäran.",
   "d97bd3895f42af39": "Reläet avvisade ett utgånget bevis för miljölänken.",
   "ef1c3cc4ca798ef0": ["Reläet avvisade beviset för miljölänken (", ["reason"], ")."],
-  "23328fdf1f7a049f": "Reläet har ingen aktiv länk för den här miljön. Om den avregistrerades från T3 Connect, länka den igen på den datorn.",
-  "99124040c669acec": "Miljöns T3 Connect-tunnel håller fortfarande på att konfigureras.",
-  "0e40537f352a4962": "Den här miljön är bara länkad för att publicera agentaktivitet, så den kan inte ta emot anslutningar. Öppna Inställningar > Delning och åtkomst på den datorn och aktivera T3 Connect.",
+  "23328fdf1f7a049f": "Reläet har ingen aktiv länk för den här miljön. Om den avregistrerades från Lathe Connect, länka den igen på den datorn.",
+  "99124040c669acec": "Miljöns Lathe Connect-tunnel håller fortfarande på att konfigureras.",
+  "0e40537f352a4962": "Den här miljön är bara länkad för att publicera agentaktivitet, så den kan inte ta emot anslutningar. Öppna Inställningar > Delning och åtkomst på den datorn och aktivera Lathe Connect.",
   "0185144978496216": ["Reläet avvisade miljöns anslutningsbegäran (", ["reason"], ")."],
   "7862e9408c2e2094": "Reläet avvisade miljöns anslutningsbegäran.",
   "a7ae4d73f8f95762": ["Reläet kunde inte nå miljöns slutpunkt (", ["reason"], ")."],
@@ -7370,7 +7370,7 @@
   "b2b9bea8b3f81b3b": [
     "Reläet nekade länken: kontot har redan sitt maximala antal på ",
     ["maxTunnels"],
-    " hanterade tunnlar. Ta bort länken till en miljö, eller länka ett betalt T3 Chat-konto i kontoinställningarna för T3 Connect på webben eller i skrivbordsappen. Pro höjer standardgränsen till ",
+    " hanterade tunnlar. Ta bort länken till en miljö, eller länka ett betalt T3 Chat-konto i kontoinställningarna för Lathe Connect på webben eller i skrivbordsappen. Pro höjer standardgränsen till ",
     ["pro"],
     " och Premier till ",
     ["premier"],
@@ -7390,7 +7390,7 @@
   "95690dfe04bff138": ["Reläet råkade ut för ett internt fel (", ["reason"], ")."],
   "451052f59781a678": "Reläet fick timeout innan begäran var klar (HTTP 504). Försök igen om några minuter. Om det fortsätter att misslyckas, kopiera spårnings-ID:t när du rapporterar det.",
   "cd1b7f7fe4209f60": ["Reläet returnerade en oväntad HTTP ", ["status"], "."],
-  "7f80437478e24217": "Har varit offline ett tag, så dess T3 Connect-tunnel togs bort. Starta T3 Code på den datorn och uppdatera till den senaste versionen för att återansluta.",
+  "7f80437478e24217": "Har varit offline ett tag, så dess Lathe Connect-tunnel togs bort. Starta Lathe på den datorn och uppdatera till den senaste versionen för att återansluta.",
   "2047a3b7ca77f365": "Kunde inte läsa in reläets DPoP-bevisnyckel.",
   "9516251633488486": "Tidsgränsen nåddes vid utbyte av reläets DPoP-åtkomsttoken.",
   "1860144bdea16f13": "Tidsgränsen nåddes vid listning av reläets miljöer.",
@@ -7441,14 +7441,14 @@
   "732a89aba392f0e2": "Reläet beviljade oväntade omfång för DPoP-åtkomsttoken.",
   "5f452876d6f22e93": "Kunde inte skapa DPoP-bevis för relätoken.",
   "5ccb5d6ac62fb4c4": "Kunde inte skapa DPoP-bevis för relä-begäran.",
-  "a2cb23e6ee44992e": "Kunde inte hämta sessionstoken för T3 Connect.",
-  "d2a1530393d6a4e8": "Tidsgränsen nåddes när sessionstoken för T3 Connect skulle hämtas.",
-  "578202bde40213ac": "Sessionstoken för T3 Connect är inte tillgänglig.",
-  "2c42b5b1455382aa": "Logga in på T3 Connect innan du avregistrerar en miljö.",
-  "41782b2a968ebbb4": "Logga in på T3 Connect innan du länkar T3 Chat.",
-  "34da34d55a93fec8": "Logga in på T3 Connect innan du tar bort länken till T3 Chat.",
-  "9e465c26b5b80358": "Logga in på T3 Connect innan du läser in reläets data.",
-  "579e3fd6fdcb9d51": "Kunde inte läsa in data från T3 Connect.",
+  "a2cb23e6ee44992e": "Kunde inte hämta sessionstoken för Lathe Connect.",
+  "d2a1530393d6a4e8": "Tidsgränsen nåddes när sessionstoken för Lathe Connect skulle hämtas.",
+  "578202bde40213ac": "Sessionstoken för Lathe Connect är inte tillgänglig.",
+  "2c42b5b1455382aa": "Logga in på Lathe Connect innan du avregistrerar en miljö.",
+  "41782b2a968ebbb4": "Logga in på Lathe Connect innan du länkar T3 Chat.",
+  "34da34d55a93fec8": "Logga in på Lathe Connect innan du tar bort länken till T3 Chat.",
+  "9e465c26b5b80358": "Logga in på Lathe Connect innan du läser in reläets data.",
+  "579e3fd6fdcb9d51": "Kunde inte läsa in data från Lathe Connect.",
   "3d04fa76db44a4c8": ["Den här anslutningen kräver ", ["scope"], "."],
   "849d98121b8e81c5": [["host"], " är inte ansluten."],
   "0521142bfed308ba": [
@@ -7493,7 +7493,7 @@
     ]
   ],
   "5906e2d9c2a37c35": ["”", ["name"], "” överskrider gränsen på ", ["size"], " för bilagor."],
-  "c25a73df0f2ad9be": "Kunde inte nå den miljön via T3 Connect med det här kontot.",
+  "c25a73df0f2ad9be": "Kunde inte nå den miljön via Lathe Connect med det här kontot.",
   "2cab5cc58b8bf952": "Versionerna av enhetsverktygen har inte kontrollerats.",
   "faf9a54c3da0cfa0": "Enhetshubb",
   "dd60f32ec278b01d": "Agentverktyg",
@@ -7512,7 +7512,7 @@
   "805d4132c9755233": "Versionerna har inte kontrollerats. Återanslut värden och kontrollera versionerna.",
   "ee8f10f9673d9aa2": "Uppdatering väntar. Nödvändiga verktyg installeras automatiskt nästa gång de används. Värden behöver nätverksåtkomst; en äldre installation används inte som reserv.",
   "97ecf466ac79272d": "Nödvändiga verktyg installeras automatiskt när de behövs. Att kontrollera versioner installerar eller startar ingenting.",
-  "bbbefa11fc9e7955": "Den här miljöns T3-server väljer versioner av enhetsverktygen för sig själv och sina SSH-värdar. Uppdatera den servern för att få nyare verktygsversioner; att bara uppdatera webbläsaren eller mobilappen uppdaterar inte en fjärrserver.",
+  "bbbefa11fc9e7955": "Den här miljöns Lathe-server väljer versioner av enhetsverktygen för sig själv och sina SSH-värdar. Uppdatera den servern för att få nyare verktygsversioner; att bara uppdatera webbläsaren eller mobilappen uppdaterar inte en fjärrserver.",
   "eb6ece736b73c30b": "Ingen DPoP-signerare finns för att auktorisera miljöbegäran.",
   "1cc3606699b32265": "Kunde inte skapa auktoriseringsbeviset för miljöbegäran.",
   "b99d23b1147d1483": "Ingen auktoriseringstjänst för reläet finns för miljöbegäran.",
@@ -7758,12 +7758,12 @@
   "94e485621988ab44": ["Sökväg: ", ["path"]],
   "ff56417bdb195448": ["Miljö: ", ["environment"]],
   "d4c2ae84e841347e": ["Det här tar bort ", ["count"], " grupperade projektposter."],
-  "ea3961c00fae83cd": "De trådarna och eventuella arkiverade trådar tas bort från T3 Code. Leverantörssessioner behålls.",
-  "0cdf698e9e76fe41": "Eventuella arkiverade trådar tas bort från T3 Code. Leverantörssessioner behålls.",
+  "ea3961c00fae83cd": "De trådarna och eventuella arkiverade trådar tas bort från Lathe. Leverantörssessioner behålls.",
+  "0cdf698e9e76fe41": "Eventuella arkiverade trådar tas bort från Lathe. Leverantörssessioner behålls.",
   "bebcd316dae945d9": "Det här tar bara bort projektposterna, inte filerna på disken.",
   "35dbd4fa0d95b57e": "Andra poster i det här grupperade projektet påverkas inte.",
   "0e54bead1984a4c7": "Den här åtgärden kan inte ångras.",
-  "f0c9670c92ee89f0": "Den här miljösessionen är inte längre giltig (invalid_credential). Uppdatera sidan eller avsluta och öppna T3 Code igen.",
+  "f0c9670c92ee89f0": "Den här miljösessionen är inte längre giltig (invalid_credential). Uppdatera sidan eller avsluta och öppna Lathe igen.",
   "f35ed412353e4761": "Miljön svarade inte på PR-begäran.",
   "fbd8f6c6e68baa18": "Miljön togs bort.",
   "d08ccb18ce9f350f": "Miljöns HTTP-anslutning är inte klar.",
@@ -7981,7 +7981,7 @@
   "86fd5e56fce46f08": "Konfigurerad hook",
   "983f531acc51c3c2": "Varför får jag den här frågan?",
   "2f74dfe54d8347e3": "Full åtkomst hoppar över godkännanden, men en fråga-regel i agentens egna inställningar matchar den här åtgärden, så den frågar ändå. Ta bort eller begränsa regeln för att slippa de här frågorna.",
-  "613b12d302c0a1d3": "Full åtkomst hoppar över godkännanden, men agenten stannar ändå för några egna säkerhetskontroller som ingen inställning kan hoppa över, till exempel en radering vars sökväg den inte kan verifiera. T3 Code kan inte stänga av dem, så kontrollera begäran och godkänn den om den är vad du väntar dig.",
+  "613b12d302c0a1d3": "Full åtkomst hoppar över godkännanden, men agenten stannar ändå för några egna säkerhetskontroller som ingen inställning kan hoppa över, till exempel en radering vars sökväg den inte kan verifiera. Lathe kan inte stänga av dem, så kontrollera begäran och godkänn den om den är vad du väntar dig.",
   "1c7d050a23500052": [
     [
       "count",
@@ -8762,12 +8762,12 @@
       "status",
       "select",
       {
-        "completed": "Skapade T3-trådar",
-        "declined": "Avböjde att skapa T3-trådar",
-        "failed": "Kunde inte skapa T3-trådar",
-        "inProgress": "Skapar T3-trådar",
-        "other": "Skapar T3-trådar",
-        "stopped": "Slutade skapa T3-trådar"
+        "completed": "Skapade Lathe-trådar",
+        "declined": "Avböjde att skapa Lathe-trådar",
+        "failed": "Kunde inte skapa Lathe-trådar",
+        "inProgress": "Skapar Lathe-trådar",
+        "other": "Skapar Lathe-trådar",
+        "stopped": "Slutade skapa Lathe-trådar"
       }
     ]
   ],
@@ -8776,12 +8776,12 @@
       "status",
       "select",
       {
-        "completed": "Startade en T3-tråd",
-        "declined": "Avböjde att starta en T3-tråd",
-        "failed": "Kunde inte starta en T3-tråd",
-        "inProgress": "Startar en T3-tråd",
-        "other": "Startar en T3-tråd",
-        "stopped": "Slutade starta en T3-tråd"
+        "completed": "Startade en Lathe-tråd",
+        "declined": "Avböjde att starta en Lathe-tråd",
+        "failed": "Kunde inte starta en Lathe-tråd",
+        "inProgress": "Startar en Lathe-tråd",
+        "other": "Startar en Lathe-tråd",
+        "stopped": "Slutade starta en Lathe-tråd"
       }
     ]
   ],
@@ -8790,12 +8790,12 @@
       "status",
       "select",
       {
-        "completed": "Listade T3-trådar",
-        "declined": "Avböjde att lista T3-trådar",
-        "failed": "Kunde inte lista T3-trådar",
-        "inProgress": "Listar T3-trådar",
-        "other": "Listar T3-trådar",
-        "stopped": "Slutade lista T3-trådar"
+        "completed": "Listade Lathe-trådar",
+        "declined": "Avböjde att lista Lathe-trådar",
+        "failed": "Kunde inte lista Lathe-trådar",
+        "inProgress": "Listar Lathe-trådar",
+        "other": "Listar Lathe-trådar",
+        "stopped": "Slutade lista Lathe-trådar"
       }
     ]
   ],
@@ -8804,12 +8804,12 @@
       "status",
       "select",
       {
-        "completed": "Läste en T3-tråd",
-        "declined": "Avböjde att läsa en T3-tråd",
-        "failed": "Kunde inte läsa en T3-tråd",
-        "inProgress": "Läser en T3-tråd",
-        "other": "Läser en T3-tråd",
-        "stopped": "Slutade läsa en T3-tråd"
+        "completed": "Läste en Lathe-tråd",
+        "declined": "Avböjde att läsa en Lathe-tråd",
+        "failed": "Kunde inte läsa en Lathe-tråd",
+        "inProgress": "Läser en Lathe-tråd",
+        "other": "Läser en Lathe-tråd",
+        "stopped": "Slutade läsa en Lathe-tråd"
       }
     ]
   ],
@@ -8818,12 +8818,12 @@
       "status",
       "select",
       {
-        "completed": "Skickade till en T3-tråd",
-        "declined": "Avböjde att skicka till en T3-tråd",
-        "failed": "Kunde inte skicka till en T3-tråd",
-        "inProgress": "Skickar till en T3-tråd",
-        "other": "Skickar till en T3-tråd",
-        "stopped": "Slutade skicka till en T3-tråd"
+        "completed": "Skickade till en Lathe-tråd",
+        "declined": "Avböjde att skicka till en Lathe-tråd",
+        "failed": "Kunde inte skicka till en Lathe-tråd",
+        "inProgress": "Skickar till en Lathe-tråd",
+        "other": "Skickar till en Lathe-tråd",
+        "stopped": "Slutade skicka till en Lathe-tråd"
       }
     ]
   ],
@@ -8832,12 +8832,12 @@
       "status",
       "select",
       {
-        "completed": "Väntade på en T3-tråd",
-        "declined": "Avböjde att vänta på en T3-tråd",
-        "failed": "Kunde inte vänta på en T3-tråd",
-        "inProgress": "Väntar på en T3-tråd",
-        "other": "Väntar på en T3-tråd",
-        "stopped": "Slutade vänta på en T3-tråd"
+        "completed": "Väntade på en Lathe-tråd",
+        "declined": "Avböjde att vänta på en Lathe-tråd",
+        "failed": "Kunde inte vänta på en Lathe-tråd",
+        "inProgress": "Väntar på en Lathe-tråd",
+        "other": "Väntar på en Lathe-tråd",
+        "stopped": "Slutade vänta på en Lathe-tråd"
       }
     ]
   ],
@@ -8874,12 +8874,12 @@
       "status",
       "select",
       {
-        "completed": "Begärde avbrott av en T3-tråd",
-        "declined": "Avböjde att avbryta en T3-tråd",
-        "failed": "Kunde inte avbryta en T3-tråd",
-        "inProgress": "Avbryter en T3-tråd",
-        "other": "Avbryter en T3-tråd",
-        "stopped": "Slutade försöka avbryta en T3-tråd"
+        "completed": "Begärde avbrott av en Lathe-tråd",
+        "declined": "Avböjde att avbryta en Lathe-tråd",
+        "failed": "Kunde inte avbryta en Lathe-tråd",
+        "inProgress": "Avbryter en Lathe-tråd",
+        "other": "Avbryter en Lathe-tråd",
+        "stopped": "Slutade försöka avbryta en Lathe-tråd"
       }
     ]
   ],
@@ -9532,12 +9532,12 @@
       "status",
       "select",
       {
-        "completed": "Uppdaterade T3-trådens metadata",
-        "declined": "Avböjde att uppdatera T3-trådens metadata",
-        "failed": "Kunde inte uppdatera T3-trådens metadata",
-        "inProgress": "Uppdaterar T3-trådens metadata",
-        "other": "Uppdaterar T3-trådens metadata",
-        "stopped": "Slutade uppdatera T3-trådens metadata"
+        "completed": "Uppdaterade Lathe-trådens metadata",
+        "declined": "Avböjde att uppdatera Lathe-trådens metadata",
+        "failed": "Kunde inte uppdatera Lathe-trådens metadata",
+        "inProgress": "Uppdaterar Lathe-trådens metadata",
+        "other": "Uppdaterar Lathe-trådens metadata",
+        "stopped": "Slutade uppdatera Lathe-trådens metadata"
       }
     ]
   ],
@@ -9984,9 +9984,9 @@
   "db5c97ba37b447fc": "Visa relä",
   "ab1791be94df42b5": "Granska anslutningen för det hanterade reläet.",
   "c4753af3e09f2b90": "Hantera relä",
-  "b04b7e8f2624fd57": "Ändra reläinställningar eller koppla från T3 Connect.",
+  "b04b7e8f2624fd57": "Ändra reläinställningar eller koppla från Lathe Connect.",
   "131302c65dab486f": "Konfigurera relä (admin)",
-  "90e492552a8f307b": "Konfigurera eller ersätt T3 Connect, inklusive dess betrodda utfärdare av parkopplingsuppgifter.",
+  "90e492552a8f307b": "Konfigurera eller ersätt Lathe Connect, inklusive dess betrodda utfärdare av parkopplingsuppgifter.",
   "b71c623f6b725126": "Anslut till den här miljön för att se den här sessionens behörigheter.",
   "e15223b5e89cdd51": "Den här miljön godtog inte din session. Anslut igen för att försöka på nytt.",
   "599f8a0035749616": "Kunde inte verifiera dina behörigheter. Försöker igen automatiskt.",
@@ -10014,16 +10014,16 @@
   "df963f90af6f3a04": [
     "Den här prompten är längre än ",
     ["maxLength"],
-    " tecken, så T3 Code öppnade den inte."
+    " tecken, så Lathe öppnade den inte."
   ],
-  "97e65dfa69f1b437": "Den här prompten innehöll bara dolda tecken, så den kan vara skadlig. T3 Code öppnade den inte.",
-  "c156bab15c5ac0fb": "Den här länken pekar på en pull request som T3 Code inte kan läsa.",
+  "97e65dfa69f1b437": "Den här prompten innehöll bara dolda tecken, så den kan vara skadlig. Lathe öppnade den inte.",
+  "c156bab15c5ac0fb": "Den här länken pekar på en pull request som Lathe inte kan läsa.",
   "7e2a2a42f64ae9aa": "Den här länken har ingen prompt.",
-  "309451dc853b88f3": "Den här länken pekar på ett repo som T3 Code inte kan läsa.",
+  "309451dc853b88f3": "Den här länken pekar på ett repo som Lathe inte kan läsa.",
   "370400bdbf5abc66": [
     "När du stoppar skickar ",
     ["environment"],
-    " inspelningen till OpenRouter. OpenRouter väljer vem som kör din modell. T3 begär att ingen data sparas; ditt OpenRouter-konto kan tillåta lagring av säkerhetsskäl."
+    " inspelningen till OpenRouter. OpenRouter väljer vem som kör din modell. Lathe begär att ingen data sparas; ditt OpenRouter-konto kan tillåta lagring av säkerhetsskäl."
   ],
   "3dddfb8a85fbfab9": [
     "När du stoppar skickar ",
@@ -10068,15 +10068,15 @@
   "40c8e225eed10ca7": "Uppdatera en schemalagd uppgift",
   "0e50139ae52e8574": "Ta bort en schemalagd uppgift",
   "426e688beafeafb5": "Be om en hemlighet",
-  "2f3c19bd31330c00": "Skapa T3-trådar",
-  "2467850739c968f3": "Starta en T3-tråd",
-  "b0260eb29d596722": "Lista T3-trådar",
-  "8b3615cbcfe62c1f": "Läs en T3-tråd",
-  "14468aa87bbf3562": "Skicka till en T3-tråd",
-  "a70b9398187b3245": "Vänta på en T3-tråd",
+  "2f3c19bd31330c00": "Skapa Lathe-trådar",
+  "2467850739c968f3": "Starta en Lathe-tråd",
+  "b0260eb29d596722": "Lista Lathe-trådar",
+  "8b3615cbcfe62c1f": "Läs en Lathe-tråd",
+  "14468aa87bbf3562": "Skicka till en Lathe-tråd",
+  "a70b9398187b3245": "Vänta på en Lathe-tråd",
   "6c0f36e93d8e8707": "Stoppa ett arbetsflöde",
   "ad9eee7524568002": "Uppdatera bakgrundsväntan",
-  "1b851bfcc304b1ef": "Avbryt en T3-tråd",
+  "1b851bfcc304b1ef": "Avbryt en Lathe-tråd",
   "c2df5bdda884d8bc": "Lämna över tråden till en git-worktree",
   "d27ed5407327d529": "Hämta trådens worktree-status",
   "fc504215ae399b8d": "Hämta förhandsvisningswebbläsarens status",
@@ -10123,7 +10123,7 @@
   "b8f026420851a65e": "Sök i trådinnehåll",
   "5f92fd5ae0997594": "Läs trådöverföringar",
   "51dba0dc3fafe4af": "Organisera en tråd",
-  "76b5b97b228d7933": "Uppdatera T3-trådens metadata",
+  "76b5b97b228d7933": "Uppdatera Lathe-trådens metadata",
   "bfe15d7f26aa7012": "Lista arbetsytans grenar",
   "509b376752a0aaac": "Lista förhandsvisningsflikar",
   "289a225a6b746ff3": "Stäng en förhandsvisningsflik",
@@ -10269,7 +10269,7 @@
   "359a378d204fef31": "Dev",
   "5d4dcc8a1fbee6bf": "Förhandsversion",
   "72204cfcf2944f48": "Mobil kontrollyta för dina aktiva kodmiljöer",
-  "67de773777341bd9": "T3 Code, trådar",
+  "67de773777341bd9": "Lathe, trådar",
   "fef8fba3d31d6e90": ["Försök ladda upp ", ["name"], " igen"],
   "c487d01b5d9e8bf4": ["Laddar upp ", ["name"], ", ", ["percent"], " %"],
   "b7fc3c8b11777d62": ["Öppna ", ["name"]],
@@ -10956,7 +10956,7 @@
       "t": "s"
     }
   },
-  "e4e9084f0223da7d": "Hjälper T3 Code-teamet att åtgärda anslutningsproblem. Spårningar innehåller tider, feltyper, ett ID för den här appsessionen och appversionen, aldrig dina trådar, prompter eller din kod. Du kan ändra det under Inställningar > Om T3 Code > Diagnostik.",
+  "e4e9084f0223da7d": "Hjälper Lathe-teamet att åtgärda anslutningsproblem. Spårningar innehåller tider, feltyper, ett ID för den här appsessionen och appversionen, aldrig dina trådar, prompter eller din kod. Du kan ändra det under Inställningar > Om Lathe > Diagnostik.",
   "303f9e0e53a6ce33": ["Åtgärder för ", ["environment"]],
   "380ac33a4ff9f22e": "Läser in miljöer",
   "5db99c0d6e154509": "Anslutningar på den här enheten hanteras i Inställningar.",
@@ -11006,7 +11006,7 @@
   "e80d10c59666ab65": [
     "Skapa en parkopplingskod på ",
     ["environment"],
-    ", i dess Inställningar → Delning och åtkomst eller med `t3 auth pairing create`, och ange den här."
+    ", i dess Inställningar → Delning och åtkomst eller med `lathe auth pairing create`, och ange den här."
   ],
   "7faad0b047fe4aa9": "Skanna QR-kod",
   "b39cfcc77695cca9": "Eller ange den",
@@ -11120,11 +11120,11 @@
   "dd6e248f96410b13": [
     "När appen ansluter till en dator via ",
     ["product"],
-    " skickar den hur lång tid varje steg tog, feltypen, ett ID för den här appsessionen och appversionen till T3 Code-teamet. Spårningar innehåller aldrig dina trådar, prompter eller din kod."
+    " skickar den hur lång tid varje steg tog, feltypen, ett ID för den här appsessionen och appversionen till Lathe-teamet. Spårningar innehåller aldrig dina trådar, prompter eller din kod."
   ],
   "93eb8ae0bf209025": "Läser kraschloggen…",
   "4429ccae147b2b2f": "Klistra in rapporten i ett GitHub-ärende. Den innehåller appversionen, JavaScript-felmeddelandet och komponentstacken. Felmeddelanden kan citera värden från appen, så läs igenom den innan du delar den.",
-  "84f3ed82010d7bfa": "När appen kraschar eller stöter på ett fel skickas felmeddelandet, stackspårningen, appversionen samt enhetsmodell och OS-version till T3 Code-teamet. Varje start skickar också starttider. Rapporterna har ett slumpmässigt id för den här installationen.",
+  "84f3ed82010d7bfa": "När appen kraschar eller stöter på ett fel skickas felmeddelandet, stackspårningen, appversionen samt enhetsmodell och OS-version till Lathe-teamet. Varje start skickar också starttider. Rapporterna har ett slumpmässigt id för den här installationen.",
   "1dd993097b000338": "Kunde inte visa diffen",
   "9f5803fbf9c4c9f2": "Försök läsa in diff-vyn igen.",
   "6303d25312581389": "Försök med diffen igen",
@@ -12053,7 +12053,7 @@
   "c8c52fccfab3ed12": "Inaktiva dagar",
   "bd1801b4c1402c9f": "Standardvärdena för automatisk markering som klar skiljer sig åt",
   "a39859173ceced06": "Fäll in arbetande och övervakande trådar i avsnittet Arbetar. De återvänder överst i listan när de behöver dig. När detta är på sorteras aktiva trådar efter tid och kan inte flyttas.",
-  "3ffa2253b29258ff": "Rapporter skickas till T3-teamet. En rapport du ber om visas för dig först i ett kort med en översikt över de senaste omgångarna. Slå på Ta med konversationen där för att lägga till meddelandena från de omgångar rapporten gäller.",
+  "3ffa2253b29258ff": "Rapporter skickas till Lathe-teamet. En rapport du ber om visas för dig först i ett kort med en översikt över de senaste omgångarna. Slå på Ta med konversationen där för att lägga till meddelandena från de omgångar rapporten gäller.",
   "dd96626316161779": ["Ladda ned ", ["model"], "?"],
   "99efdf5c165f63db": [
     ["environment"],
@@ -12218,7 +12218,7 @@
   ],
   "cd33167e7c49cac0": "Åtgärden kräver en sparad tråd.",
   "bd011a70a5d3a000": "Kunde inte pulla",
-  "d40429383875ea06": "Skicka den här rapporten till T3-teamet?",
+  "d40429383875ea06": "Skicka den här rapporten till Lathe-teamet?",
   "bddfc683c21e1362": "Det här är allt som lämnar din dator. Inget skickas förrän du trycker på Skicka.",
   "bf19826f81484328": "Ta med konversationen",
   "ddb7e6f8ce99e657": "Bara den som kan köra agenter på den här datorn kan skicka eller avböja rapporten.",
@@ -12991,7 +12991,7 @@
   ],
   "1f8486f9b5a75976": "Kunde inte spara användningsåtkomst",
   "411d9136c9e0dae3": "Visa agenternas användning?",
-  "b5aa15dd5ac97679": "T3 Code läser det här från varje agent, i hela systemet. Välj vilka agenter du tillåter.",
+  "b5aa15dd5ac97679": "Lathe läser det här från varje agent, i hela systemet. Välj vilka agenter du tillåter.",
   "16d1331d666983ae": "Du kan ändra detta för varje agent under Inställningar → Leverantörer på webben eller i skrivbordsappen.",
   "20b2af0ee024aed5": [["environment"], " · ", ["detail"]],
   "a4620bf76d66be52": "Tillåt",
@@ -13164,7 +13164,7 @@
   "c43ff42b3f7fabea": "Döljer dikteringskontroller",
   "6cd19936ba9f9f89": "Försök diktera igen",
   "136e886dfbe5951a": "Röstinspelaren är inte redo. Försök igen.",
-  "d9c14ba1ee28486c": "Uppdatera T3 Code för att transkribera i en miljö.",
+  "d9c14ba1ee28486c": "Uppdatera Lathe för att transkribera i en miljö.",
   "60fbd9ca94b40a70": ["Skäl för ", ["title"]],
   "5609160185fd6322": [
     "frågade",
@@ -13445,7 +13445,7 @@
   "d94081fe7365f85b": "Det gick inte att lägga till datorn:",
   "a91876ba6f77c9da": "Det gick inte att avvisa datorn.",
   "9d4f6d521e23b390": "Det gick inte att avvisa datorn:",
-  "724075e7ea5ad898": "Logga in på T3 Connect innan du lägger till eller avvisar en dator.",
+  "724075e7ea5ad898": "Logga in på Lathe Connect innan du lägger till eller avvisar en dator.",
   "53d86c6c1d6bd54c": "Lägg bara till den om datorn visar den här koden.",
   "ed5a32eddd489a9d": "Väntar på att datorn ansluter",
   "60886391b6fa0380": "Nyckeln i begäran matchar inte. Avvisa den.",
@@ -13472,14 +13472,14 @@
   "d026e4c5624bd14c": ["Fäst ", ["title"]],
   "4b3c32488aeb6888": ["Den här enhetens session på ", ["host"], " har gått ut"],
   "4f999b756625e3c9": ["Den här enhetens åtkomst till ", ["host"], " har återkallats"],
-  "00e7af818f90a34c": ["T3 Code på ", ["host"], " tog inte emot den här enhetens inloggning"],
-  "05b0fb73413bbd8a": "T3 Connect avvisade den här enhetens inloggningsbevis",
-  "b79f327a872cd662": ["T3 Code på ", ["host"], " avvisade den här enhetens inloggningsbevis"],
+  "00e7af818f90a34c": ["Lathe på ", ["host"], " tog inte emot den här enhetens inloggning"],
+  "05b0fb73413bbd8a": "Lathe Connect avvisade den här enhetens inloggningsbevis",
+  "b79f327a872cd662": ["Lathe på ", ["host"], " avvisade den här enhetens inloggningsbevis"],
   "99764ff16fb386f2": ["Den här enheten har inte behörighet att komma åt ", ["host"]],
   "5d3ecfe66866015f": [
     "Den här enhetens session på ",
     ["host"],
-    " har gått ut. Försök igen, eller logga ut från T3 Connect och logga in igen."
+    " har gått ut. Försök igen, eller logga ut från Lathe Connect och logga in igen."
   ],
   "296de0abdaad2844": [
     "Den här enhetens session på ",
@@ -13509,7 +13509,7 @@
     ["host"],
     "."
   ],
-  "60f7e42982e743ba": "Försök igen. Om det fortsätter att misslyckas, logga ut från T3 Connect och logga in igen.",
+  "60f7e42982e743ba": "Försök igen. Om det fortsätter att misslyckas, logga ut från Lathe Connect och logga in igen.",
   "f6b8265f592c9ff9": [
     "Försök igen. Om det fortsätter att misslyckas, kontrollera eventuella proxys mellan den här enheten och ",
     ["host"],
@@ -13518,7 +13518,7 @@
   "8088988646bb7e96": [
     "Den här enhetens inloggning till ",
     ["host"],
-    " ger inte den åtkomst som krävs. Försök igen, eller logga ut från T3 Connect och logga in igen."
+    " ger inte den åtkomst som krävs. Försök igen, eller logga ut från Lathe Connect och logga in igen."
   ],
   "be9c037310085460": [
     "Den här enhetens inloggning till ",
@@ -13528,9 +13528,9 @@
     " som ger de behörigheter som behövs."
   ],
   "e61fe0afdda33c30": [
-    "T3 Code på ",
+    "Lathe på ",
     ["host"],
-    " godtog inte den här enhetens inloggning. Försök igen, eller logga ut från T3 Connect och logga in igen."
+    " godtog inte den här enhetens inloggning. Försök igen, eller logga ut från Lathe Connect och logga in igen."
   ],
   "57b997ea239b01eb": "Miljön tog inte emot några autentiseringsuppgifter för den här begäran.",
   "4e35f20768655e8d": "Miljösessionen har gått ut.",
@@ -13605,7 +13605,7 @@
   "06159fe223ae0433": "Hoppa över kodblock",
   "95be9183d2878d55": "Stoppa förhandsvisningen",
   "92d17671e6a4dff8": "Spela upp förhandsvisning",
-  "aae9d04f104e7794": "Det här är T3 Code. Agentens svar är redo att läsas upp.",
+  "aae9d04f104e7794": "Det här är Lathe. Agentens svar är redo att läsas upp.",
   "8ed56457c94b3078": "Körs på den valda miljön, så svar läses upp utan att lämna den.",
   "635dac88b4f0e978": ["Avbryt nedladdningen av ", ["name"]],
   "f3df412f1662e110": [["percent"], " % nedladdat"],
@@ -13832,23 +13832,23 @@
   "56ef974c72b05473": "Ta foto",
   "b3e9819921187846": "Det gick inte att öppna kameran.",
   "ee904ce2d9eb12e8": "Det gick inte att läsa in den här bilden.",
-  "9ff8a38443b227fe": "Tillåt T3 Code att lägga till bilder i Inställningar.",
+  "9ff8a38443b227fe": "Tillåt Lathe att lägga till bilder i Inställningar.",
   "9cbfb8fc9be6b579": ["Bevakar pull requests ", ["references"]],
   "8aa9ad39cfb09049": "Reläet begränsar uppdateringar av agentaktivitet från den här miljön.",
-  "c5fc3e06fd4e7cc8": "Bara en adress som T3 Connect hittat kan parkopplas direkt.",
+  "c5fc3e06fd4e7cc8": "Bara en adress som Lathe Connect hittat kan parkopplas direkt.",
   "3706b4712aa54731": "Anslut till den här miljön innan du parkopplar direkt.",
-  "7206d6a7c316a16f": "Uppdatera T3 Code i den här miljön för att parkoppla direkt.",
+  "7206d6a7c316a16f": "Uppdatera Lathe i den här miljön för att parkoppla direkt.",
   "2f27f3ecb9bf8c15": ["Miljön kunde inte utfärda en parkopplingskod: ", ["cause"]],
   "fdf05ae83a79abfe": "Den här miljön är inte längre sparad.",
   "515cd49a93147b17": "Den här enheten kunde inte signera parkopplingsbegäran.",
   "e0714695efb14842": "hittades automatiskt",
   "ef47854ab3206640": "Parkopplar…",
   "38d7dab5d4d934bd": "Parkoppla direkt",
-  "083ebf01950f2521": "Anslut till den här miljön via T3 Connect innan du parkopplar direkt.",
-  "e9c543556dda9f7e": "Du loggade ut från T3 Connect under parkopplingen.",
+  "083ebf01950f2521": "Anslut till den här miljön via Lathe Connect innan du parkopplar direkt.",
+  "e9c543556dda9f7e": "Du loggade ut från Lathe Connect under parkopplingen.",
   "7277ba8fdbec9bf4": "parkopplad direkt",
   "e5b172ccc7d67441": "Parkopplad direkt",
-  "9586b3085bc6b301": "Tas bort när du loggar ut från T3 Connect eller byter konto.",
+  "9586b3085bc6b301": "Tas bort när du loggar ut från Lathe Connect eller byter konto.",
   "5a6ecd53c23f1ef1": [["address"], " · parkopplad direkt"],
   "d26940b4c84bc412": "Det gick inte att parkoppla direkt",
   "cf60d69dc03bf548": "Den här rutten ändrades eller togs bort under parkopplingen.",
@@ -13971,8 +13971,8 @@
   "36f90da0385c22bf": ["Ansluter till ", ["target"], "…"],
   "a225a064cdcfc41a": [["target"], " har inte godkänt den här enheten än."],
   "9a0dec0467a9d35e": ["Kunde inte ansluta till ", ["target"], "."],
-  "f379fabd2e2520ad": [["target"], " är inte online i T3 Code."],
-  "653ec0a4478b8005": "Starta T3 Code där och återanslut sedan för att länka utan parkopplingskod.",
+  "f379fabd2e2520ad": [["target"], " är inte online i Lathe."],
+  "653ec0a4478b8005": "Starta Lathe där och återanslut sedan för att länka utan parkopplingskod.",
   "c582e63ceef6b938": "Kontrollskript (valfritt)",
   "88ce790ab2ad728f": "Körs före varje schemalagd körning. Agenten startar bara om skriptet avslutas med 0.",
   "b751a2090c6d9411": "Körs före varje schemalagd körning. Agenten startar bara om skriptet avslutas med 0.",

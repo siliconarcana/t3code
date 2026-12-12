@@ -1,4 +1,4 @@
-// Copied from apps/mobile/modules/t3-voice-transcription (adapted from @react-native-ai/apple, MIT, Callstack).
+// Copied from apps/mobile/modules/lathe-voice-transcription (adapted from @react-native-ai/apple, MIT, Callstack).
 internal import AVFoundation
 internal import Foundation
 internal import Speech

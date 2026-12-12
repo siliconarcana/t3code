@@ -97,7 +97,7 @@ function OptionPreviewTreeName(props: { readonly node: OptionPreviewTreeNode }) 
         numberOfLines={1}
         className={
           node.directory
-            ? "font-t3-medium text-sm text-foreground"
+            ? "font-lathe-medium text-sm text-foreground"
             : "font-sans text-sm text-foreground"
         }
       >

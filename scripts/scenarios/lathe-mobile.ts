@@ -11,8 +11,8 @@ import { APP_DIR, MOBILE, MOBILE_LATHE_HOME } from "../e2e.config.ts";
 import { run, ScenarioError } from "./shell.ts";
 import { makeState, runPromise, type LatheState } from "./lathe.ts";
 
-const APP_ID = "com.t3tools.t3code.dev";
-const SCHEME = "t3code-dev";
+const APP_ID = "codes.lathe.app.dev";
+const SCHEME = "lathe-dev";
 
 export interface MobileLathe extends LatheState {
   /** Installs the dev client if the device lacks it, loads it from Metro, and pairs it. */
@@ -34,7 +34,7 @@ const devClientPath = Effect.gen(function* () {
   const { fingerprint } = yield* decodePrepared(prepared.stdout.trim().split("\n").at(-1) ?? "");
   return path.join(
     yield* HostProcess.HomeDirectory,
-    ".cache/t3code/native-clients/artifacts/ios/development",
+    ".cache/lathe/native-clients/artifacts/ios/development",
     fingerprint,
     "LatheDev.app",
   );

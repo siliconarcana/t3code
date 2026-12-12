@@ -1,0 +1,20 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["LatheNativeControlsModule", "LatheKeyboardCommandsModule"],
+    "appDelegateSubscribers": [
+      "LatheWorkspaceOrientationSubscriber",
+      "LatheMenuDismissTouchGateSubscriber",
+      "LatheBackgroundGraceSubscriber"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.lathenativecontrols.LatheNativeControlsModule",
+      "expo.modules.lathenativecontrols.LatheWorkspaceNavigationModule",
+      "expo.modules.lathenativecontrols.LatheKeyboardCommandsModule",
+      "expo.modules.lathenativecontrols.LatheFoldPostureModule",
+      "expo.modules.lathenativecontrols.LatheSecretInputModule"
+    ]
+  }
+}

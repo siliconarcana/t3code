@@ -1,0 +1,17 @@
+{
+  "name": "@lathe/mobile-review-diff-native",
+  "version": "0.0.0",
+  "private": true,
+  "expo-module": {
+    "ios": {
+      "modules": [
+        "LatheReviewDiffModule"
+      ]
+    },
+    "android": {
+      "modules": [
+        "expo.modules.lathereviewdiff.LatheReviewDiffModule"
+      ]
+    }
+  }
+}

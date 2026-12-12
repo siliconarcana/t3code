@@ -1,0 +1,20 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "cxxNamespace": ["lathehighlights"],
+  "ios": {
+    "iosModuleName": "LatheHighlightsNative"
+  },
+  "android": {
+    "androidNamespace": ["lathehighlights"],
+    "androidCxxLibName": "lathehighlights"
+  },
+  "autolinking": {
+    "LatheHighlights": {
+      "all": {
+        "language": "c++",
+        "implementationClassName": "HybridLatheHighlights"
+      }
+    }
+  },
+  "ignorePaths": ["node_modules", "Vendor"]
+}

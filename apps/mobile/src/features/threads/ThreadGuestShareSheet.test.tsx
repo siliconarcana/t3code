@@ -89,13 +89,13 @@ it.each(["expired", "stopped", "redeemed"] as const)(
     sharing.messages = [];
     const share: ThreadGuestShare = {
       id: GuestShareId.make("created"),
-      host: "env.t3.test",
+      host: "env.lathe.test",
       createdAt: "1970-01-01T00:00:00.100Z",
       expiresAt: "1970-01-01T00:00:01.000Z",
       guestName: null,
       messages: [],
     };
-    const url = "https://env.t3.test/guest#invite";
+    const url = "https://env.lathe.test/guest#invite";
     created.command.mockResolvedValue({ _tag: "Success", value: { url, share } });
     vi.useFakeTimers();
     vi.setSystemTime(0);

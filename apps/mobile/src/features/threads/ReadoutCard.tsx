@@ -148,7 +148,7 @@ function Stats(props: { readonly stats: ReadonlyArray<ReadoutStat> }) {
           <Text
             numberOfLines={1}
             className={cn(
-              "font-mono text-xs font-t3-medium tabular-nums text-foreground",
+              "font-mono text-xs font-lathe-medium tabular-nums text-foreground",
               stat.tone && TONE_TEXT_CLASS[stat.tone],
             )}
           >
@@ -387,7 +387,10 @@ export const LiveReadoutCard = memo(function LiveReadoutCard(props: {
       <View className="gap-0.5">
         <View className="min-w-0 flex-row items-center gap-2">
           <Heartbeat updatedAt={readout.updatedAt} />
-          <Text numberOfLines={1} className="min-w-0 flex-1 font-t3-medium text-sm text-foreground">
+          <Text
+            numberOfLines={1}
+            className="min-w-0 flex-1 font-lathe-medium text-sm text-foreground"
+          >
             {readout.title}
           </Text>
           <ReadoutClockText
@@ -440,7 +443,7 @@ export const LiveReadoutCard = memo(function LiveReadoutCard(props: {
         <View className="flex-row items-center gap-4">
           <Text
             numberOfLines={1}
-            className="shrink-0 font-mono text-xl font-t3-bold tabular-nums text-foreground"
+            className="shrink-0 font-mono text-xl font-lathe-bold tabular-nums text-foreground"
           >
             {formatReadoutNumber(lastSpark)}
             {spark.unit ? (
@@ -508,7 +511,7 @@ export const SettledReadoutCard = memo(function SettledReadoutCard(props: {
     >
       <SettledStateBadge state={readout.state} />
       <View className="min-w-0 flex-1 gap-0.5">
-        <Text numberOfLines={1} className="font-t3-medium text-sm text-foreground">
+        <Text numberOfLines={1} className="font-lathe-medium text-sm text-foreground">
           {readout.title}
           {stats?.map((stat, index) => (
             <Text
