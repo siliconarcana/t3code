@@ -717,7 +717,7 @@ export const layer = Api.make(
           Layer.unwrap(
             Effect.map(RelayObservability, (observability) =>
               Axiom.Telemetry({
-                serviceName: "t3code-relay",
+                serviceName: "lathe-connect",
                 token: observability.workerIngestToken,
                 traces: observability.traces,
               }),

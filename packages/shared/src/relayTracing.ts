@@ -182,7 +182,7 @@ export function layer(
       serviceName: resource.serviceName,
       serviceVersion: resource.serviceVersion,
       attributes: {
-        "service.namespace": "t3code",
+        "service.namespace": "lathe",
         "service.instance.id": resource.serviceInstanceId,
         "service.runtime": resource.runtime,
         "lathe.component": resource.component ?? "relay-client",

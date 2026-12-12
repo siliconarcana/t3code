@@ -256,18 +256,50 @@ const isConnectProductName = (o: RenameOccurrence): boolean => {
   );
 };
 
+const RELAY_ACCOUNT_EMAILS = "infra/relay/src/accounts/AccountEmails.ts";
+
 /**
  * Text people read in infra/relay that names the product: emails, push titles, alert names and
  * dataset descriptions say Lathe and Lathe Connect, and the account email names Lathe's folder.
- * The baseline migration's stored defaults are data, never display.
  */
 const isRelayDisplayText = (o: RenameOccurrence): boolean =>
-  !o.path.startsWith("infra/relay/migrations/") &&
-  ((stem(o) === "T3" && /^T3 Code\b/.test(o.line.slice(o.column))) ||
-    isConnectProductName(o) ||
-    (o.path === "infra/relay/src/accounts/AccountEmails.ts" &&
-      o.token === ".t3" &&
-      /folder in your home/.test(o.line)));
+  (stem(o) === "T3" && /^T3 Code\b/.test(o.line.slice(o.column))) ||
+  isConnectProductName(o) ||
+  (o.path === RELAY_ACCOUNT_EMAILS &&
+    (stem(o) === "T3" || (o.token === ".t3" && /folder in your home/.test(o.line))));
+
+/**
+ * The relay's name joined to the product's, which names the service itself: Lathe Connect, in
+ * the casing it replaces. The tunnel prefix, database, datasets, Alchemy ids, service tags, the
+ * workspace package and the Clerk audience all spell it so. Env vars (T3CODE_RELAY_*) are not
+ * compounds: clients read them as LATHE_RELAY_*.
+ */
+const LATHE_CONNECT_COMPOUNDS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^T3CodeRelay/, "LatheConnect"],
+  [/^t3coderelay/, "latheconnect"],
+  [/^t3-?code-relay/, "lathe-connect"],
+];
+
+const latheConnectCompound = (o: RenameOccurrence): RenameRewrite | undefined => {
+  const rest = o.token.slice(o.offset);
+  for (const [pattern, text] of LATHE_CONNECT_COMPOUNDS) {
+    const match = pattern.exec(rest);
+    if (match) return { length: match[0].length, text };
+  }
+  // The Clerk JWT template clients request for the relay, named like its audience.
+  if (/^["'`]?t3-relay["'`]?,?$/.test(o.token)) return { length: 8, text: "lathe-connect" };
+  return undefined;
+};
+
+/**
+ * The relay's T3 Chat account link: T3 Chat's API paths and link page, its names, plan settings,
+ * the shared link secret and prose about T3 Chat. T3 Chat is upstream's service, never Lathe's.
+ */
+const isRelayT3ChatName = (o: RenameOccurrence): boolean =>
+  /T3Chat|t3chat|t3Chat|T3CHAT_|T3CODE_LINK_SECRET|t3\.chat|\/api\/t3code\/|\/link\/t3code/.test(
+    o.token,
+  ) ||
+  (stem(o) === "T3" && /^T3 Chat\b/.test(o.line.slice(o.column)));
 
 export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
   {
@@ -532,34 +564,79 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
       (o.path === "scripts/e2e.config.ts" && o.token === "t3-scenarios"),
   },
 
-  // wire-peer: exchanged with services and clients the fork does not run.
-  // Lathe Connect deploys infra/relay under Lathe's name, but Lathe clients and
-  // servers still speak upstream's protocol with upstream's relay and apps, so
-  // protocol names stay byte-identical (jamesainslie/t3code#71).
+  // Lathe Connect: the fork's own deployment of infra/relay. Lathe clients and servers speak only to
+  // it, never to upstream's relay, so the relay, its protocol and its deployed resources take Lathe
+  // names, writers and readers together. This replaced the byte-identical rule of
+  // jamesainslie/t3code#71. The relay keeps only what it shares with upstream or T3 Chat.
   {
-    id: "wire-relay-source",
+    id: "kept-relay-migrations",
+    class: "kept",
+    reason:
+      "infra/relay's SQL migrations, applied by hash and added to by upstream on every sync, and the schema default that must match the baseline migration's stored 'T3 Environment'.",
+    test: (o) =>
+      o.path.startsWith("infra/relay/migrations/") ||
+      (o.path === "infra/relay/src/persistence/schema.ts" && /T3 Environment/.test(o.line)),
+  },
+  {
+    id: "id-lathe-connect-compounds",
+    class: "identifier",
+    reason:
+      "The relay's name joined to the product's (t3code-relay, t3-code-relay, t3coderelay, T3CodeRelay) and the relay's Clerk JWT template (t3-relay): Lathe Connect, in each casing. The workspace package, service tags, Alchemy ids, database, datasets, tunnel prefix and Clerk audience spell it so.",
+    test: (o) => latheConnectCompound(o) !== undefined,
+    rewrite: (o) => latheConnectCompound(o)!,
+  },
+  {
+    id: "wire-relay-t3-chat-link",
     class: "wire-peer",
     reason:
-      "infra/relay, deployed by the fork as Lathe Connect: everything but its product names in text people read stays as upstream wrote it. Its protocol, resource and dataset names, env vars, Alchemy ids, tunnel prefixes and the baseline migration's stored defaults are shared with clients, servers and deployed state.",
+      "The relay's T3 Chat account link: T3 Chat's API paths, names, plan settings, the link secret T3 Chat shares and prose about T3 Chat. T3 Chat is upstream's service, never Lathe's.",
     path: /^infra\/relay\//,
-    test: (o) => !isRelayDisplayText(o),
+    test: isRelayT3ChatName,
   },
   {
-    id: "wire-relay-protocol",
-    class: "wire-peer",
+    id: "upstream-relay-email-footer",
+    class: "upstream-reference",
     reason:
-      "Relay protocol: JWT types and issuers, headers, routes, client ids and literals the relay checks.",
-    token:
-      /t3-env:|t3-(?:env|cloud|relay)-[a-z-]+\+jwt|x-t3-(?:relay|hook)-|\/api\/t3-connect\b|t3MintCredential|^["'`]?t3-(?:web|mobile)["'`]?[,;)]?$|^["'`]?t3_relay["'`]?|t3-code-relay|^["'`]?t3-relay["'`]?,?$/,
+      "The account email's footer, brand icon and legal links on t3.codes. Lathe has no pages for them yet, so they keep upstream's until it does.",
+    path: /^infra\/relay\/src\/accounts\/AccountEmails\.ts$/,
+    test: (o) =>
+      /t3\.codes/.test(o.token) || (stem(o) === "T3" && /^T3 Tools\b/.test(o.line.slice(o.column))),
   },
   {
-    id: "wire-relay-type-names",
-    class: "wire-peer",
+    id: "display-relay-privacy-address",
+    class: "display",
+    reason: "The address account emails reply to: Lathe Connect's privacy contact.",
+    token: /^["'`]?privacy@t3\.tools/,
+    rewrite: () => ({ length: "t3.tools".length, text: "lathe.codes" }),
+  },
+  {
+    id: "kept-relay-mobile-app-ids",
+    class: "kept",
     reason:
-      "Relay JWT type names declared in the shared relay constants, and t3-*+jwt typ values wherever the + splits them from their token.",
+      "Mobile bundle ids and package names in relay test fixtures; they follow the mobile app's identity, which the mobile rename sets.",
+    path: /^infra\/relay\//,
+    token: /com\.t3tools\.|codes\.t3\.mobile/,
+  },
+  {
+    id: "id-lathe-connect-protocol",
+    class: "identifier",
+    reason:
+      "Lathe Connect's protocol, between the relay and Lathe's own servers, clients and Iris: JWT types and issuers, headers, routes, client ids, endpoint provider kinds, push payload keys and host request hash domains.",
+    test: (o) =>
+      /t3-env:|t3-(?:env|cloud|relay)-[a-z-]+\+jwt|t3-link-challenge|x-t3-(?:relay|hook)-|\/api\/t3-connect\b|t3MintCredential|^["'`]?t3_relay["'`]?|^["'`]?t3_kind["'`]?:?$|^t3-host-request-(?:code|address)-v1:/.test(
+        o.token,
+      ) ||
+      // A client id, not the runtime the web's own trace upload names.
+      (/^["'`]?t3-(?:web|mobile)["'`]?[,;)]?$/.test(o.token) && !/service\.runtime/.test(o.line)),
+  },
+  {
+    id: "id-lathe-connect-type-names",
+    class: "identifier",
+    reason:
+      "Lathe Connect's JWT type names declared in the shared relay constants, and t3-*+jwt typ values wherever the + splits them from their token.",
     test: (o) =>
       (/relayJwt\.ts$/.test(o.path) && /t3-(?:env|cloud|relay)-[a-z-]+/.test(o.token)) ||
-      /^t3-(?:env|cloud|relay)-[a-z-]+\+jwt\b/.test(o.line.slice(o.column)),
+      /^t3-(?:env|cloud|relay|link)-[a-z-]+\+jwt\b/.test(o.line.slice(o.column)),
   },
   {
     id: "wire-upstream-hosts",
@@ -569,12 +646,27 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
       /(?:^|[^a-z])(?:relay|clerk|app|nightly\\?\.app|preview|ingest)\\?\.t3\\?\.codes|(?:^|[^A-Z])(?:RELAY|CLERK|APP|PREVIEW|INGEST)\.T3\.CODES|Y2xlcmsudDMuY29kZXMk/,
   },
   {
+    id: "id-lathe-connect-trace-resource",
+    class: "identifier",
+    reason:
+      "The resource names Lathe's servers and clients give the spans they export to Lathe Connect's trace datasets.",
+    path: /(?:^|\/)relayTracing(?:\.test)?\.ts$/,
+  },
+  {
+    id: "id-lathe-connect-relay-source",
+    class: "identifier",
+    reason:
+      "The rest of infra/relay, deployed by the fork as Lathe Connect: env vars, resource and dataset names, push payload values, credential prefixes, trace attributes, test fixtures. Its product names in text people read fall through to the display rules.",
+    path: /^infra\/relay\//,
+    test: (o) => !isRelayDisplayText(o) && !/github\.com\/pingdotgg\//.test(o.token),
+  },
+  {
     id: "wire-client-protocol",
     class: "wire-peer",
     reason:
       "Server surface upstream clients speak: discovery, the protocol header, the preview tunnel's refusal headers (the kept mobile app's native tunnel reads them too), the bootstrap token type, telemetry shapes, the missing-workspace error code upstream's chat view checks.",
     token:
-      /\/\.well-known\/t3\b|x-t3-orchestration-protocol|x-t3-tunnel-(?:port-refused|disabled)|urn:t3:params|(?:^|\.)["'`]?allT3(?:["'`:]?$|\.)|unknown-t3|^["'`]?t3_kind["'`]?|^["'`]?t3_workspace_missing["'`]?/,
+      /\/\.well-known\/t3\b|x-t3-orchestration-protocol|x-t3-tunnel-(?:port-refused|disabled)|urn:t3:params|(?:^|\.)["'`]?allT3(?:["'`:]?$|\.)|unknown-t3|^["'`]?t3_workspace_missing["'`]?/,
   },
   {
     id: "wire-server-installation-kind",
@@ -589,13 +681,6 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     reason:
       "The t3-color-scheme query parameter: the client sets it on an MCP app frame URL and the server's injected bootstrap reads it, so upstream's hosted app and a Lathe server must agree.",
     token: /^["'`]?t3-color-scheme["'`]?/,
-  },
-  {
-    id: "wire-connect-host-request-hashes",
-    class: "wire-peer",
-    reason:
-      "Hash domains for T3 Connect host request codes and addresses; the relay and every client must compute the same values.",
-    token: /^t3-host-request-(?:code|address)-v1:/,
   },
   {
     id: "wire-audio-cpp-releases",
@@ -618,9 +703,9 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     id: "wire-telemetry-names",
     class: "wire-peer",
     reason:
-      "Names in telemetry sent to upstream's PostHog and relay trace datasets (off by default).",
+      "Names in telemetry sent to upstream's PostHog and in the OpenTelemetry resources the server, desktop and web report to an operator's own collector (off by default).",
     test: (o) =>
-      /(?:^|\.)t3CodeVersion:?$|t3\.client\.|^t3_child$|^["'`]?t3code-(?:server|desktop|web)["'`]?,?$|service\.namespace/.test(
+      /(?:^|\.)t3CodeVersion:?$|^t3_child$|^["'`]?t3code-(?:server|desktop|web)["'`]?,?$|service\.namespace/.test(
         o.token,
       ) || /service\.namespace|service\.runtime|serviceName:/.test(o.line),
   },
@@ -1417,13 +1502,6 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     reason:
       "The GitHub repo slug siliconarcana/t3code: installed desktops, the CLI updater and npm publishing are bound to it.",
     token: /(?:jamesainslie|siliconarcana)\/t3code/,
-  },
-  {
-    id: "wire-relay-package",
-    class: "wire-peer",
-    reason:
-      "The relay workspace package (t3code-relay), named as in infra/relay's deployed resources.",
-    token: /^["'`]?(?:--filter[= ])?t3code-relay\b/,
   },
   {
     id: "id-temp-and-ci-names",

@@ -112,7 +112,7 @@ export class HostRequestDirectoryError extends Schema.TaggedError<HostRequestDir
 export class HostRequestRateLimiter extends Context.Service<
   HostRequestRateLimiter,
   { readonly allowCreate: (key: string) => Effect.Effect<boolean> }
->()("t3code-relay/environments/HostRequests/HostRequestRateLimiter") {}
+>()("lathe-connect/environments/HostRequests/HostRequestRateLimiter") {}
 
 export const layerAllowAllRateLimiter = Layer.succeed(HostRequestRateLimiter, {
   allowCreate: Effect.fn("HostRequestRateLimiter.allowCreate")(() => Effect.succeed(true)),
@@ -168,7 +168,7 @@ export class HostRequestStore extends Context.Service<
       cutoff: string,
     ) => Effect.Effect<number, HostRequestPersistenceError>;
   }
->()("t3code-relay/environments/HostRequests/HostRequestStore") {}
+>()("lathe-connect/environments/HostRequests/HostRequestStore") {}
 
 const persistence =
   (operation: string) =>
@@ -325,7 +325,7 @@ export class AccountAddresses extends Context.Service<
       userId: string,
     ) => Effect.Effect<ReadonlyArray<string>, HostRequestDirectoryError>;
   }
->()("t3code-relay/environments/HostRequests/AccountAddresses") {}
+>()("lathe-connect/environments/HostRequests/AccountAddresses") {}
 
 export const layerClerkAccountAddresses = Layer.effect(
   AccountAddresses,
@@ -426,7 +426,7 @@ export class HostRequests extends Context.Service<
     }) => Effect.Effect<RelayHostRequest, HostRequestError | HostRequestDirectoryError>;
     readonly pruneExpired: Effect.Effect<number, HostRequestPersistenceError>;
   }
->()("t3code-relay/environments/HostRequests") {}
+>()("lathe-connect/environments/HostRequests") {}
 
 const decodeCreatePayload = Schema.decodeUnknownEffect(RelayHostRequestCreateProofPayload);
 const decodeLinkPayload = Schema.decodeUnknownEffect(RelayEnvironmentLinkProofPayload);
@@ -463,7 +463,7 @@ const make = Effect.gen(function* () {
       publicKey,
       token,
       typ: RELAY_HOST_REQUEST_TYP,
-      issuer: `t3-env:${environmentId}`,
+      issuer: `lathe-env:${environmentId}`,
       audience,
       maxTokenAge: `${HOST_PROOF_MAX_AGE_SECONDS} seconds`,
     }).pipe(Effect.provideService(Signature.Signature, signature), Effect.mapError(invalidProof));
@@ -644,7 +644,7 @@ const make = Effect.gen(function* () {
         publicKey: row.environmentPublicKey,
         token: input.proof,
         typ: RELAY_LINK_PROOF_TYP,
-        issuer: `t3-env:${row.environmentId}`,
+        issuer: `lathe-env:${row.environmentId}`,
         audience,
       }).pipe(Effect.provideService(Signature.Signature, signature), Effect.mapError(invalidProof));
       const challenge = yield* relayTokens.verifyLinkChallenge({

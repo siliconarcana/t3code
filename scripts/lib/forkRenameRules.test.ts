@@ -205,7 +205,7 @@ describe("FORK_RENAME_RULES", () => {
       'const CITATION_PROTOCOL = "t3-citation:";',
       "persisted",
     ],
-    ["apps/server/src/x.ts", 'headers["x-t3-relay-delivery-id"]', "wire-peer"],
+    ["apps/server/src/x.ts", 'headers["x-t3-relay-delivery-id"]', "identifier"],
     ["apps/server/src/x.ts", "const total = allT3.processStarts;", "wire-peer"],
     [
       "packages/contracts/src/t3ProjectFile.ts",
@@ -1082,7 +1082,7 @@ describe("FORK_RENAME_RULES", () => {
       "kept",
     ],
     [".env.example", "# Optional: T3 Connect source builds", "kept"],
-    // Lathe deploys infra/relay as Lathe Connect: its product names rename, everything else stays.
+    // Lathe deploys infra/relay as Lathe Connect, and Lathe clients and servers speak only to it.
     ["infra/relay/src/agentActivity/agentActivityAggregate.ts", '  title: "T3 Code",', "display"],
     ["infra/relay/src/monitoring.ts", '  name: "T3 Connect relay: links failing",', "display"],
     [
@@ -1090,25 +1090,101 @@ describe("FORK_RENAME_RULES", () => {
       "  uninstall the app and delete the .t3 folder in your home folder.",
       "identifier",
     ],
-    ["infra/relay/src/db.ts", '  name: "t3coderelay",', "wire-peer"],
-    ["infra/relay/src/clientConfig.ts", "  T3CODE_RELAY_URL: config.url,", "wire-peer"],
+    ["infra/relay/src/db.ts", '  name: "t3coderelay",', "identifier"],
+    ["infra/relay/src/clientConfig.ts", "  T3CODE_RELAY_URL: config.url,", "identifier"],
     [
       "infra/relay/src/observability.ts",
       '  name: relayResourceNameForStage("t3-code-mobile-logs", stage),',
-      "wire-peer",
+      "identifier",
     ],
+    [
+      "infra/relay/src/agentActivity/FcmDeliveries.ts",
+      '  t3_kind: "agent_activity",',
+      "identifier",
+    ],
+    [
+      "apps/mobile-nitro/Modules/LathePlatform/android/src/main/java/com/margelo/nitro/app/latheplatform/LatheFirebaseMessagingService.kt",
+      '    if (message.data["t3_kind"] == "agent_activity") {',
+      "identifier",
+    ],
+    [
+      "infra/relay/src/monitoring.ts",
+      "  `| where isnotempty(['resource.custom']['t3.client.surface'])`,",
+      "identifier",
+    ],
+    ["infra/relay/src/accounts/AccountEmails.ts", 'const R = "privacy@t3.tools";', "display"],
+    [".github/workflows/deploy-relay.yml", "  - --filter=t3code-relay...", "identifier"],
+    [
+      "docs/operations/02_connect-setup.md",
+      'named `t3-relay` with `{ "aud": "t3-code-relay" }`',
+      "identifier",
+    ],
+    [
+      "apps/server/src/cloud/CloudLink.lifecycle.test.ts",
+      '  typ: "t3-link-challenge+jwt",',
+      "identifier",
+    ],
+    ["packages/shared/src/relayTracing.ts", '  "service.namespace": "t3code",', "identifier"],
+    ["apps/server/src/cloud/relayTracing.ts", '  serviceName: "t3code-server",', "identifier"],
+    // The relay keeps what it shares with upstream: T3 Chat, migrations, legal pages, hosts.
     [
       "infra/relay/src/persistence/schema.ts",
       '  environmentLabel: text("environment_label").notNull().default("T3 Environment"),',
-      "wire-peer",
+      "kept",
     ],
     [
       "infra/relay/migrations/postgres/20260527044716_baseline/migration.sql",
       "  \"environment_label\" text DEFAULT 'T3 Environment' NOT NULL,",
+      "kept",
+    ],
+    [
+      "infra/relay/src/worker.ts",
+      '  yield* Config.option(Config.Redacted("T3CHAT_LINK_SECRET")),',
+      "wire-peer",
+    ],
+    [
+      "infra/relay/src/t3chat/T3ChatAccounts.test.ts",
+      '  url: "https://chat.example.test/api/t3code/link",',
+      "wire-peer",
+    ],
+    [
+      "infra/relay/src/environments/ManagedTunnelLimits.ts",
+      "  // so a T3 Chat outage only blocks new environments.",
+      "wire-peer",
+    ],
+    [
+      "infra/relay/src/accounts/AccountEmails.ts",
+      "T3 Tools, Inc. · https://t3.codes`;",
+      "upstream-reference",
+    ],
+    [
+      "infra/relay/src/accounts/AccountEmails.ts",
+      'const BRAND_ICON_URL = "https://t3.codes/apple-touch-icon.png";',
+      "upstream-reference",
+    ],
+    [
+      "infra/relay/src/agentActivity/FcmClient.test.ts",
+      '  packageName: "com.t3tools.t3code.dev",',
+      "kept",
+    ],
+    [
+      "infra/relay/src/monitoring.ts",
+      '  url startswith "https://relay.t3.codes/v1/environments/" and',
+      "wire-peer",
+    ],
+    [
+      "infra/relay/src/monitoring.ts",
+      '  "https://github.com/pingdotgg/t3code/blob/main/docs/operations/05_relay-observability.md#alerts";',
+      "upstream-reference",
+    ],
+    // The web's own trace upload names its runtime like the server's, not like a relay client id.
+    [
+      "apps/web/src/observability/clientTracing.ts",
+      '    "service.runtime": "t3-web",',
       "wire-peer",
     ],
     // A + ends the token, so a JWT typ is classified by what follows it on the line.
-    ["infra/iris/src/connect/ed25519.ts", 'export const X = "t3-env-link+jwt";', "wire-peer"],
+    ["infra/iris/src/connect/ed25519.ts", 'export const X = "t3-env-link+jwt";', "identifier"],
     [
       "TRADEMARK.md",
       "For trademark permission requests, contact [legal@t3.tools](mailto:legal@t3.tools).",
@@ -1482,11 +1558,11 @@ describe("FORK_RENAME_RULES", () => {
       '      "Fix this bug:\\n\\nhttps://t3.codes",',
       "upstream-reference",
     ],
-    // T3 Connect host requests hash these domains, and the relay must compute the same code.
+    // Lathe Connect host requests hash these domains, and the relay must compute the same code.
     [
       "packages/shared/src/hostRequest.ts",
       "  const digest = hash(`t3-host-request-code-v1:${input.requestId}:${input.hostKeyThumbprint}`);",
-      "wire-peer",
+      "identifier",
     ],
     // How read-aloud speaks an upstream link it is given.
     [

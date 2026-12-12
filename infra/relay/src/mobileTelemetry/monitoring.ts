@@ -310,7 +310,7 @@ export const MobileMonitoring = Effect.fn("MobileMonitoring")(function* (
     dashboard: Output.map(datasets, (names) => {
       const charts = mobileDashboardCharts(names);
       return {
-        name: relayResourceNameForStage("t3-code-mobile-health", stage),
+        name: relayResourceNameForStage("lathe-mobile-health", stage),
         owner: "X-AXIOM-EVERYONE",
         description: `Lathe mobile app crashes and errors. Crashes count JS and native once each. Runbook: ${RUNBOOK_URL}`,
         refreshTime: 300,

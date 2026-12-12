@@ -1,8 +1,10 @@
 # Lathe Connect
 
-Lathe Connect uses Clerk for cloud identity. The relay manages environment links, bootstrap
+Lathe Connect is upstream's relay (`infra/relay`) deployed under Lathe's names, and its protocol
+names are Lathe's too, so Lathe clients and servers work only with Lathe Connect, never with
+upstream's relay. It uses Clerk for cloud identity. The relay manages environment links, bootstrap
 credentials, and managed tunnel allocations. Regular HTTP and WebSocket traffic goes directly from
-clients to the environment's tunnel hostname—the relay Worker is not in the data path.
+clients to the environment's tunnel hostname, so the relay Worker is not in the data path.
 
 The one forwarded exception is automation webhooks
 ([`HookForwarder.ts`](../../infra/relay/src/hooks/HookForwarder.ts)), which give senders a stable

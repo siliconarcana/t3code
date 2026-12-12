@@ -12,7 +12,7 @@ export interface EnvironmentLinkInput {
   readonly publicKey: string;
   readonly endpointHttp: string;
   readonly endpointWs: string;
-  readonly providerKind: "manual" | "cloudflare_tunnel" | "t3_relay";
+  readonly providerKind: "manual" | "cloudflare_tunnel" | "lathe_relay";
   readonly notificationsEnabled: boolean;
   readonly liveActivitiesEnabled: boolean;
   readonly managedTunnelsEnabled: boolean;
@@ -219,7 +219,7 @@ export const listEnvironments = Effect.fn("ConnectStore.listEnvironments")(funct
     readonly label: string;
     readonly endpoint_http: string;
     readonly endpoint_ws: string;
-    readonly provider_kind: "manual" | "cloudflare_tunnel" | "t3_relay";
+    readonly provider_kind: "manual" | "cloudflare_tunnel" | "lathe_relay";
     readonly updated_at: number;
     readonly ready_at: number | null;
   }>`

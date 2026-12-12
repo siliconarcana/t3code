@@ -121,12 +121,114 @@ describe("renameForkText", () => {
       "[06_t3-connect.md](file:///fast/code/t3code-fork/docs/internals/06_t3-connect.md)",
       "[06_lathe-connect.md](file:///fast/code/t3code-fork/docs/internals/06_lathe-connect.md)",
     ],
+    // Lathe Connect's protocol and resources: writers and readers rename together.
+    [
+      "apps/server/src/x.ts",
+      'headers["x-t3-relay-delivery-id"]',
+      'headers["x-lathe-relay-delivery-id"]',
+    ],
+    [
+      "infra/relay/src/auth/RelayTokens.ts",
+      'const ACCESS_TOKEN_TYP = "t3-relay-dpop-access+jwt";',
+      'const ACCESS_TOKEN_TYP = "lathe-relay-dpop-access+jwt";',
+    ],
+    [
+      "packages/shared/src/relayJwt.ts",
+      'export const RELAY_LINK_PROOF_TYP = "t3-env-link+jwt";',
+      'export const RELAY_LINK_PROOF_TYP = "lathe-env-link+jwt";',
+    ],
+    [
+      "apps/server/src/cloud/CloudLink.ts",
+      "  iss: `t3-env:${environmentId}`,",
+      "  iss: `lathe-env:${environmentId}`,",
+    ],
+    [
+      "packages/contracts/src/environmentHttp.ts",
+      'HttpApiEndpoint.post("t3MintCredential", "/api/t3-connect/mint-credential", {',
+      'HttpApiEndpoint.post("latheMintCredential", "/api/lathe-connect/mint-credential", {',
+    ],
+    [
+      "packages/contracts/src/relay.ts",
+      'export const RelayPublicClientId = Schema.Literals(["t3-mobile", "t3-web"]);',
+      'export const RelayPublicClientId = Schema.Literals(["lathe-mobile", "lathe-web"]);',
+    ],
+    ["packages/contracts/src/relay.ts", '  "t3_relay",', '  "lathe_relay",'],
+    [
+      "packages/shared/src/hostRequest.ts",
+      "hash(`t3-host-request-address-v1:${address}`)",
+      "hash(`lathe-host-request-address-v1:${address}`)",
+    ],
+    ["infra/relay/src/db.ts", '  name: "t3coderelay",', '  name: "latheconnect",'],
+    [
+      "infra/relay/src/deploymentConfig.ts",
+      'const MANAGED_ENDPOINT_TUNNEL_PREFIX = "t3coderelay-managedendpoint";',
+      'const MANAGED_ENDPOINT_TUNNEL_PREFIX = "latheconnect-managedendpoint";',
+    ],
+    [
+      "infra/relay/src/environments/ManagedTunnelBinding.ts",
+      'Binding.Service<ManagedTunnel>("T3CodeRelay.ManagedTunnel");',
+      'Binding.Service<ManagedTunnel>("LatheConnect.ManagedTunnel");',
+    ],
+    [
+      "infra/relay/src/hooks/HookInbox.ts",
+      '>()("t3code-relay/hooks/HookInbox") {}',
+      '>()("lathe-connect/hooks/HookInbox") {}',
+    ],
+    [
+      "infra/relay/src/t3chat/T3ChatAccounts.ts",
+      '>()("t3code-relay/t3chat/T3ChatAccounts") {}',
+      '>()("lathe-connect/t3chat/T3ChatAccounts") {}',
+    ],
+    [
+      "infra/relay/src/auth/RelayTokens.test.ts",
+      '  clerkJwtAudience: "t3-code-relay",',
+      '  clerkJwtAudience: "lathe-connect",',
+    ],
+    [
+      "apps/mobile-nitro/src/cloud/config.ts",
+      'export const CLERK_RELAY_JWT_TEMPLATE = "t3-relay";',
+      'export const CLERK_RELAY_JWT_TEMPLATE = "lathe-connect";',
+    ],
+    [
+      "infra/relay/src/observability.ts",
+      '  name: relayResourceNameForStage("t3-code-relay-traces", stage),',
+      '  name: relayResourceNameForStage("lathe-connect-traces", stage),',
+    ],
+    [
+      "infra/relay/src/observability.ts",
+      '  name: relayResourceNameForStage("t3-code-mobile-logs", stage),',
+      '  name: relayResourceNameForStage("lathe-mobile-logs", stage),',
+    ],
+    [
+      "infra/relay/src/clientConfig.ts",
+      "  T3CODE_RELAY_URL: config.url,",
+      "  LATHE_RELAY_URL: config.url,",
+    ],
+    [
+      "infra/relay/src/agentActivity/FcmDeliveries.ts",
+      '  t3_kind: "agent_activity",',
+      '  lathe_kind: "agent_activity",',
+    ],
+    [
+      "infra/relay/src/accounts/AccountEmails.ts",
+      'export const ACCOUNT_EMAIL_REPLY_TO = "privacy@t3.tools";',
+      'export const ACCOUNT_EMAIL_REPLY_TO = "privacy@lathe.codes";',
+    ],
+    [
+      "infra/relay/src/monitoring.ts",
+      "| extend surface = tostring(['resource.custom']['t3.client.surface'])",
+      "| extend surface = tostring(['resource.custom']['lathe.client.surface'])",
+    ],
+    [
+      ".github/workflows/relay-preview.yml",
+      "  - --filter=t3code-relay...",
+      "  - --filter=lathe-connect...",
+    ],
   ])("renames %s: %s", (path, input, expected) => {
     expect(rename(path, input)).toBe(expected);
   });
 
   it.each<readonly [string, string]>([
-    ["apps/server/src/x.ts", 'headers["x-t3-relay-delivery-id"]'],
     [
       "packages/contracts/src/t3ProjectFile.ts",
       'const schema = "https://t3.codes/schema/t3.json";',
@@ -135,8 +237,18 @@ describe("renameForkText", () => {
     ["packages/shared/src/imageDimensions.ts", "const n = data.getUint32(0);"],
     ["packages/shared/src/forkLegacyEnv.ts", 'const LEGACY_PREFIX = "T3CODE_";'],
     ["apps/web/src/i18n/translations/de.json", '"x": "Dein T3-Chat-Abo",'],
-    ["infra/relay/src/auth/RelayTokens.ts", 'const ACCESS_TOKEN_TYP = "t3-relay-dpop-access+jwt";'],
-    ["infra/relay/src/db.ts", '  name: "t3coderelay",'],
+    [
+      "infra/relay/src/persistence/schema.ts",
+      '  environmentLabel: text("environment_label").notNull().default("T3 Environment"),',
+    ],
+    [
+      "infra/relay/migrations/postgres/20260527044716_baseline/migration.sql",
+      "  \"environment_label\" text DEFAULT 'T3 Environment' NOT NULL,",
+    ],
+    ["infra/relay/src/worker.ts", '  yield* Config.option(Config.Redacted("T3CHAT_LINK_SECRET")),'],
+    ["infra/relay/src/accounts/AccountEmails.ts", "T3 Tools, Inc. · https://t3.codes`;"],
+    ["infra/relay/src/agentActivity/FcmClient.test.ts", '  packageName: "com.t3tools.t3code.dev",'],
+    ["apps/web/src/observability/clientTracing.ts", '    "service.runtime": "t3-web",'],
     [".env.example", "# Optional: T3 Connect source builds"],
   ])("leaves kept, wire, upstream and false-positive names alone: %s", (path, input) => {
     expect(rename(path, input)).toBe(input);

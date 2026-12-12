@@ -431,7 +431,7 @@ describe("AgentActivityPublisher", () => {
           apnsDeliveryJobSigningSecret: Redacted.make("job-signing-secret"),
           clerkSecretKey: Redacted.make("clerk-secret"),
           clerkPublishableKey: "pk_test_test",
-          clerkJwtAudience: "t3-code-relay",
+          clerkJwtAudience: "lathe-connect",
           cloudMintPrivateKey: Redacted.make("cloud-private-key"),
           cloudMintPublicKey: "cloud-public-key",
           managedEndpointBaseDomain: undefined,

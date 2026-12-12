@@ -46,7 +46,7 @@ const config = RelayConfiguration.RelayConfiguration.of({
   apnsDeliveryJobSigningSecret: Redacted.make("job-secret"),
   clerkSecretKey: Redacted.make("clerk-secret"),
   clerkPublishableKey: "pk_test_test",
-  clerkJwtAudience: "t3-code-relay",
+  clerkJwtAudience: "lathe-connect",
   cloudMintPrivateKey: Redacted.make(relayKeys.privateKey),
   cloudMintPublicKey: relayKeys.publicKey,
   managedEndpointBaseDomain: undefined,
@@ -64,7 +64,7 @@ const signed = (keys: Keys, typ: string, extra: object) =>
   Effect.map(DateTime.now, (now) => {
     const iat = Math.floor(now.epochMilliseconds / 1_000);
     const base = {
-      iss: `t3-env:${ENV}`,
+      iss: `lathe-env:${ENV}`,
       aud: RELAY,
       sub: ENV,
       jti: NodeCrypto.randomUUID(),
@@ -210,7 +210,7 @@ function makeHarness() {
                 providerKind: "cloudflare_tunnel" as const,
               },
               endpointRuntime: null,
-              environmentCredential: "t3env_secret",
+              environmentCredential: "latheenv_secret",
             };
           }),
       });
