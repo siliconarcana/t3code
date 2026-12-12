@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 
 import { layoutChecks, type Snapshot, type SnapshotNode } from "./checks.ts";
 
-const APP = "codes.lathe.app.dev";
+const APP = "us.ainslies.lathe.dev";
 const node = (index: number, fields: Omit<SnapshotNode, "index">): SnapshotNode => ({
   index,
   hittable: true,

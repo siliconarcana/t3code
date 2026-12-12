@@ -1,7 +1,7 @@
 apply plugin: 'com.android.library'
 apply plugin: 'org.jetbrains.kotlin.android'
 
-group = 'codes.lathe.voicetranscription'
+group = 'us.ainslies.voicetranscription'
 version = '0.0.0'
 
 android {

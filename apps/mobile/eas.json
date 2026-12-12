@@ -2,6 +2,7 @@
   "cli": {
     "version": ">= 18.4.0",
     "appVersionSource": "remote",
+    "requireCommit": true,
     "promptToConfigurePushNotifications": false
   },
   "build": {
@@ -86,6 +87,9 @@
       "extends": "production"
     },
     "production": {
+      "ios": {
+        "ascAppId": "6846148012"
+      },
       "android": {
         "track": "internal"
       }

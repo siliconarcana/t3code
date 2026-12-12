@@ -149,11 +149,11 @@ The development variant uses `appVersion` to avoid recalculating the native fing
 For preview or production EAS environments, set `LATHE_CLERK_PUBLISHABLE_KEY`,
 `LATHE_CLERK_JWT_TEMPLATE`, and `LATHE_RELAY_URL`
 as EAS environment variables. Expo config maps the canonical values into the mobile build.
-The Clerk sign-in and passkey domain in the app's associated domains comes from that publishable key.
 
-The Expo owner, EAS project ID and Apple team come from `FORK_IDENTITY.mobile` in
-`packages/shared/src/forkIdentity.ts`. While a value is `null`, the config leaves it out, so OTA
-updates stay off until the EAS project ID is set.
+The Expo owner, EAS project ID, Apple team and App Store Connect app come from
+`FORK_IDENTITY.mobile` in `packages/shared/src/forkIdentity.ts`; `eas.json` repeats the App Store
+Connect app ID. `.eas/workflows/ios-release.yml` runs on pushes to `main` that touch mobile code: a
+changed native fingerprint builds and submits to TestFlight, and anything else ships an OTA update.
 
 Create a PR preview dev-client build manually:
 

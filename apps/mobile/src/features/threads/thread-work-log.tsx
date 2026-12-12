@@ -80,7 +80,7 @@ import {
 } from "@lathe/client-runtime/work-log/command-label";
 
 import { AppText as Text } from "../../components/ui/AppText";
-import { LatheWordmark } from "../../components/LatheWordmark";
+import { LatheMark } from "../../components/LatheWordmark";
 import { BrowserAppIcon } from "./BrowserAppIcon";
 import { useAppActive, useReduceMotionEnabled } from "../../lib/appState";
 import { cn } from "../../lib/cn";
@@ -157,10 +157,7 @@ function WorkLogIcon(props: {
   const colorClassName = props.highlighted ? "accent-foreground" : props.colorClassName;
   if (props.icon === "lathe") {
     return (
-      <LatheWordmark
-        height={10}
-        {...(colorClassName ? { colorClassName } : { color: props.color })}
-      />
+      <LatheMark size={14} {...(colorClassName ? { colorClassName } : { color: props.color })} />
     );
   }
   if (props.icon === "computer") {

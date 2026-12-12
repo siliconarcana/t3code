@@ -28,11 +28,12 @@ it.each(["prod"])("rejects APP_VARIANT=%j before selecting production IDs", asyn
   );
 });
 
+// The identity the Lathe Code app ships with in App Store Connect and Expo.
 it.each([
-  [undefined, "codes.lathe.app", "lathe", "Lathe"],
-  ["production", "codes.lathe.app", "lathe", "Lathe"],
-  ["preview", "codes.lathe.app.preview", "lathe-preview", "Lathe Preview"],
-  ["development", "codes.lathe.app.dev", "lathe-dev", "Lathe Dev"],
+  [undefined, "us.ainslies.lathe", "lathe-mobile", "Lathe"],
+  ["production", "us.ainslies.lathe", "lathe-mobile", "Lathe"],
+  ["preview", "us.ainslies.lathe.preview", "lathe-mobile-preview", "Lathe Preview"],
+  ["development", "us.ainslies.lathe.dev", "lathe-mobile-dev", "Lathe Dev"],
 ])("gives APP_VARIANT=%j Lathe's own identifiers", async (value, identifier, scheme, name) => {
   const config = await loadConfig(value);
   expect(config.name).toBe(name);
@@ -43,19 +44,26 @@ it.each([
   expect(config.ios?.entitlements?.["keychain-access-groups"]).toEqual([
     `$(AppIdentifierPrefix)${identifier}`,
   ]);
+  const json = JSON.stringify(config);
+  expect(json).toContain(`group.${identifier}`);
+  expect(json).toContain(`${identifier}.widgets`);
+  expect(json).toContain(`${identifier}.sharing`);
+  // Spelled in parts so the fork rename codemod leaves the upstream name in this assertion.
+  expect(json).not.toContain(["T", "3 Code"].join(""));
   // Hosted thread links open the app once Lathe's hosted app lists it.
   const host = FORK_IDENTITY.mobile.hostedAppHost;
-  expect(config.ios?.associatedDomains).toContain(`applinks:${host}`);
+  expect(config.ios?.associatedDomains).toEqual([`applinks:${host}`]);
   expect(config.android?.intentFilters?.[0]?.data).toEqual([
     { scheme: "https", host, pathPrefix: "/threads/" },
   ]);
 });
 
-it("names no Expo project or Apple team but Lathe's own", async () => {
+it("builds and updates under Lathe's Expo project and Apple team", async () => {
   const config = await loadConfig("production");
-  expect(config.owner).toBe(FORK_IDENTITY.mobile.expoOwner ?? undefined);
-  expect(config.extra?.eas?.projectId).toBe(FORK_IDENTITY.mobile.easProjectId ?? undefined);
-  expect(config.ios?.appleTeamId).toBe(FORK_IDENTITY.mobile.appleTeamId ?? undefined);
+  expect(config.owner).toBe("jamesainslies-team");
+  expect(config.ios?.appleTeamId).toBe("3U3UBDKJSF");
+  expect(config.extra?.eas?.projectId).toBe("3d3c85b9-b856-41a8-8622-40774bca144a");
+  expect(config.updates?.url).toBe("https://u.expo.dev/3d3c85b9-b856-41a8-8622-40774bca144a");
   const json = JSON.stringify(config);
   for (const upstream of [
     "pingdotgg",
@@ -68,13 +76,28 @@ it("names no Expo project or Apple team but Lathe's own", async () => {
   }
 });
 
-it("takes Clerk's associated domains from the publishable key", async () => {
-  const withKey = await loadConfig("production", clerkPublishableKey("clerk.lathe.example"));
-  expect(withKey.ios?.associatedDomains).toEqual(
-    expect.arrayContaining(["applinks:clerk.lathe.example", "webcredentials:clerk.lathe.example"]),
+it("leaves out Clerk's associated domains and Sign in with Apple", async () => {
+  const config = await loadConfig("production", clerkPublishableKey("clerk.lathe.example"));
+  expect(config.ios?.associatedDomains).toEqual([`applinks:${FORK_IDENTITY.mobile.hostedAppHost}`]);
+  const clerk = config.plugins?.find(
+    (plugin) => Array.isArray(plugin) && plugin[0] === "@clerk/expo",
   );
-  const withoutKey = await loadConfig("production");
-  expect(withoutKey.ios?.associatedDomains).toEqual([
-    `applinks:${FORK_IDENTITY.mobile.hostedAppHost}`,
+  expect(clerk).toEqual(["@clerk/expo", expect.objectContaining({ appleSignIn: false })]);
+});
+
+it.each([
+  ["production", "#231c2b", "./assets/android-icon-foreground.png"],
+  ["preview", "#16111c", "./assets/android-icon-foreground.png"],
+  ["development", "#f4f4f6", "./assets/android-icon-foreground-dev.png"],
+])("gives the %s Android icon Lathe's background and caret", async (variant, color, foreground) => {
+  const config = await loadConfig(variant);
+  expect(config.android?.adaptiveIcon?.backgroundColor).toBe(color);
+  expect(config.android?.adaptiveIcon?.foregroundImage).toBe(foreground);
+  const notifications = config.plugins?.find(
+    (plugin) => Array.isArray(plugin) && plugin[0] === "expo-notifications",
+  );
+  expect(notifications).toEqual([
+    "expo-notifications",
+    expect.objectContaining({ color: "#FF5A1F" }),
   ]);
 });

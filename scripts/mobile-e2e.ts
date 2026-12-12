@@ -220,7 +220,7 @@ async function main() {
         "start",
         "--dev-client",
         "--scheme",
-        "lathe-dev",
+        "lathe-mobile-dev",
         "--lan",
         "--port",
         String(metroPort),

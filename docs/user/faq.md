@@ -39,7 +39,7 @@ Your agents run wherever the Lathe server runs (desktop, server, or VPS). Run `l
 
 ## How do I use Lathe on my phone?
 
-Install the [iOS](https://apps.apple.com/us/app/lathe-remote-claude-more/id6787819824) or [Android](https://play.google.com/store/apps/details?id=codes.lathe.app) app and connect it to your computer with Lathe Connect or a pairing link. The phone is a remote control. Your host computer runs the agents and must stay on. See [Mobile app](./install.md#mobile-app) and [Remote access](./remote-access.md).
+Install the [iOS](https://apps.apple.com/us/app/lathe-remote-claude-more/id6787819824) or [Android](https://play.google.com/store/apps/details?id=us.ainslies.lathe) app and connect it to your computer with Lathe Connect or a pairing link. The phone is a remote control. Your host computer runs the agents and must stay on. See [Mobile app](./install.md#mobile-app) and [Remote access](./remote-access.md).
 
 ## Why does Lathe Connect keep disconnecting?
 

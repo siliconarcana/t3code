@@ -20,8 +20,8 @@ test(
     const environment = await runPromise(
       environmentId(`http://${MOBILE.host}:${MOBILE.serverPort}`),
     );
-    await device.openLink(`lathe-dev://threads/${environment}/${threadId}/terminal`, {
-      app: "codes.lathe.app.dev",
+    await device.openLink(`lathe-mobile-dev://threads/${environment}/${threadId}/terminal`, {
+      app: "us.ainslies.lathe.dev",
     });
     await device.alert("accept").catch(() => {});
 

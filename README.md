@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://t3.codes/download"><strong>Download</strong></a> ·
   <a href="https://apps.apple.com/us/app/lathe-remote-claude-more/id6787819824">iOS</a> ·
-  <a href="https://play.google.com/store/apps/details?id=codes.lathe.app">Android</a> ·
+  <a href="https://play.google.com/store/apps/details?id=us.ainslies.lathe">Android</a> ·
   <a href="https://app.t3.codes">Web</a> ·
   <a href="./docs/README.md">Docs</a> ·
   <a href="https://discord.gg/jn4EGJjrvv">Discord</a>
@@ -71,7 +71,7 @@ To try it once without an install, run `npx @jamesainslie/lathe@latest`.
 
 ### Phone
 
-Get the app from the [App Store](https://apps.apple.com/us/app/lathe-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=codes.lathe.app). Then follow [remote access](./docs/user/remote-access.md) to connect it to your computer.
+Get the app from the [App Store](https://apps.apple.com/us/app/lathe-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=us.ainslies.lathe). Then follow [remote access](./docs/user/remote-access.md) to connect it to your computer.
 
 ### Sign in to an agent
 

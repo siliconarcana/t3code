@@ -426,7 +426,7 @@ describe("AgentActivityPublisher", () => {
             teamId: "team-id",
             keyId: "key-id",
             privateKey: Redacted.make("unused-key"),
-            bundleId: "codes.lathe.app.dev",
+            bundleId: "us.ainslies.lathe.dev",
           },
           apnsDeliveryJobSigningSecret: Redacted.make("job-signing-secret"),
           clerkSecretKey: Redacted.make("clerk-secret"),

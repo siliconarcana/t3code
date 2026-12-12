@@ -51,7 +51,7 @@ const target: LiveActivities.TargetRow = {
   platform: "android",
   ios_major_version: null,
   app_version: null,
-  bundle_id: "codes.lathe.app.dev",
+  bundle_id: "us.ainslies.lathe.dev",
   aps_environment: null,
   push_token: "fcm-token",
   push_to_start_token: null,

@@ -229,24 +229,29 @@ describe("renameForkText", () => {
       "  - --filter=t3code-relay...",
       "  - --filter=lathe-connect...",
     ],
-    // The mobile app's own identity: codes.lathe.app and the lathe schemes.
+    // The mobile app's own identity: the shipped us.ainslies.lathe and the lathe-mobile schemes.
     [
       "apps/mobile/app.config.ts",
       '    iosBundleIdentifier: "com.t3tools.t3code.dev",',
-      '    iosBundleIdentifier: "codes.lathe.app.dev",',
+      '    iosBundleIdentifier: "us.ainslies.lathe.dev",',
     ],
     [
       "apps/mobile/app.config.ts",
       "    groupIdentifier: `group.com.t3tools.t3code`,",
-      "    groupIdentifier: `group.codes.lathe.app`,",
+      "    groupIdentifier: `group.us.ainslies.lathe`,",
     ],
-    ["apps/mobile/app.config.ts", '    scheme: "t3code-preview",', '    scheme: "lathe-preview",'],
+    [
+      "apps/mobile/app.config.ts",
+      '    scheme: "t3code-preview",',
+      '    scheme: "lathe-mobile-preview",',
+    ],
+    ["apps/mobile/app.config.ts", '    scheme: "t3code",', '    scheme: "lathe-mobile",'],
     ["apps/mobile/app.config.ts", '  slug: "t3-code",', '  slug: "lathe",'],
     ["apps/mobile/app.config.ts", '    appName: "T3 Code Dev",', '    appName: "Lathe Dev",'],
     [
       "apps/mobile/modules/t3-terminal/android/build.gradle",
       "group = 'com.t3tools.terminal'",
-      "group = 'codes.lathe.terminal'",
+      "group = 'us.ainslies.terminal'",
     ],
     [
       "apps/mobile/modules/t3-terminal/expo-module.config.json",
@@ -256,22 +261,45 @@ describe("renameForkText", () => {
     [
       "apps/mobile/plugins/withAndroidFreshLaunchIntent.cjs",
       'outState.putBoolean("com.t3tools.t3code.STATE_LAUNCH_INTENT_CONSUMED", consumed)',
-      'outState.putBoolean("codes.lathe.app.STATE_LAUNCH_INTENT_CONSUMED", consumed)',
+      'outState.putBoolean("us.ainslies.lathe.STATE_LAUNCH_INTENT_CONSUMED", consumed)',
     ],
+    [
+      "apps/mobile/src/features/connection/pairing.ts",
+      '    if (url.protocol === "t3code:") {',
+      '    if (url.protocol === "lathe-mobile:") {',
+    ],
+    // A colon after the name is a scheme only where a protocol string spells it.
+    [
+      "apps/mobile/plugins/withIosCocoaPodsUuidCache.cjs",
+      'const MARKER = "# t3code: repair cached CocoaPods UUID allocation before SPM integration";',
+      'const MARKER = "# lathe: repair cached CocoaPods UUID allocation before SPM integration";',
+    ],
+    ["scripts/mobile-showcase-environment.ts", "  t3code: `<svg", "  lathe: `<svg"],
     [
       "scripts/scenarios/terminal-font-size-follows-app-language.e2e.ts",
       'await device.openLink(`t3code-dev://settings/${page}`, { app: "com.t3tools.t3code.dev" });',
-      'await device.openLink(`lathe-dev://settings/${page}`, { app: "codes.lathe.app.dev" });',
+      'await device.openLink(`lathe-mobile-dev://settings/${page}`, { app: "us.ainslies.lathe.dev" });',
     ],
     [
       "docs/user/install.md",
       "[Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code)",
-      "[Google Play](https://play.google.com/store/apps/details?id=codes.lathe.app)",
+      "[Google Play](https://play.google.com/store/apps/details?id=us.ainslies.lathe)",
     ],
     [
       "infra/relay/src/agentActivity/FcmClient.test.ts",
       '  packageName: "com.t3tools.t3code.dev",',
-      '  packageName: "codes.lathe.app.dev",',
+      '  packageName: "us.ainslies.lathe.dev",',
+    ],
+    // Nitro accepts the mobile app's schemes, which rename with that app.
+    [
+      "apps/mobile-nitro/src/navigation/appLinks.ts",
+      "const APP_SCHEME = /^(?:lathenitro(?:-dev)?|t3code(?:-dev|-preview)?):\\/*/i;",
+      "const APP_SCHEME = /^(?:lathenitro(?:-dev)?|lathe-mobile(?:-dev|-preview)?):\\/*/i;",
+    ],
+    [
+      "apps/mobile-nitro/android/app/src/main/java/com/lathetools/nitrotrial/MainActivity.kt",
+      '        url.startsWith("t3code-dev://") ||',
+      '        url.startsWith("lathe-mobile-dev://") ||',
     ],
     [
       "apps/mobile/src/features/cloud/managedRelayTokenStore.ts",

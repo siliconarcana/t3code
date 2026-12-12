@@ -7,7 +7,7 @@ import Network
 final class LatheSocksListener {
   typealias AccessRequest = (@escaping (String?) -> Void) -> Void
 
-  private let queue = DispatchQueue(label: "codes.lathe.preview-tunnel")
+  private let queue = DispatchQueue(label: "us.ainslies.preview-tunnel")
   private let requestAccess: AccessRequest
   private var listener: NWListener?
   private var connections: [ObjectIdentifier: LatheSocksConnection] = [:]

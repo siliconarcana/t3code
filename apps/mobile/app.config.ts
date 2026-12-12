@@ -1,8 +1,8 @@
 import type { ExpoConfig } from "expo/config";
 
 // Relative, because Expo requires this file and @lathe/shared exports only an import condition.
+import { LATHE_EMBER } from "../../packages/shared/src/forkBrandMark.ts";
 import { FORK_IDENTITY } from "../../packages/shared/src/forkIdentity.ts";
-import { clerkFrontendApiHostnameFromPublishableKey } from "../../packages/shared/src/relayAuth.ts";
 import { BRAND_ASSET_PATHS } from "../../scripts/lib/brand-assets.ts";
 import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
 
@@ -41,59 +41,61 @@ if (
   );
 }
 
+// Fork: Android backgrounds are the fills of each assets/lathe icon.json, and dev's light ground
+// takes a dark caret. scripts/fork-export-android-icons.ts draws the images.
 const DEVELOPMENT_ASSETS = {
   appIcon: fromRepoRoot(BRAND_ASSET_PATHS.developmentIosIconPng),
   iosIcon: fromRepoRoot(BRAND_ASSET_PATHS.developmentIconComposerProject),
-  androidAdaptiveForeground,
-  androidAdaptiveBackgroundColor: "#347FF8",
+  androidAdaptiveForeground: "./assets/android-icon-foreground-dev.png",
+  androidAdaptiveBackgroundColor: "#f4f4f6",
   androidAdaptiveBackgroundImage: "./assets/android-icon-background-dev.png",
   androidMonochromeIcon: "./assets/android-icon-mark.png",
   androidNotificationIcon: "./assets/android-notification-icon.png",
-  androidNotificationColor: "#00639B",
+  androidNotificationColor: LATHE_EMBER,
 } as const;
 
 const PREVIEW_ASSETS = {
   appIcon: fromRepoRoot(BRAND_ASSET_PATHS.nightlyIosIconPng),
   iosIcon: fromRepoRoot(BRAND_ASSET_PATHS.nightlyIconComposerProject),
   androidAdaptiveForeground,
-  androidAdaptiveBackgroundColor: "#111533",
+  androidAdaptiveBackgroundColor: "#16111c",
   androidAdaptiveBackgroundImage: "./assets/android-icon-background-nightly.png",
   androidMonochromeIcon: "./assets/android-icon-mark.png",
   androidNotificationIcon: "./assets/android-notification-icon.png",
-  androidNotificationColor: "#7565C7",
+  androidNotificationColor: LATHE_EMBER,
 } as const;
 
 const RELEASE_ASSETS = {
   appIcon: fromRepoRoot(BRAND_ASSET_PATHS.productionIosIconPng),
   iosIcon: fromRepoRoot(BRAND_ASSET_PATHS.productionIconComposerProject),
   androidAdaptiveForeground,
-  androidAdaptiveBackgroundColor: "#000000",
+  androidAdaptiveBackgroundColor: "#231c2b",
   androidAdaptiveBackgroundImage: undefined,
   androidMonochromeIcon: "./assets/android-icon-mark.png",
   androidNotificationIcon: "./assets/android-notification-icon.png",
-  androidNotificationColor: "#FFFFFF",
+  androidNotificationColor: LATHE_EMBER,
 } as const;
 
 const VARIANT_CONFIG = {
   development: {
     appName: "Lathe Dev",
-    scheme: "lathe-dev",
-    iosBundleIdentifier: "codes.lathe.app.dev",
-    androidPackage: "codes.lathe.app.dev",
+    scheme: "lathe-mobile-dev",
+    iosBundleIdentifier: "us.ainslies.lathe.dev",
+    androidPackage: "us.ainslies.lathe.dev",
     assets: DEVELOPMENT_ASSETS,
   },
   preview: {
     appName: "Lathe Preview",
-    scheme: "lathe-preview",
-    iosBundleIdentifier: "codes.lathe.app.preview",
-    androidPackage: "codes.lathe.app.preview",
+    scheme: "lathe-mobile-preview",
+    iosBundleIdentifier: "us.ainslies.lathe.preview",
+    androidPackage: "us.ainslies.lathe.preview",
     assets: PREVIEW_ASSETS,
   },
   production: {
     appName: "Lathe",
-    scheme: "lathe",
-    iosBundleIdentifier: "codes.lathe.app",
-    androidPackage: "codes.lathe.app",
+    scheme: "lathe-mobile",
+    iosBundleIdentifier: "us.ainslies.lathe",
+    androidPackage: "us.ainslies.lathe",
     assets: RELEASE_ASSETS,
   },
 } as const;
@@ -112,15 +114,10 @@ function resolveAppVariant(value: string | undefined): AppVariant {
 }
 
 const variant = VARIANT_CONFIG[APP_VARIANT];
-// Fork: Lathe's Expo project, Apple team and hosted app, in place of upstream's (null leaves one out).
+// Fork: Lathe's Expo project, Apple team and hosted app, in place of upstream's.
 const { expoOwner, easProjectId, appleTeamId, hostedAppHost } = FORK_IDENTITY.mobile;
 // Copied thread links open the app once the hosted app's .well-known lists every variant.
 const HOSTED_APP_HOST = hostedAppHost;
-// Fork: the passkey and sign-in domain is the Clerk instance Lathe Connect uses, not clerk.t3.codes.
-const clerkPublishableKey = repoEnv.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim();
-const clerkFrontendApiHost = clerkPublishableKey
-  ? clerkFrontendApiHostnameFromPublishableKey(clerkPublishableKey)
-  : undefined;
 const iosBundleIdentifier = isIosPersonalTeamBuild
   ? personalTeamBundleIdentifier!
   : variant.iosBundleIdentifier;
@@ -254,8 +251,8 @@ const config: ExpoConfig = {
   icon: variant.assets.appIcon,
   userInterfaceStyle: "automatic",
   updates: {
-    enabled: easProjectId !== null && repoEnv.LATHE_MOBILE_UPDATES_ENABLED !== "0",
-    ...(easProjectId ? { url: `https://u.expo.dev/${easProjectId}` } : {}),
+    enabled: repoEnv.LATHE_MOBILE_UPDATES_ENABLED !== "0",
+    url: `https://u.expo.dev/${easProjectId}`,
     checkAutomatically: "ON_LOAD",
     fallbackToCacheTimeout: 0,
   },
@@ -265,13 +262,10 @@ const config: ExpoConfig = {
     requireFullScreen: process.env.LATHE_SHOWCASE_CAPTURE_BUILD === "1",
     bundleIdentifier: iosBundleIdentifier,
     // Avoid Personal Team fallback: it cannot sign App Groups, Apple sign-in or push entitlements.
-    ...(appleTeamId ? { appleTeamId } : {}),
-    associatedDomains: [
-      ...(clerkFrontendApiHost
-        ? [`applinks:${clerkFrontendApiHost}`, `webcredentials:${clerkFrontendApiHost}`]
-        : []),
-      `applinks:${HOSTED_APP_HOST}`,
-    ],
+    appleTeamId,
+    // Fork: only the hosted app, as on the shipped TestFlight builds. Clerk's domains would need
+    // Clerk to list Lathe's app ids, and the app uses neither passkeys nor Clerk links.
+    associatedDomains: [`applinks:${HOSTED_APP_HOST}`],
     entitlements: {
       "keychain-access-groups": [`$(AppIdentifierPrefix)${variant.iosBundleIdentifier}`],
     },
@@ -394,8 +388,9 @@ const config: ExpoConfig = {
         mode: APP_VARIANT === "development" ? "development" : "production",
       },
     ],
-    // Gate Clerk here: withoutIosPersonalTeamCapabilities runs too early to strip its entitlement.
-    ["@clerk/expo", { theme: "./clerk-theme.json", appleSignIn: !isIosPersonalTeamBuild }],
+    // Fork: Sign in with Apple stays off, as on the shipped TestFlight builds. Clerk has no Apple
+    // credentials for Lathe's app ids.
+    ["@clerk/expo", { theme: "./clerk-theme.json", appleSignIn: false }],
     "expo-web-browser",
     [
       "expo-quick-actions",
@@ -506,11 +501,11 @@ const config: ExpoConfig = {
       tracesToken: repoEnv.EXPO_PUBLIC_OTLP_TRACES_TOKEN ?? null,
     },
     eas: {
-      ...(easProjectId ? { projectId: easProjectId } : {}),
+      projectId: easProjectId,
       observe: { endpointUrl: observeEndpointUrl },
     },
   },
-  ...(expoOwner ? { owner: expoOwner } : {}),
+  owner: expoOwner,
   experiments: {
     // Metro only runs babel-plugin-react-compiler when this is set; see src/reactCompilerCoverage.test.ts.
     reactCompiler: true,

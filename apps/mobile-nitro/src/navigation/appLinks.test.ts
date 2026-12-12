@@ -10,17 +10,17 @@ describe("parseAppLink", () => {
       environmentId: "env 1",
       threadId: "thread-1",
     });
-    expect(parseAppLink("lathe://threads/env-1/thread-2")).toEqual({
+    expect(parseAppLink("lathe-mobile://threads/env-1/thread-2")).toEqual({
       kind: "thread",
       environmentId: "env-1",
       threadId: "thread-2",
     });
-    expect(parseAppLink("lathe-dev://threads/env-1/thread-2")).toEqual({
+    expect(parseAppLink("lathe-mobile-dev://threads/env-1/thread-2")).toEqual({
       kind: "thread",
       environmentId: "env-1",
       threadId: "thread-2",
     });
-    expect(parseAppLink("lathe-preview://threads/env-1/thread-2")).toEqual({
+    expect(parseAppLink("lathe-mobile-preview://threads/env-1/thread-2")).toEqual({
       kind: "thread",
       environmentId: "env-1",
       threadId: "thread-2",
@@ -80,7 +80,7 @@ describe("parseAppLink", () => {
       environmentId: "env-1",
       threadId: "thread-1",
     });
-    expect(parseAppLink("lathe://threads/env-1/thread-1/files/src/app%20main.ts")).toEqual({
+    expect(parseAppLink("lathe-mobile://threads/env-1/thread-1/files/src/app%20main.ts")).toEqual({
       kind: "thread-file",
       environmentId: "env-1",
       threadId: "thread-1",
@@ -111,7 +111,7 @@ describe("parseAppLink", () => {
     });
     expect(
       parseAppLink(
-        "lathe://threads/env-1/thread-1/apps/item-7?conversationThreadId=child-1&revision=r2&title=Linear",
+        "lathe-mobile://threads/env-1/thread-1/apps/item-7?conversationThreadId=child-1&revision=r2&title=Linear",
       ),
     ).toEqual({
       kind: "thread-mcp-app",
@@ -122,7 +122,7 @@ describe("parseAppLink", () => {
       revision: "r2",
       title: "Linear",
     });
-    expect(parseAppLink("lathe://threads/env-1/thread-1/devices")).toEqual({
+    expect(parseAppLink("lathe-mobile://threads/env-1/thread-1/devices")).toEqual({
       kind: "thread-device",
       environmentId: "env-1",
       threadId: "thread-1",
@@ -138,14 +138,16 @@ describe("parseAppLink", () => {
       kind: "settings",
       screen: { name: "Diagnostics" },
     });
-    expect(parseAppLink("lathe://settings/scheduled-tasks/new")).toEqual({
+    expect(parseAppLink("lathe-mobile://settings/scheduled-tasks/new")).toEqual({
       kind: "settings",
       screen: { name: "ScheduledTaskNew" },
     });
-    expect(parseAppLink("lathe://settings/scheduled-tasks/new?environmentId=env-2")).toEqual({
-      kind: "settings",
-      screen: { name: "ScheduledTaskNew", environmentId: "env-2" },
-    });
+    expect(parseAppLink("lathe-mobile://settings/scheduled-tasks/new?environmentId=env-2")).toEqual(
+      {
+        kind: "settings",
+        screen: { name: "ScheduledTaskNew", environmentId: "env-2" },
+      },
+    );
   });
 
   it("extracts prompt-prefill query params for /new and /threads/:env/:id", () => {
@@ -157,7 +159,7 @@ describe("parseAppLink", () => {
       kind: "new-chat",
       promptSearch: "prompt=Fix+the+bug&repo=pingdotgg%2Ft3code&provider=codex&model=gpt-5",
     });
-    expect(parseAppLink("lathe://threads/env-1/thread-1?prompt=Follow+up")).toEqual({
+    expect(parseAppLink("lathe-mobile://threads/env-1/thread-1?prompt=Follow+up")).toEqual({
       kind: "thread",
       environmentId: "env-1",
       threadId: "thread-1",
@@ -176,7 +178,9 @@ describe("parseAppLink", () => {
 
   it("ignores unknown hosts, launcher URLs, and invalid paths", () => {
     expect(parseAppLink("https://example.com/threads/env/thread")).toBeNull();
-    expect(parseAppLink("lathe://expo-development-client/?url=http://localhost:8081")).toBeNull();
+    expect(
+      parseAppLink("lathe-mobile://expo-development-client/?url=http://localhost:8081"),
+    ).toBeNull();
     expect(parseAppLink("lathenitro://unknown/env/run")).toBeNull();
     expect(parseAppLink("lathenitro://workflows/env")).toBeNull();
     expect(parseAppLink("lathenitro://pull-requests/env/proj/repo/abc")).toBeNull();

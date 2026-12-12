@@ -580,6 +580,10 @@
       "types": "./src/forkIdentity.ts",
       "import": "./src/forkIdentity.ts"
     },
+    "./forkBrandMark": {
+      "types": "./src/forkBrandMark.ts",
+      "import": "./src/forkBrandMark.ts"
+    },
     "./forkLegacyLinks": {
       "types": "./src/forkLegacyLinks.ts",
       "import": "./src/forkLegacyLinks.ts"

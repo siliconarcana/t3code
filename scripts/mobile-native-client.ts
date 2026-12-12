@@ -152,7 +152,7 @@ const clientApps = {
     name: "expo",
     directory: "apps/mobile",
     packageName: "@lathe/mobile",
-    bundleId: { ios: "codes.lathe.app.dev", android: "codes.lathe.app.dev" },
+    bundleId: { ios: "us.ainslies.lathe.dev", android: "us.ainslies.lathe.dev" },
     artifactNames: { ios: "LatheDev.app", android: "app-debug.apk" },
     variant: "development",
     install: "vp run mobile:install",
@@ -1397,7 +1397,7 @@ const installIntoSession = Effect.fn("nativeClient.installIntoSession")(function
         ...(app.name === "nitro"
           ? ["--relaunch", ...server.flatMap((argument) => ["--launch-args", argument])]
           : [
-              `lathe-dev://expo-development-client/?url=${url}&disableOnboarding=1&disableFab=1&disableAutoLaunch=1`,
+              `lathe-mobile-dev://expo-development-client/?url=${url}&disableOnboarding=1&disableFab=1&disableAutoLaunch=1`,
             ]),
         ...target,
       ],

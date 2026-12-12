@@ -56,13 +56,13 @@ export function parsePairingUrl(url: string): { host: string; code: string } {
   }
 }
 
-/** The pairing link in a scanned QR code: a `lathe:` deep link's `pairingUrl`, or the text. */
+/** The pairing link in a scanned QR code: a `lathe-mobile:` deep link's `pairingUrl`, or the text. */
 export function extractPairingUrlFromQrPayload(payload: string): string {
   const trimmed = payload.trim();
   if (!trimmed) throw new Error(m(msg("Scanned QR code did not contain a pairing URL.")));
   try {
     const url = new URL(trimmed);
-    if (url.protocol === "lathe:") {
+    if (url.protocol === "lathe-mobile:") {
       const pairingUrl = url.searchParams.get(MOBILE_PAIRING_URL_PARAM)?.trim() ?? "";
       if (pairingUrl.length > 0) return pairingUrl;
     }

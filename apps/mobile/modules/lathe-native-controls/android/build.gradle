@@ -9,7 +9,7 @@ apply plugin: 'com.android.library'
 apply plugin: 'org.jetbrains.kotlin.android'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
-group = 'codes.lathe.nativecontrols'
+group = 'us.ainslies.nativecontrols'
 version = '0.0.0'
 
 android {

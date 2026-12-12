@@ -144,7 +144,7 @@ const config = RelayConfiguration.RelayConfiguration.of({
     environment: "sandbox",
     teamId: "team-id",
     keyId: "key-id",
-    bundleId: "codes.lathe.mobile",
+    bundleId: "us.ainslies.mobile",
     privateKey: Redacted.make("apns-private-key"),
   },
   clerkSecretKey: Redacted.make("clerk-secret"),

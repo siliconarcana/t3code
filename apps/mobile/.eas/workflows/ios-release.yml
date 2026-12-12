@@ -1,0 +1,68 @@
+name: Lathe iOS release
+
+# A push that changes the native fingerprint builds a new store binary and sends it to
+# TestFlight. Any other mobile change ships as an over-the-air update to the binaries
+# already out there.
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "apps/mobile/**"
+      - "packages/**"
+      - "assets/lathe/**"
+      - "native/**"
+      - "patches/**"
+      - "scripts/lib/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+  workflow_dispatch: {}
+
+concurrency:
+  group: lathe-ios-release
+  cancel_in_progress: false
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    environment: production
+
+  get_build:
+    name: Find a matching build
+    needs: [fingerprint]
+    type: get-build
+    params:
+      platform: ios
+      profile: production
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  build:
+    name: Build for the App Store
+    needs: [get_build]
+    if: ${{ !needs.get_build.outputs.build_id }}
+    type: build
+    params:
+      platform: ios
+      profile: production
+
+  # The testflight job type needs a paid EAS plan to upload an EAS build; submit uploads the
+  # same build. No groups param: the internal group gets every build, and Apple rejects assigning one.
+  submit:
+    name: Send to TestFlight
+    needs: [build]
+    type: submit
+    params:
+      build_id: ${{ needs.build.outputs.build_id }}
+      profile: production
+
+  update:
+    name: Publish an over-the-air update
+    needs: [get_build]
+    if: ${{ needs.get_build.outputs.build_id }}
+    type: update
+    environment: production
+    params:
+      channel: production
+      platform: ios

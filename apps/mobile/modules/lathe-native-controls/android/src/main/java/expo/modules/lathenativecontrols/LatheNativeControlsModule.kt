@@ -145,7 +145,7 @@ class LatheNativeControlsModule : Module() {
   }
 }
 
-private const val EXTRA_LAUNCH_INTENT_CONSUMED = "codes.lathe.app.LAUNCH_INTENT_CONSUMED"
+private const val EXTRA_LAUNCH_INTENT_CONSUMED = "us.ainslies.lathe.LAUNCH_INTENT_CONSUMED"
 
 internal fun isConsumableLaunchIntent(
   action: String?,

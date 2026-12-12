@@ -70,9 +70,9 @@ export interface RenameRule {
   readonly test?: (occurrence: RenameOccurrence) => boolean;
   /**
    * Replaces the text from the hit instead of the brand units: `length`
-   * characters become `text`. Only for renamed classes.
+   * characters become `text`. Only for renamed classes; undefined leaves the brand units.
    */
-  readonly rewrite?: (occurrence: RenameOccurrence) => RenameRewrite;
+  readonly rewrite?: (occurrence: RenameOccurrence) => RenameRewrite | undefined;
 }
 
 export interface RenameRewrite {
@@ -228,7 +228,7 @@ const RULES_MOBILE_NITRO_OVERRIDES: ReadonlySet<string> = new Set([
 
 /**
  * apps/mobile, and the workflows, scripts and scenarios that build, drive or test it. Lathe ships
- * it as its own app (codes.lathe.app), so nothing in it shares upstream's sandbox.
+ * it as its own app (us.ainslies.lathe), so nothing in it shares upstream's sandbox.
  */
 const MOBILE_APP_PATH =
   /^apps\/mobile\/|^\.github\/workflows\/mobile-(?!nitro-)|^scripts\/(?:mobile-|scenarios\/|e2e\.config\.ts$)/;
@@ -239,20 +239,27 @@ const namesMobileAppPath = (o: RenameOccurrence) => {
   return at !== -1 && at < o.offset;
 };
 
-/**
- * The mobile app's link schemes (t3code, t3code-dev, t3code-preview) as URLs, config and
- * matchers, and its Expo slug.
- */
-const isMobileAppIdentity = (o: RenameOccurrence) => {
+/** The mobile app's link schemes (t3code, t3code-dev, t3code-preview) as URLs, config and matchers. */
+const isMobileAppScheme = (o: RenameOccurrence) => {
   const rest = o.token.slice(o.offset);
   return (
     o.offset === 0 &&
-    (/^t3code(?:-dev|-preview)?:(?:\\?\/|$)/.test(rest) ||
+    (/^t3code(?:-dev|-preview)?:\\?\//.test(rest) ||
+      // A protocol as URL.protocol spells it ("t3code:"), not an object key or a comment label.
+      (/^t3code(?:-dev|-preview)?:$/.test(rest) &&
+        /^["'`]/.test(o.line.slice(o.column + rest.length))) ||
       /^t3code-(?:dev|preview)$/.test(rest) ||
-      (rest === "t3code" && /\bscheme\b|t3code\(-dev\|-preview\)/.test(o.line)) ||
-      (rest === "t3-code" && /^\s*slug:/.test(o.line)))
+      (rest === "t3code" && /\bscheme\b|t3code\((?:\?:)?-dev\|-preview\)/.test(o.line)))
   );
 };
+
+/** iOS apps also install on Apple silicon Macs, so the mobile schemes stay apart from the desktop's lathe. */
+const mobileAppSchemeRewrite = (o: RenameOccurrence): RenameRewrite | undefined =>
+  isMobileAppScheme(o) ? { length: "t3code".length, text: "lathe-mobile" } : undefined;
+
+/** The mobile app's link schemes and its Expo slug. */
+const isMobileAppIdentity = (o: RenameOccurrence) =>
+  isMobileAppScheme(o) || (o.offset === 0 && o.token === "t3-code" && /^\s*slug:/.test(o.line));
 
 /**
  * Rules for upstream's identity and repository fields that also match the mobile app's own names:
@@ -496,6 +503,7 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
       const rule = classifyWithoutMobileCatchAlls(o);
       return rule === undefined || RULES_MOBILE_NITRO_OVERRIDES.has(rule.id);
     },
+    rewrite: mobileAppSchemeRewrite,
   },
   {
     id: "kept-terminal-snapshot-magic",
@@ -518,7 +526,7 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     id: "id-mobile-app-bundle-ids",
     class: "identifier",
     reason:
-      "The mobile app's bundle ids, app groups, Android package and the reverse-DNS names derived from them: com.t3tools.t3code becomes codes.lathe.app and com.t3tools.<name> codes.lathe.<name>, in the app, the scripts and scenarios that drive it, Lathe Connect's push fixtures, and docs that name its packages. The desktop keeps FORK_IDENTITY.appId.",
+      "The mobile app's bundle ids, app groups, Android package and the reverse-DNS names derived from them: com.t3tools.t3code becomes us.ainslies.lathe (the id App Store Connect and Expo ship) and com.t3tools.<name> us.ainslies.<name>, in the app, the scripts and scenarios that drive it, Lathe Connect's push fixtures, and docs that name its packages. The desktop keeps FORK_IDENTITY.appId.",
     test: (o) =>
       (MOBILE_APP_PATH.test(o.path) ||
         /^infra\/relay\//.test(o.path) ||
@@ -527,23 +535,24 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
       isMobileReverseDnsName(o),
     rewrite: (o) => {
       const rest = o.token.slice(o.offset);
-      if (!rest.startsWith("t3tools.")) return { length: "t3code".length, text: "app" };
+      if (!rest.startsWith("t3tools.")) return { length: "t3code".length, text: "lathe" };
       return /^t3tools\.t3code(?![A-Za-z0-9])/.test(rest)
-        ? { before: "com.".length, length: "t3tools.t3code".length, text: "codes.lathe.app" }
-        : { before: "com.".length, length: "t3tools".length, text: "codes.lathe" };
+        ? { before: "com.".length, length: "t3tools.t3code".length, text: "us.ainslies.lathe" }
+        : { before: "com.".length, length: "t3tools".length, text: "us.ainslies" };
     },
   },
   {
     id: "id-mobile-app",
     class: "identifier",
     reason:
-      "apps/mobile is Lathe's own app (codes.lathe.app), so it takes Lathe names like the rest of the fork: native modules and their packages, link schemes, storage keys and files, resources and native symbols, in the app and in the workflows, scripts and scenarios that build and drive it. What it exchanges with servers, the relay and upstream's services keeps the class its own rule gives it.",
+      "apps/mobile is Lathe's own app (us.ainslies.lathe), so it takes Lathe names like the rest of the fork: native modules and their packages, link schemes (lathe-mobile, apart from the desktop's lathe), storage keys and files, resources and native symbols, in the app and in the workflows, scripts and scenarios that build and drive it. What it exchanges with servers, the relay and upstream's services keeps the class its own rule gives it.",
     test: (o) => {
       if (!MOBILE_APP_PATH.test(o.path) && !namesMobileAppPath(o)) return false;
       if (isMobileAppIdentity(o)) return true;
       const rule = classifyWithoutMobileCatchAlls(o);
       return rule === undefined || overridesForMobileApp(rule, o);
     },
+    rewrite: mobileAppSchemeRewrite,
   },
   {
     id: "fp-inside-word",

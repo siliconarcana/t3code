@@ -11,8 +11,8 @@ import { APP_DIR, MOBILE, MOBILE_LATHE_HOME } from "../e2e.config.ts";
 import { run, ScenarioError } from "./shell.ts";
 import { makeState, runPromise, type LatheState } from "./lathe.ts";
 
-const APP_ID = "codes.lathe.app.dev";
-const SCHEME = "lathe-dev";
+const APP_ID = "us.ainslies.lathe.dev";
+const SCHEME = "lathe-mobile-dev";
 
 export interface MobileLathe extends LatheState {
   /** Installs the dev client if the device lacks it, loads it from Metro, and pairs it. */

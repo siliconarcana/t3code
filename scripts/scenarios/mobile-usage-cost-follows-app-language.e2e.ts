@@ -61,11 +61,13 @@ test("Mobile Usage formats costs in German", IOS, async ({ lathe, app, screen, d
   await app.clearState().catch(() => {});
   await lathe.open();
   await screen.getByText("demo", { exact: false }).first().waitFor({ timeout: 120_000 });
-  await device.openLink("lathe-dev://settings/language", { app: "codes.lathe.app.dev" });
+  await device.openLink("lathe-mobile-dev://settings/language", { app: "us.ainslies.lathe.dev" });
   await device.alert("accept").catch(() => {});
   await screen.getByLabel("Deutsch", { exact: true }).tap();
   await screen.getByText("Sprache", { exact: true }).first().waitFor();
-  await device.openLink("lathe-dev://settings/usage?tab=usage", { app: "codes.lathe.app.dev" });
+  await device.openLink("lathe-mobile-dev://settings/usage?tab=usage", {
+    app: "us.ainslies.lathe.dev",
+  });
   await device.alert("accept").catch(() => {});
   const cost = screen.getByText(/^(?:\$0\.02|0,02\s?\$)\*$/);
   await cost.waitFor();

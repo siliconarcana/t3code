@@ -24,7 +24,7 @@ jobs:
     permissions:
       contents: write
     env:
-      PACKAGE_NAME: codes.lathe.app
+      PACKAGE_NAME: us.ainslies.lathe
     steps:
       - id: credentials
         name: Check for Play credentials

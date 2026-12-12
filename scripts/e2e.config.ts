@@ -177,7 +177,7 @@ export default {
         session: "lathe-scenarios",
       }),
       app: {
-        bundleId: "codes.lathe.app.dev",
+        bundleId: "us.ainslies.lathe.dev",
         // Metro starts after the server listens, so it answering means both are up.
         readyUrl: `http://127.0.0.1:${MOBILE.metroPort}/status`,
         command: {

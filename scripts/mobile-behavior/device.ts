@@ -30,8 +30,8 @@ export class DeviceError extends Schema.TaggedError<DeviceError>()("DeviceError"
   cause: Schema.optional(Schema.Defect()),
 }) {}
 
-export const APP_ID = "codes.lathe.app.dev";
-export const SCHEME = "lathe-dev";
+export const APP_ID = "us.ainslies.lathe.dev";
+export const SCHEME = "lathe-mobile-dev";
 
 export interface ProbeState {
   readonly route: {

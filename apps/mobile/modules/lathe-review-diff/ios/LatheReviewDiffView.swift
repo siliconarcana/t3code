@@ -334,7 +334,7 @@ private struct ReviewDiffNativeStyle: Equatable {
 
 public final class LatheReviewDiffView: ExpoView, UIScrollViewDelegate {
   private let payloadDecodeQueue = DispatchQueue(
-    label: "codes.lathe.review-diff.payload-decode",
+    label: "us.ainslies.review-diff.payload-decode",
     qos: .userInitiated
   )
   private let scrollView = UIScrollView()

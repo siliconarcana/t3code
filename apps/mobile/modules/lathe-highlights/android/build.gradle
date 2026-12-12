@@ -2,7 +2,7 @@ apply plugin: 'com.android.library'
 apply plugin: 'org.jetbrains.kotlin.android'
 apply from: '../nitrogen/generated/android/lathehighlights+autolinking.gradle'
 
-group = 'codes.lathe.highlights'
+group = 'us.ainslies.highlights'
 version = '0.0.0'
 
 android {

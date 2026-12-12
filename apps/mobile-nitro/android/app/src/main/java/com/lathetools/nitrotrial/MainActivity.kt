@@ -77,9 +77,9 @@ class MainActivity : NitroActivity() {
       if (
         url.startsWith("lathenitro://") ||
         url.startsWith("lathenitro-dev://") ||
-        url.startsWith("lathe://") ||
-        url.startsWith("lathe-dev://") ||
-        url.startsWith("lathe-preview://") ||
+        url.startsWith("lathe-mobile://") ||
+        url.startsWith("lathe-mobile-dev://") ||
+        url.startsWith("lathe-mobile-preview://") ||
         url.startsWith("https://app.t3.codes")
       ) {
         HybridLathePlatform.handleOpenURL(url)

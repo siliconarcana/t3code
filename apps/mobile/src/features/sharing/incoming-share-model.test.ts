@@ -384,7 +384,7 @@ describe("share cleanup ownership", () => {
   });
 
   it("deletes only the resolver's share copies on Android", () => {
-    const data = "file:///data/user/0/codes.lathe.app";
+    const data = "file:///data/user/0/us.ainslies.lathe";
     const owned = (uri: string, platform = "android") =>
       isOwnedShareFileUri(uri, {
         platform,
@@ -395,7 +395,7 @@ describe("share cleanup ownership", () => {
     expect(owned(`file:${copy.slice("file://".length)}/report.pdf`)).toBe(true);
     expect(
       owned(
-        "file:///data/data/codes.lathe.app/cache/expo-sharing/0b0e3f0c-6c1d-4b53-9d0a-2f6f1c3a9e11/a.png",
+        "file:///data/data/us.ainslies.lathe/cache/expo-sharing/0b0e3f0c-6c1d-4b53-9d0a-2f6f1c3a9e11/a.png",
       ),
     ).toBe(true);
     for (const uri of [

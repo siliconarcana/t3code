@@ -14,7 +14,9 @@ test(
     await screen.getByText("Terminal work", { exact: false }).first().waitFor({ timeout: 120_000 });
 
     const openSettings = async (page: string) => {
-      await device.openLink(`lathe-dev://settings/${page}`, { app: "codes.lathe.app.dev" });
+      await device.openLink(`lathe-mobile-dev://settings/${page}`, {
+        app: "us.ainslies.lathe.dev",
+      });
       await device.alert("accept").catch(() => {});
     };
     await openSettings("language");

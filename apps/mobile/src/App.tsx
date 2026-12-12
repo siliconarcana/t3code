@@ -142,9 +142,9 @@ function getAppStateFromPath(path: string, options: Parameters<typeof getStateFr
 const appLinking = {
   prefixes: [
     Linking.createURL("/"),
-    "lathe://",
-    "lathe-dev://",
-    "lathe-preview://",
+    "lathe-mobile://",
+    "lathe-mobile-dev://",
+    "lathe-mobile-preview://",
     DEFAULT_HOSTED_APP_URL,
   ],
   config: { initialRouteName: "Home" },

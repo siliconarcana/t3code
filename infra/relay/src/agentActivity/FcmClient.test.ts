@@ -48,7 +48,7 @@ const config = {
 } satisfies RelayConfiguration.RelayConfiguration["Service"];
 const input = {
   token: "device-token",
-  packageName: "codes.lathe.app.dev",
+  packageName: "us.ainslies.lathe.dev",
   data: { lathe_kind: "agent_activity", active: "true" },
   alert: false,
 };
