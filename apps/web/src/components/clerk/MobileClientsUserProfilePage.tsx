@@ -111,8 +111,8 @@ function EmptyMobileClients() {
         </EmptyTitle>
         <EmptyDescription>
           <T>
-            Install Lathe on your phone and sign in to T3 Connect to get push notifications and Live
-            Activities.
+            Install Lathe on your phone and sign in to Lathe Connect to get push notifications and
+            Live Activities.
           </T>
         </EmptyDescription>
       </EmptyHeader>

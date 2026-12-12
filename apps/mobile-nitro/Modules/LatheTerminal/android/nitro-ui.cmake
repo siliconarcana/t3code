@@ -1,5 +1,5 @@
 set(LATHE_REPO_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../../..")
-set(LATHE_GHOSTTY_JNILIBS "${LATHE_REPO_ROOT}/apps/mobile/modules/t3-terminal/android/src/main/jniLibs")
+set(LATHE_GHOSTTY_JNILIBS "${LATHE_REPO_ROOT}/apps/mobile/modules/lathe-terminal/android/src/main/jniLibs")
 
 add_library(lathe-ghostty-vt SHARED IMPORTED)
 set_target_properties(

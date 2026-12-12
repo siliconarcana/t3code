@@ -4,9 +4,9 @@ import {
   encodeComposerContextFragment,
 } from "@lathe/shared/composerContextClipboard";
 import {
-  collectComposerContextReferences,
   formatComposerContextReference,
   threadContextRecord,
+  threadLinkContextReferences,
 } from "@lathe/shared/composerContextReferences";
 import { LATHE_COPIES_HOSTED_THREAD_LINKS } from "@lathe/shared/forkThreadLinks";
 import { describe, expect, it } from "vite-plus/test";
@@ -66,22 +66,21 @@ describe("resolveThreadReferenceCopyTarget", () => {
         }),
       ],
     });
-    // Fork: the plain text is Lathe's own chip reference, never an app.t3.codes link (#71).
-    expect(target!.value).toBe(
-      `[Fix the login flow](lathe-context://v1/thread/${pasted!.records[0]!.contextId})`,
-    );
-    expect(collectComposerContextReferences(target!.value)).toEqual([
-      expect.objectContaining({ kind: "thread", contextId: pasted!.records[0]!.contextId }),
-    ]);
+    // The plain text opens the thread anywhere and pastes back as the copied record's chip.
+    expect(target!.value).toBe("https://app.lathe.codes/threads/env-1/thread-1");
+    expect(threadLinkContextReferences(target!.value, pasted!.records, () => undefined)).toEqual({
+      text: `[Fix the login flow](lathe-context://v1/thread/${pasted!.records[0]!.contextId})`,
+      records: pasted!.records,
+    });
   });
 
   it("links through the build's hosted app", () => {
     expect(
-      resolveThreadReferenceCopyTarget({ ...thread, hostedAppUrl: "https://preview.t3.codes" })
+      resolveThreadReferenceCopyTarget({ ...thread, hostedAppUrl: "https://preview.lathe.codes" })
         ?.value,
     ).toBe(
       LATHE_COPIES_HOSTED_THREAD_LINKS
-        ? "https://preview.t3.codes/threads/env-1/thread-1"
+        ? "https://preview.lathe.codes/threads/env-1/thread-1"
         : formatComposerContextReference(threadContextRecord(thread.threadRef, thread.title)),
     );
   });

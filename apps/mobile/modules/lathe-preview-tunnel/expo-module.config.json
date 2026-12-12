@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["LathePreviewTunnelModule"] },
+  "android": { "modules": ["expo.modules.lathepreviewtunnel.LathePreviewTunnelModule"] }
+}

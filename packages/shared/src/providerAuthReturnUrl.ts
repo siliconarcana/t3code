@@ -9,7 +9,7 @@ export function providerAuthReturnUrl(value: string | undefined): string | undef
       forkDesktopSchemes.some((scheme) => url.protocol === `${scheme}:`) && url.host === "app";
     const web =
       ["http:", "https:"].includes(url.protocol) &&
-      (isLoopbackHost(url.hostname) || url.origin === "https://app.t3.codes");
+      (isLoopbackHost(url.hostname) || url.origin === "https://app.lathe.codes");
     if (
       url.username ||
       url.password ||

@@ -147,7 +147,7 @@ export function SettingsEnvironmentsRouteScreen() {
         {pinnedEnvironments.length > 0 ? (
           <View collapsable={false} className="mb-5 gap-3">
             <View className="px-1">
-              <Text className="text-sm font-t3-bold uppercase text-foreground-muted">
+              <Text className="text-sm font-lathe-bold uppercase text-foreground-muted">
                 <T context="section heading for pinned environments">Pinned</T>
               </Text>
             </View>
@@ -165,13 +165,13 @@ export function SettingsEnvironmentsRouteScreen() {
           </View>
         ) : null}
 
-        {/* Its empty state would claim nothing is connected while saved T3 Connect rows are listed below. */}
+        {/* Its empty state would claim nothing is connected while saved Lathe Connect rows are listed below. */}
         {unpinnedLocalEnvironments.length > 0 ||
         (pinnedEnvironments.length === 0 && connectedCloudEnvironments.length === 0) ? (
           <View collapsable={false} className={pinnedEnvironments.length > 0 ? "gap-3" : undefined}>
             {pinnedEnvironments.length > 0 ? (
               <View className="px-1">
-                <Text className="text-sm font-t3-bold uppercase text-foreground-muted">
+                <Text className="text-sm font-lathe-bold uppercase text-foreground-muted">
                   <T context="section heading for unpinned environments">Other environments</T>
                 </Text>
               </View>

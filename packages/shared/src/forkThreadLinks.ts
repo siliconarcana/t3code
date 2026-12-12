@@ -1,6 +1,6 @@
 /**
- * Fork-only. app.t3.codes hands off to upstream's apps, not Lathe, so every Copy surface and MCP
- * thread link writes Lathe's own reference instead of a hosted link. Hosted links still parse and
- * open in Lathe. Flip this once Lathe has a hosted app of its own (jamesainslie/t3code#71).
+ * Fork-only. Every Copy surface and MCP thread link writes a hosted app.lathe.codes link, which
+ * opens in Lathe on desktop, web and mobile. Set it false to write Lathe's own lathe-thread
+ * references instead.
  */
-export const LATHE_COPIES_HOSTED_THREAD_LINKS: boolean = false;
+export const LATHE_COPIES_HOSTED_THREAD_LINKS: boolean = true;

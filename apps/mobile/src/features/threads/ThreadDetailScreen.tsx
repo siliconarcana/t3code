@@ -39,7 +39,7 @@ import {
   snoozeWakeLabel,
 } from "@lathe/client-runtime/state/thread-settled";
 import type { WorktreeSetupCardProps } from "./worktree-setup-card";
-import type { ComposerTextPaste } from "../../native/T3ComposerEditor.types";
+import type { ComposerTextPaste } from "../../native/LatheComposerEditor.types";
 import { type EnvironmentConnectionPhase } from "@lathe/client-runtime/connection";
 import type { EnvironmentThreadShell } from "@lathe/client-runtime/state/shell";
 import type { HandoffEndpoints } from "@lathe/client-runtime/handoff";
@@ -62,7 +62,7 @@ import type {
   MessageId,
   RuntimeRequestId,
   ScopedThreadRef,
-  ServerConfig as T3ServerConfig,
+  ServerConfig as LatheServerConfig,
   UsageLimitsReport,
   RunId,
 } from "@lathe/contracts";
@@ -323,7 +323,7 @@ export interface ThreadDetailScreenProps {
   readonly promptSuggestion?: string | null;
   readonly queuedMessages: ReadonlyArray<QueuedThreadMessage>;
   readonly dispatchingMessageId: MessageId | null;
-  readonly serverConfig: T3ServerConfig | null;
+  readonly serverConfig: LatheServerConfig | null;
   readonly layoutVariant?: LayoutVariant;
   readonly usesAutomaticContentInsets?: boolean;
   readonly onHeaderMaterialVisibilityChange?: (visible: boolean) => void;

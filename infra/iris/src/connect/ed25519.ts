@@ -13,12 +13,12 @@ import * as Schema from "effect/Schema";
 
 import type { DpopReplayStore } from "./dpop.ts";
 
-export const IRIS_LINK_PROOF_TYP = "t3-env-link+jwt";
-export const IRIS_MINT_REQUEST_TYP = "t3-cloud-mint+jwt";
-export const IRIS_MINT_RESPONSE_TYP = "t3-env-mint+jwt";
-export const IRIS_HEALTH_REQUEST_TYP = "t3-cloud-health+jwt";
-export const IRIS_HEALTH_RESPONSE_TYP = "t3-env-health+jwt";
-export const IRIS_ACTIVITY_PUBLISH_TYP = "t3-env-activity+jwt";
+export const IRIS_LINK_PROOF_TYP = "lathe-env-link+jwt";
+export const IRIS_MINT_REQUEST_TYP = "lathe-cloud-mint+jwt";
+export const IRIS_MINT_RESPONSE_TYP = "lathe-env-mint+jwt";
+export const IRIS_HEALTH_REQUEST_TYP = "lathe-cloud-health+jwt";
+export const IRIS_HEALTH_RESPONSE_TYP = "lathe-env-health+jwt";
+export const IRIS_ACTIVITY_PUBLISH_TYP = "lathe-env-activity+jwt";
 
 const DEFAULT_MINT_TTL_SECONDS = 120;
 const DEFAULT_MAX_TOKEN_AGE: Duration.Input = "5 minutes";
@@ -89,7 +89,7 @@ export const EnvironmentLinkProofClaims = Schema.Struct({
   label: Schema.String.check(Schema.isNonEmpty()),
   endpointHttp: Schema.String.check(Schema.isNonEmpty()),
   endpointWs: Schema.String.check(Schema.isNonEmpty()),
-  providerKind: Schema.optionalKey(Schema.Literals(["manual", "cloudflare_tunnel", "t3_relay"])),
+  providerKind: Schema.optionalKey(Schema.Literals(["manual", "cloudflare_tunnel", "lathe_relay"])),
 });
 export type EnvironmentLinkProofClaims = typeof EnvironmentLinkProofClaims.Type;
 
@@ -118,7 +118,7 @@ export function normalizeIssuer(value: string): string {
 }
 
 export function environmentIssuer(environmentId: string): string {
-  return `t3-env:${environmentId}`;
+  return `lathe-env:${environmentId}`;
 }
 
 function normalizePem(value: string): string {
@@ -479,7 +479,7 @@ export const signEnvironmentLinkProof = Effect.fn("iris.connect.ed25519.signEnvi
     readonly label: string;
     readonly endpointHttp: string;
     readonly endpointWs: string;
-    readonly providerKind?: "manual" | "cloudflare_tunnel" | "t3_relay";
+    readonly providerKind?: "manual" | "cloudflare_tunnel" | "lathe_relay";
     readonly ttlSeconds?: number;
   }) {
     const key = yield* importEd25519PrivateKey(input.privateKey);

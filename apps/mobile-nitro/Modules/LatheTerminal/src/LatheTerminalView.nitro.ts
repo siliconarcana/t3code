@@ -4,7 +4,7 @@ import type { View } from "nitro-ui-renderer/hybrids";
 export * from "#nitro/LatheTerminalView";
 
 /**
- * apps/mobile's native terminal surface (`modules/t3-terminal`): a libghostty surface fed with
+ * apps/mobile's native terminal surface (`modules/lathe-terminal`): a libghostty surface fed with
  * remote PTY output, a hidden text field for keyboard input, and a keyboard accessory bar. The
  * terminal shrinks above the keyboard itself. Give it a flex or fixed size.
  */

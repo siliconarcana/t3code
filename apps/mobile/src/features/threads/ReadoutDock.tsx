@@ -91,7 +91,7 @@ const ReadoutPill = memo(function ReadoutPill(props: {
       className="max-w-64 flex-row items-center gap-1.5 rounded-full border border-border bg-card py-1 pl-1.5 pr-2.5 active:opacity-70"
     >
       <PillGlyph readout={props.readout} />
-      <Text numberOfLines={1} className="shrink font-t3-medium text-xs text-foreground">
+      <Text numberOfLines={1} className="shrink font-lathe-medium text-xs text-foreground">
         {props.readout.title}
       </Text>
       {numbers === null ? null : (
@@ -149,7 +149,7 @@ export function ReadoutDock(props: {
             onPress={() => setExpanded(false)}
             className="flex-row items-center justify-between px-2 pt-0.5 active:opacity-60"
           >
-            <Text className="font-t3-medium text-2xs uppercase tracking-wide text-foreground-muted">
+            <Text className="font-lathe-medium text-2xs uppercase tracking-wide text-foreground-muted">
               {gt({ context: "heading of the live readouts dock" })`Readouts`}
             </Text>
             <SymbolView

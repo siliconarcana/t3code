@@ -33,7 +33,7 @@ function makeFakeRelay() {
         publicKey: String(claims.environmentPublicKey),
         token: proof,
         typ: RELAY_HOST_REQUEST_TYP,
-        issuer: `t3-env:${ENVIRONMENT_ID}`,
+        issuer: `lathe-env:${ENVIRONMENT_ID}`,
         audience: RELAY,
       });
       const view = {

@@ -255,7 +255,7 @@ function ThreadRouteMessage(props: {
         {/* One fixed width for every message, so the buttons are the same size on each screen. The
         bottom margin lifts the block a little above center, where it reads as centered. */}
         <View className="mb-24 w-[256px] max-w-full items-center">
-          <Text textRole="title" className="text-center font-t3-bold text-foreground">
+          <Text textRole="title" className="text-center font-lathe-bold text-foreground">
             {props.title}
           </Text>
           <Text
@@ -299,7 +299,7 @@ function ThreadRouteButton(props: {
         adjustsFontSizeToFit
         minimumFontScale={0.7}
         className={cn(
-          "shrink font-t3-bold",
+          "shrink font-lathe-bold",
           props.tone === "primary" ? "text-primary-foreground" : "text-foreground",
         )}
       >

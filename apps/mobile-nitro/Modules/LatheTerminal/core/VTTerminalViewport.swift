@@ -1,1 +1,1 @@
-../../../../mobile/modules/t3-terminal/ios/VTTerminalViewport.swift
+../../../../mobile/modules/lathe-terminal/ios/VTTerminalViewport.swift

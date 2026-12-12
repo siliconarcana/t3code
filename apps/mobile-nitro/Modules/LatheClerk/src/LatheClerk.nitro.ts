@@ -22,7 +22,7 @@ export declare class LatheClerk extends HybridObject {
 
   /**
    * Presents apps/mobile's Lathe Account sheet: Clerk's sign-in while signed out, then Clerk's
-   * UserProfileView with a "T3 Connect" row that pushes `connectPage` (a React root already
+   * UserProfileView with a "Lathe Connect" row that pushes `connectPage` (a React root already
    * rendered into it). `onSignedIn` runs when sign-in completes; `onSignedOut` when the profile
    * signs out, after which the sheet closes. `onDismiss` runs however the sheet closes.
    */

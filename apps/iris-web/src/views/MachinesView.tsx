@@ -15,8 +15,8 @@ function providerKindLabel(kind: ConnectedEnvironmentView["providerKind"]): stri
   switch (kind) {
     case "cloudflare_tunnel":
       return "Cloudflare tunnel";
-    case "t3_relay":
-      return "T3 relay";
+    case "lathe_relay":
+      return "Lathe relay";
     case "manual":
       return "Manual";
   }

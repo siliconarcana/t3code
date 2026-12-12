@@ -181,7 +181,7 @@ function HideOption(props: { readonly label: string; readonly onPress: () => voi
       onPress={props.onPress}
       className="active:opacity-70"
     >
-      <AppText textRole="footnote" className="font-t3-medium text-primary-text">
+      <AppText textRole="footnote" className="font-lathe-medium text-primary-text">
         {props.label}
       </AppText>
     </Pressable>
@@ -249,7 +249,7 @@ function SingleMachineDetails(props: {
       {props.entry.kinds.map((kind, index) => (
         <View key={kind} className="gap-1">
           {props.entry.kinds.length > 1 && startsTitleGroup(props.entry.kinds, index) ? (
-            <AppText textRole="footnote" className="font-t3-medium text-foreground">
+            <AppText textRole="footnote" className="font-lathe-medium text-foreground">
               {kindTitle(gt, kind, props.machineName)}
             </AppText>
           ) : null}
@@ -287,7 +287,7 @@ function InvestigateAction(props: { readonly entry: Strained; readonly onOpenThr
       }}
       className={`self-start rounded-lg border border-border px-2.5 py-1 active:opacity-70 ${starting ? "opacity-50" : ""}`}
     >
-      <AppText textRole="footnote" className="font-t3-medium text-foreground">
+      <AppText textRole="footnote" className="font-lathe-medium text-foreground">
         {starting ? gt`Starting...` : gt`Investigate`}
       </AppText>
     </Pressable>
@@ -321,7 +321,7 @@ function MachinesDetails(props: {
         <View key={entry.environmentId} className="gap-2 border-t border-border pt-2">
           <View className="flex-row items-center justify-between gap-2">
             <View className="min-w-0 flex-1 gap-0.5">
-              <AppText textRole="footnote" className="font-t3-medium text-foreground">
+              <AppText textRole="footnote" className="font-lathe-medium text-foreground">
                 {entry.label}
               </AppText>
               {kinds.length > 1 ? (
@@ -429,7 +429,7 @@ function HostPressureAgentRow(props: {
           }}
           className={`active:opacity-70 ${stopping ? "opacity-50" : ""}`}
         >
-          <AppText textRole="footnote" className="font-t3-medium text-danger-foreground">
+          <AppText textRole="footnote" className="font-lathe-medium text-danger-foreground">
             {stopping ? gt`Stopping...` : gt`Force stop`}
           </AppText>
         </Pressable>

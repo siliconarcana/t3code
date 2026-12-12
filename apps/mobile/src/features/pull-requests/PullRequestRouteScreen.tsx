@@ -236,7 +236,7 @@ function PullRequestIdentity(props: {
         ) : (
           <View className="min-h-8 flex-row items-center gap-1.5">
             <SymbolView name={status.icon} size={14} tintColorClassName={status.tint} />
-            <Text className={`text-xs font-t3-medium ${status.text}`}>{status.label}</Text>
+            <Text className={`text-xs font-lathe-medium ${status.text}`}>{status.label}</Text>
           </View>
         )}
         {"visibility" in pr && pr.visibility === "private" ? (
@@ -246,7 +246,7 @@ function PullRequestIdentity(props: {
               size={12}
               tintColorClassName="accent-icon-muted"
             />
-            <Text className="text-xs font-t3-medium text-foreground-muted">{gt`Private`}</Text>
+            <Text className="text-xs font-lathe-medium text-foreground-muted">{gt`Private`}</Text>
           </View>
         ) : null}
         <PullRequestDiffStats additions={pr.additions ?? 0} deletions={pr.deletions ?? 0} compact />
@@ -264,12 +264,12 @@ function PullRequestIdentity(props: {
           <View className="h-3 w-12 rounded bg-subtle-strong" />
         )}
       </View>
-      <Text selectable className="text-xl font-t3-bold leading-7">
+      <Text selectable className="text-xl font-lathe-bold leading-7">
         {pr.title}
       </Text>
       <View className="flex-row items-center gap-2">
         <PullRequestAvatar actor={pr.author ?? null} size={20} />
-        <Text className="min-w-0 flex-1 text-xs font-t3-medium" numberOfLines={1}>
+        <Text className="min-w-0 flex-1 text-xs font-lathe-medium" numberOfLines={1}>
           {pr.author?.login ?? gt`Unknown author`}
         </Text>
         <Text className="shrink text-right text-2xs text-foreground-muted" numberOfLines={1}>

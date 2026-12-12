@@ -20,7 +20,7 @@ test(
 
     await browser.evaluate((threadId) => {
       const environment = window.location.pathname.split("/")[1];
-      const href = `https://app.t3.codes/threads/${environment}/${encodeURIComponent(threadId)}`;
+      const href = `https://app.lathe.codes/threads/${environment}/${encodeURIComponent(threadId)}`;
       const clipboardData = new DataTransfer();
       clipboardData.setData(
         "text/plain",
@@ -37,6 +37,6 @@ test(
     await chip.first().waitFor();
     await app.screenshot("pasted-website-link");
     await expect(chip).toHaveCount(1);
-    await expect(composer.getByText(/\[https:\/\/app\.t3\.codes\/threads\//)).toBeVisible();
+    await expect(composer.getByText(/\[https:\/\/app\.lathe\.codes\/threads\//)).toBeVisible();
   },
 );

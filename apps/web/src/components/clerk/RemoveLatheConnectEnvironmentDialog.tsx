@@ -48,10 +48,10 @@ export function RemoveLatheConnectEnvironmentDialog({
         openAccountPage();
       }}
     >
-      <T>T3 Connect settings</T>
+      <T>Lathe Connect settings</T>
     </InlineButton>
   ) : (
-    gt`T3 Connect settings`
+    gt`Lathe Connect settings`
   );
 
   return (
@@ -75,14 +75,14 @@ export function RemoveLatheConnectEnvironmentDialog({
             <AlertDialogDescription>
               {shown.registration === "registered" ? (
                 <T>
-                  It stays on your T3 Connect account and keeps its host space. Deregister it in{" "}
+                  It stays on your Lathe Connect account and keeps its host space. Deregister it in{" "}
                   <Var>{accountPageLink}</Var> to free it.
                 </T>
               ) : shown.registration === "unregistered" ? (
-                gt`It's no longer on your T3 Connect account.`
+                gt`It's no longer on your Lathe Connect account.`
               ) : (
                 <T>
-                  This doesn't change your T3 Connect account. To deregister it there, use{" "}
+                  This doesn't change your Lathe Connect account. To deregister it there, use{" "}
                   <Var>{accountPageLink}</Var>.
                 </T>
               )}

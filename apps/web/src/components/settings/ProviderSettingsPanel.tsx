@@ -220,7 +220,7 @@ function ProviderLastChecked({ environmentId }: { environmentId: EnvironmentId }
   );
 }
 
-const LATHE_CONNECT_NAME = "T3 Connect";
+const LATHE_CONNECT_NAME = "Lathe Connect";
 
 function providerEnvironmentDetail(
   environment: EnvironmentPresentation,

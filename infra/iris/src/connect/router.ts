@@ -115,7 +115,7 @@ const UpsertEnvironmentBody = Schema.Struct({
   publicKey: Schema.String.check(Schema.isNonEmpty()),
   endpointHttp: Schema.String.check(Schema.isNonEmpty()),
   endpointWs: Schema.String.check(Schema.isNonEmpty()),
-  providerKind: Schema.Literals(["manual", "cloudflare_tunnel", "t3_relay"]),
+  providerKind: Schema.Literals(["manual", "cloudflare_tunnel", "lathe_relay"]),
   notificationsEnabled: Schema.optionalKey(Schema.Boolean),
   liveActivitiesEnabled: Schema.optionalKey(Schema.Boolean),
   managedTunnelsEnabled: Schema.optionalKey(Schema.Boolean),

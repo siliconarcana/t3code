@@ -11,8 +11,8 @@
 <p align="center">
   <a href="https://t3.codes/download"><strong>Download</strong></a> ·
   <a href="https://apps.apple.com/us/app/lathe-remote-claude-more/id6787819824">iOS</a> ·
-  <a href="https://play.google.com/store/apps/details?id=com.lathetools.lathe">Android</a> ·
-  <a href="https://app.t3.codes">Web</a> ·
+  <a href="https://play.google.com/store/apps/details?id=us.ainslies.lathe">Android</a> ·
+  <a href="https://app.lathe.codes">Web</a> ·
   <a href="./docs/README.md">Docs</a> ·
   <a href="https://discord.gg/jn4EGJjrvv">Discord</a>
 </p>
@@ -32,7 +32,7 @@ It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, M
 - **Your subscriptions.** Lathe does not resell tokens. It drives the agents you are already signed in to.
 - **Every agent in one place.** Change models in the middle of a thread. Let Claude hand a task to Codex.
 - **Desktop, web, and phone.** One server, and every client shows the same threads. There are apps for iOS and Android.
-- **Remote ready.** Run agents on any machine. Connect over your local network, Tailscale, or [T3 Connect](./docs/user/remote-access.md).
+- **Remote ready.** Run agents on any machine. Connect over your local network, Tailscale, or [Lathe Connect](./docs/user/remote-access.md).
 - **Git built in.** Each thread can work in its own worktree. Review the diff, then commit, push, and open a pull request with one button.
 - **Fast.** Performance is a feature here. We measure it, and we treat a dropped frame as a bug.
 - **Open.** Source code is MIT licensed. If you don't like something, fork it under your own branding (see [Trademarks and forks](#trademarks-and-forks)).
@@ -71,7 +71,7 @@ To try it once without an install, run `npx @jamesainslie/lathe@latest`.
 
 ### Phone
 
-Get the app from the [App Store](https://apps.apple.com/us/app/lathe-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.lathetools.lathe). Then follow [remote access](./docs/user/remote-access.md) to connect it to your computer.
+Get the app from the [App Store](https://apps.apple.com/us/app/lathe-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=us.ainslies.lathe). Then follow [remote access](./docs/user/remote-access.md) to connect it to your computer.
 
 ### Sign in to an agent
 

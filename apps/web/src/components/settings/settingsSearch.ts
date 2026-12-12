@@ -1792,7 +1792,7 @@ const SETTINGS_SEARCH_ITEMS = [
   {
     id: "lathe-connect",
     localEnvironmentOnly: true,
-    title: msg("T3 Connect"),
+    title: msg("Lathe Connect"),
     to: "/settings/access",
     targetId: "connections-environment",
     searchTerms: [msg("managed tunnel cloud other devices remote tunnels limit lathe chat")],

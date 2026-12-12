@@ -56,6 +56,20 @@ export const FORK_IDENTITY = Object.freeze({
     systemdName: "t3code-fork",
     launchdLabel: "us.ainslies.t3code.service",
   }),
+  /**
+   * The mobile app (apps/mobile), its own App Store and Play app: "Lathe Code" in App Store
+   * Connect, built by James's Expo account and signed by his Apple team. The rename rules derive
+   * its bundle ids (us.ainslies.lathe...) and schemes (lathe-mobile...); these are the values no
+   * rule can. apps/mobile/eas.json repeats ascAppId, because JSON cannot import it.
+   */
+  mobile: Object.freeze({
+    expoOwner: "jamesainslies-team",
+    easProjectId: "3d3c85b9-b856-41a8-8622-40774bca144a",
+    appleTeamId: "3U3UBDKJSF",
+    ascAppId: "6846148012",
+    /** The hosted web app whose thread links open the app (associated domains, Android app links). */
+    hostedAppHost: "app.lathe.codes",
+  }),
   desktop: Object.freeze({
     production: Object.freeze({
       appId: "us.ainslies.t3code",

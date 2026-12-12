@@ -19,7 +19,7 @@ class LatheFirebaseMessagingService : FirebaseMessagingService() {
 
   override fun onMessageReceived(message: RemoteMessage) {
     super.onMessageReceived(message)
-    if (message.data["t3_kind"] == "agent_activity") {
+    if (message.data["lathe_kind"] == "agent_activity") {
       LatheAgentNotifications.receive(this, message.data)
       return
     }

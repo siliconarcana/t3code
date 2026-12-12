@@ -17,8 +17,8 @@ import * as Stream from "effect/Stream";
 
 import * as HookInboxStore from "./HookInboxStore.ts";
 
-const RELAY_DELIVERY_ID_HEADER = "x-t3-relay-delivery-id";
-const RELAY_RECEIVED_AT_HEADER = "x-t3-relay-received-at";
+const RELAY_DELIVERY_ID_HEADER = "x-lathe-relay-delivery-id";
+const RELAY_RECEIVED_AT_HEADER = "x-lathe-relay-received-at";
 const MAX_RESPONSE_BYTES = 64 * 1024;
 const UPSTREAM_TIMEOUT_MS = 8_000;
 const TUNNEL_OFFLINE_STATUS = 530;
@@ -99,7 +99,7 @@ const sendUpstream = Effect.fn("HookInboxDO.sendUpstream")(function* (
     Effect.flatMap((response) =>
       readCapped(response).pipe(
         Effect.map(() => {
-          const outcome = response.headers["x-t3-hook-outcome"];
+          const outcome = response.headers["x-lathe-hook-outcome"];
           return {
             status: response.status,
             outcome: outcome !== undefined && OUTCOME_PATTERN.test(outcome) ? outcome : undefined,

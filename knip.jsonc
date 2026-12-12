@@ -48,6 +48,8 @@
         "smoke-desktop-app.ts",
         "verify-windows-desktop-artifact.ts",
         "fork-i18n-catalogs.ts",
+        // Upstream's Android icon export, which draws its own wordmark; icons:export:android runs the fork's.
+        "export-android-icons.ts",
         "fork-rename-codemod.ts",
         "fork-rename-report.ts",
       ],
@@ -155,11 +157,11 @@
         "@lathe/mobile-terminal-native",
       ],
     },
-    "apps/mobile/modules/t3-highlights": {
+    "apps/mobile/modules/lathe-highlights": {
       // Nitrogen discovers HybridObject specifications by filename.
       "entry": ["src/*.nitro.ts!"],
     },
-    "apps/mobile/modules/t3-source-text": {
+    "apps/mobile/modules/lathe-source-text": {
       // React Native codegen discovers component specifications by filename.
       "entry": ["src/*NativeComponent.ts!"],
     },
@@ -181,7 +183,16 @@
     },
     "infra/iris": {
       // Alchemy loads src/worker.ts as the Worker entry and reads its default export.
-      "entry": ["alchemy.run.ts!", "scripts/migrate-from-go.ts", "src/worker.ts!"],
+      "entry": [
+        "alchemy.run.ts!",
+        "latheConnect.run.ts!",
+        "latheWeb.run.ts!",
+        "scripts/write-lathe-web-well-known.ts!",
+        "scripts/migrate-from-go.ts",
+        "src/worker.ts!",
+      ],
+      // Only a type peer: it makes drizzle-orm resolve to the same copy infra/relay uses.
+      "ignoreDependencies": ["@cloudflare/workers-types"],
     },
     "infra/iris-egress": {
       "entry": ["src/server.ts!"],

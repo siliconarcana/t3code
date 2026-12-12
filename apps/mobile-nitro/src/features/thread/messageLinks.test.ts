@@ -33,7 +33,7 @@ describe("messageLinkTarget", () => {
     expect(
       [
         "lathe-thread://v2/env-there/thread-1",
-        "https://app.t3.codes/threads/env-there/thread-1",
+        "https://app.lathe.codes/threads/env-there/thread-1",
         "https://github.com/pingdotgg/t3code/pull/49508",
         "//example.com/docs",
         "http://localhost:3000/page",

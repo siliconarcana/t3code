@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["LatheTerminalModule"],
+    "podspecPath": "LatheTerminalNative.podspec"
+  },
+  "android": {
+    "modules": ["expo.modules.latheterminal.LatheTerminalModule"]
+  }
+}

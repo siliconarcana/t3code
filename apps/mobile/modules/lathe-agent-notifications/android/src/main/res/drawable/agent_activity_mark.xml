@@ -1,0 +1,9 @@
+<!-- The Lathe mark, full bleed, so it renders as large as other apps' status bar icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="77.7" android:viewportHeight="77.7">
+    <group android:translateX="-25.15" android:translateY="-23.6">
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M56.85,23.6H71.15V95.29H65.14L56.85,87ZM65.14,95.29H71.15V101.3Z" />
+    </group>
+</vector>

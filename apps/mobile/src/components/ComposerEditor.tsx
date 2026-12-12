@@ -16,8 +16,8 @@ import {
   withCitationComment,
 } from "@lathe/shared/assistantCitations";
 import { AssistantCitationSheet } from "./AssistantCitationSheet";
-import { ComposerEditor as NativeComposerEditor } from "../native/T3ComposerEditor";
-import type { ComposerEditorProps as NativeComposerEditorProps } from "../native/T3ComposerEditor";
+import { ComposerEditor as NativeComposerEditor } from "../native/LatheComposerEditor";
+import type { ComposerEditorProps as NativeComposerEditorProps } from "../native/LatheComposerEditor";
 import {
   appendComposerDraftAttachments,
   composerContextImportsAtom,
@@ -363,4 +363,4 @@ export type {
   ComposerEditorHandle,
   ComposerEditorSelection,
   ComposerTextPaste,
-} from "../native/T3ComposerEditor";
+} from "../native/LatheComposerEditor";

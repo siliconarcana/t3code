@@ -443,7 +443,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     }),
   );
   // Private networks only, so clients learn a LAN address and prefer it over
-  // T3 Connect. `lathe service install` writes LATHE_LAN=false for a new
+  // Lathe Connect. `lathe service install` writes LATHE_LAN=false for a new
   // service; one installed before LATHE_LAN existed keeps listening.
   const lan = resolveOptionPrecedence(normalizedFlags.lan, Option.fromUndefinedOr(env.lan));
   const privateNetworkOnly =

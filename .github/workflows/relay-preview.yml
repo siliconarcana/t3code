@@ -68,10 +68,10 @@ jobs:
           cache: true
           run-install: |
             args:
-              - --filter=t3code-relay...
+              - --filter=lathe-connect...
 
       - name: Deploy preview stage
-        run: vp run --filter t3code-relay deploy --stage "$STAGE" --yes --no-input
+        run: vp run --filter lathe-connect deploy --stage "$STAGE" --yes --no-input
         env:
           LATHE_RELAY_CLIENT_CONFIG_ENV: ${{ runner.temp }}/relay-client-config.env
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

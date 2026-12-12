@@ -9,7 +9,7 @@ export const ConnectedEnvironmentView = Schema.Struct({
   status: EnvironmentPresenceStatus,
   endpointHttp: Schema.String,
   endpointWs: Schema.String,
-  providerKind: Schema.Literals(["manual", "cloudflare_tunnel", "t3_relay"]),
+  providerKind: Schema.Literals(["manual", "cloudflare_tunnel", "lathe_relay"]),
   tunnelReady: Schema.Boolean,
   lastSeenAt: Schema.Int,
 });

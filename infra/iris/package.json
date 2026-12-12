@@ -11,17 +11,28 @@
     "migrate:from-go": "node scripts/migrate-from-go.ts",
     "plan:staging": "alchemy plan --stage staging",
     "test": "vp test run --config ../../vite.config.ts --dir .",
-    "typecheck": "effect-tsgo tsrs --noEmit"
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "connect:deploy": "alchemy deploy latheConnect.run.ts --stage prod",
+    "connect:deploy:staging": "alchemy deploy latheConnect.run.ts --stage staging",
+    "connect:plan:staging": "alchemy plan latheConnect.run.ts --stage staging",
+    "web:deploy": "alchemy deploy latheWeb.run.ts --stage prod",
+    "web:plan": "alchemy plan latheWeb.run.ts --stage prod",
+    "web:build-app": "cd ../.. && vp run --filter @lathe/web build && node scripts/apply-web-brand-assets.ts --channel latest && node infra/iris/scripts/write-lathe-web-well-known.ts apps/web/dist"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:",
+    "@alchemy.run/drizzle": "catalog:",
+    "@alchemy.run/planetscale": "catalog:",
+    "@distilled.cloud/cloudflare": "catalog:",
     "@effect/sql-sqlite-do": "catalog:",
+    "@lathe/contracts": "workspace:*",
     "@lathe/iris-contract": "workspace:*",
     "@lathe/iris-core": "workspace:*",
     "alchemy": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260601.1",
     "@effect/vitest": "catalog:",
     "@lathe/iris-egress": "workspace:*",
     "@lathe/shared": "workspace:*",

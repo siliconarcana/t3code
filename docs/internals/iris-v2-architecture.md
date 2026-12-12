@@ -123,7 +123,7 @@ sequenceDiagram
 
 ### 2.3 Environment Connect Sequence (Direct Client ↔ Machine Data Path)
 
-Identical security invariant to [06_t3-connect.md](file:///fast/code/t3code-fork/docs/internals/06_t3-connect.md): `ConnectDO` is a **trusted broker**, never in the data path of regular Lathe client ↔ environment WebSockets:
+Identical security invariant to [06_lathe-connect.md](file:///fast/code/t3code-fork/docs/internals/06_lathe-connect.md): `ConnectDO` is a **trusted broker**, never in the data path of regular Lathe client ↔ environment WebSockets:
 
 ```mermaid
 sequenceDiagram

@@ -14,7 +14,7 @@ const project = (environmentId: string, id: string, canonicalKey: string) =>
 const projects = [
   project("laptop", "lathe", "github.com/pingdotgg/t3code"),
   project("desktop", "other", "github.com/pingdotgg/other"),
-  project("server", "t3-copy", "github.com/pingdotgg/t3code"),
+  project("server", "lathe-copy", "github.com/pingdotgg/t3code"),
 ];
 const target = {
   environmentId: "laptop",
@@ -35,7 +35,7 @@ describe("pullRequestFallbackEnvironment", () => {
         environment("desktop"),
         environment("server"),
       ]),
-    ).toEqual({ environmentId: "server", projectId: "t3-copy" });
+    ).toEqual({ environmentId: "server", projectId: "lathe-copy" });
   });
 
   it("stays put while the original is connected or nothing else holds the repository", () => {

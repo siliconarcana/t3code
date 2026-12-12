@@ -41,6 +41,12 @@ describe("FORK_RENAME_RULES", () => {
     [
       "apps/web/src/components/clerk/T3ConnectUserProfilePage.tsx",
       "  make it available through T3\n  Connect.",
+      "display",
+    ],
+    ["apps/web/src/a.tsx", "  Linked through T3\n  Chat.", "upstream-reference"],
+    [
+      "apps/web/src/components/settings/SettingsPanels.tsx",
+      "  Lathe Connect and the other T3 services it uses follow T3 Tools' privacy policy.",
       "upstream-reference",
     ],
     ["apps/web/src/a.tsx", "  Open a T3\n  thread.", "display"],
@@ -85,7 +91,7 @@ describe("FORK_RENAME_RULES", () => {
     [
       "packages/shared/src/threadLinks.test.ts",
       "      /^https:\\/\\/preview\\.t3\\.codes\\/threads\\//,",
-      "wire-peer",
+      "identifier",
     ],
     [
       "packages/shared/src/composerContextReferences.test.ts",
@@ -95,7 +101,7 @@ describe("FORK_RENAME_RULES", () => {
     [
       "packages/shared/src/composerContextReferences.test.ts",
       '        "[Written](https://app.t3.codes/threads/env-2/t3)",',
-      "wire-peer",
+      "identifier",
     ],
     ["scripts/install.sh", '    t3_home="${t3_cwd%??}/$t3_home"', "identifier"],
     [
@@ -199,7 +205,7 @@ describe("FORK_RENAME_RULES", () => {
       'const CITATION_PROTOCOL = "t3-citation:";',
       "persisted",
     ],
-    ["apps/server/src/x.ts", 'headers["x-t3-relay-delivery-id"]', "wire-peer"],
+    ["apps/server/src/x.ts", 'headers["x-t3-relay-delivery-id"]', "identifier"],
     ["apps/server/src/x.ts", "const total = allT3.processStarts;", "wire-peer"],
     [
       "packages/contracts/src/t3ProjectFile.ts",
@@ -320,6 +326,7 @@ describe("FORK_RENAME_RULES", () => {
       "wire-peer",
     ],
     ["README.md", "Fork of https://github.com/pingdotgg/t3code", "upstream-reference"],
+    ["infra/iris/site/index.html", "        open source T3 Code project.", "upstream-reference"],
     // Dotted uses of kept names keep them too.
     ["apps/web/src/a.tsx", "const all = snapshot?.groups.allT3;", "wire-peer"],
     ["apps/server/src/a.ts", "t3CodeVersion: packageJson.version,", "wire-peer"],
@@ -379,7 +386,7 @@ describe("FORK_RENAME_RULES", () => {
       'const exe = path.join(versionsDir, "1.0.0/t3");',
       "identifier",
     ],
-    // Mobile keeps its own names but follows renamed shared code.
+    // apps/mobile takes Lathe names like the rest of the fork.
     ["apps/mobile/src/lib/a.ts", 'import { T3_PROJECT_FILE_NAME } from "x";', "identifier"],
     [
       "apps/marketing/src/pages/schema/t3.json.ts",
@@ -390,9 +397,13 @@ describe("FORK_RENAME_RULES", () => {
     ["apps/mobile/src/a.tsx", ') : presentation.attribution === "t3code" ? (', "identifier"],
     ["apps/mobile/src/a.tsx", "Sent by T3 Code", "display"],
     ["apps/mobile/src/a.tsx", 'if (props.icon === "t3-code") {', "agent-facing"],
-    ["apps/mobile/src/a.tsx", 'import { T3Wordmark } from "../../components/T3Wordmark";', "kept"],
-    ["apps/mobile/src/a.tsx", '<Text className="font-t3-medium">', "kept"],
-    ["apps/mobile/app.config.ts", 'name: "T3 Code",', "kept"],
+    [
+      "apps/mobile/src/a.tsx",
+      'import { T3Wordmark } from "../../components/T3Wordmark";',
+      "identifier",
+    ],
+    ["apps/mobile/src/a.tsx", '<Text className="font-t3-medium">', "identifier"],
+    ["apps/mobile/app.config.ts", 'name: "T3 Code",', "display"],
     [
       "apps/mobile/src/features/review/nativeReviewDiffAdapter.test.ts",
       'createNativeReviewDiffTheme("dark", "t3-code", appTheme("t3-code", "dark"));',
@@ -400,7 +411,7 @@ describe("FORK_RENAME_RULES", () => {
     ],
     ["docs/operations/x.md", "defaults to dark appearance and the `t3-code` palette", "kept"],
     ["README.md", "brew install --cask t3-code", "upstream-reference"],
-    ["vite.config.ts", '"apps/mobile/src/native/T3ComposerEditor.ios.tsx",', "kept"],
+    ["vite.config.ts", '"apps/mobile/src/native/T3ComposerEditor.ios.tsx",', "identifier"],
     [
       "apps/mobile/scripts/permissions-service.test.ts",
       "// oxlint-disable-next-line t3code/no-global-process-runtime -- host Foundation.",
@@ -426,11 +437,6 @@ describe("FORK_RENAME_RULES", () => {
       "scripts/build-cli-archive.ts",
       "  const peOffset = view.getUint32(0x3c, true);",
       "false-positive",
-    ],
-    [
-      "apps/mobile/modules/t3-terminal/README.md",
-      "`t3code/custom-io-ordered-feed` branch when vendored, based on VVTerm's",
-      "kept",
     ],
     [
       ".github/scripts/relay-state-output.test.cjs",
@@ -477,7 +483,7 @@ describe("FORK_RENAME_RULES", () => {
     [
       "packages/contracts/src/environmentHttp.ts",
       '  "this-device-cant-reach-t3-connect",',
-      "upstream-reference",
+      "display",
     ],
     [
       "apps/server/src/provider/userInputAttachments.test.ts",
@@ -982,7 +988,7 @@ describe("FORK_RENAME_RULES", () => {
     [
       "apps/web/src/i18n/translations/de.json",
       '  "26f98026953e6835": "{host} ist nicht mit deinem T3-Connect-Konto verknüpft",',
-      "upstream-reference",
+      "display",
     ],
     [
       "apps/web/src/i18n/translations/de.json",
@@ -1056,17 +1062,119 @@ describe("FORK_RENAME_RULES", () => {
       '  values.skill ?? NodePath.resolve(import.meta.dirname, "../../skills/t3-workflows/SKILL.md");',
       "identifier",
     ],
-    [
-      ".coderabbit.config.ts",
-      '      files: "docs/internals/06_t3-connect.md",',
-      "upstream-reference",
-    ],
+    [".coderabbit.config.ts", '      files: "docs/internals/06_t3-connect.md",', "display"],
     [
       "docs/internals/06_t3-connect.md",
       "The relay signs the link with `T3CODE_LINK_SECRET`.",
+      "wire-peer",
+    ],
+    ["docs/README.md", "- [06 · Connect](./internals/06_t3-connect.md)", "display"],
+    // An absolute path elsewhere in the link's token is not the doc's name.
+    [
+      "docs/internals/iris-v2-architecture.md",
+      "[x](file:///fast/code/t3code-fork/docs/internals/06_t3-connect.md)",
+      "kept",
+    ],
+    // The persisted pairedOver literal keeps its name where a doc quotes it.
+    [
+      "docs/internals/06_t3-connect.md",
+      '  marks the route `pairedOver: "t3-connect"` so a Connect sign-out removes it.',
+      "kept",
+    ],
+    [".env.example", "# Optional: T3 Connect source builds", "display"],
+    // Lathe deploys infra/relay as Lathe Connect, and Lathe clients and servers speak only to it.
+    ["infra/relay/src/agentActivity/agentActivityAggregate.ts", '  title: "T3 Code",', "display"],
+    ["infra/relay/src/monitoring.ts", '  name: "T3 Connect relay: links failing",', "display"],
+    [
+      "infra/relay/src/accounts/AccountEmails.ts",
+      "  uninstall the app and delete the .t3 folder in your home folder.",
+      "identifier",
+    ],
+    ["infra/relay/src/db.ts", '  name: "t3coderelay",', "identifier"],
+    ["infra/relay/src/clientConfig.ts", "  T3CODE_RELAY_URL: config.url,", "identifier"],
+    [
+      "infra/relay/src/observability.ts",
+      '  name: relayResourceNameForStage("t3-code-mobile-logs", stage),',
+      "identifier",
+    ],
+    [
+      "infra/relay/src/agentActivity/FcmDeliveries.ts",
+      '  t3_kind: "agent_activity",',
+      "identifier",
+    ],
+    [
+      "apps/mobile-nitro/Modules/LathePlatform/android/src/main/java/com/margelo/nitro/app/latheplatform/LatheFirebaseMessagingService.kt",
+      '    if (message.data["t3_kind"] == "agent_activity") {',
+      "identifier",
+    ],
+    [
+      "infra/relay/src/monitoring.ts",
+      "  `| where isnotempty(['resource.custom']['t3.client.surface'])`,",
+      "identifier",
+    ],
+    ["infra/relay/src/accounts/AccountEmails.ts", 'const R = "privacy@t3.tools";', "display"],
+    [".github/workflows/deploy-relay.yml", "  - --filter=t3code-relay...", "identifier"],
+    [
+      "docs/operations/02_connect-setup.md",
+      'named `t3-relay` with `{ "aud": "t3-code-relay" }`',
+      "identifier",
+    ],
+    [
+      "apps/server/src/cloud/CloudLink.lifecycle.test.ts",
+      '  typ: "t3-link-challenge+jwt",',
+      "identifier",
+    ],
+    ["packages/shared/src/relayTracing.ts", '  "service.namespace": "t3code",', "identifier"],
+    ["apps/server/src/cloud/relayTracing.ts", '  serviceName: "t3code-server",', "identifier"],
+    // The relay keeps what it shares with upstream: T3 Chat, migrations, legal pages, hosts.
+    [
+      "infra/relay/src/persistence/schema.ts",
+      '  environmentLabel: text("environment_label").notNull().default("T3 Environment"),',
+      "kept",
+    ],
+    [
+      "infra/relay/migrations/postgres/20260527044716_baseline/migration.sql",
+      "  \"environment_label\" text DEFAULT 'T3 Environment' NOT NULL,",
+      "kept",
+    ],
+    [
+      "infra/relay/src/worker.ts",
+      '  yield* Config.option(Config.Redacted("T3CHAT_LINK_SECRET")),',
+      "wire-peer",
+    ],
+    [
+      "infra/relay/src/t3chat/T3ChatAccounts.test.ts",
+      '  url: "https://chat.example.test/api/t3code/link",',
+      "wire-peer",
+    ],
+    [
+      "infra/relay/src/environments/ManagedTunnelLimits.ts",
+      "  // so a T3 Chat outage only blocks new environments.",
+      "wire-peer",
+    ],
+    [
+      "infra/relay/src/agentActivity/FcmClient.test.ts",
+      '  packageName: "com.t3tools.t3code.dev",',
+      "identifier",
+    ],
+    [
+      "infra/relay/src/monitoring.ts",
+      '  url startswith "https://relay.t3.codes/v1/environments/" and',
+      "identifier",
+    ],
+    [
+      "infra/relay/src/monitoring.ts",
+      '  "https://github.com/pingdotgg/t3code/blob/main/docs/operations/05_relay-observability.md#alerts";',
       "upstream-reference",
     ],
-    ["docs/README.md", "- [06 · Connect](./internals/06_t3-connect.md)", "upstream-reference"],
+    // The web's own trace upload names its runtime like the server's, not like a relay client id.
+    [
+      "apps/web/src/observability/clientTracing.ts",
+      '    "service.runtime": "t3-web",',
+      "wire-peer",
+    ],
+    // A + ends the token, so a JWT typ is classified by what follows it on the line.
+    ["infra/iris/src/connect/ed25519.ts", 'export const X = "t3-env-link+jwt";', "identifier"],
     [
       "TRADEMARK.md",
       "For trademark permission requests, contact [legal@t3.tools](mailto:legal@t3.tools).",
@@ -1146,7 +1254,7 @@ describe("FORK_RENAME_RULES", () => {
     [
       "scripts/scenarios/terminal-latched-modifier-reads-selected.e2e.ts",
       "    await device.openLink(`t3code-dev://threads/${environment}/${threadId}/terminal`, {",
-      "kept",
+      "identifier",
     ],
     [
       "apps/server/src/workspace/TaskFolders.ts",
@@ -1214,12 +1322,33 @@ describe("FORK_RENAME_RULES", () => {
       '    const records = path.join(appData, "t3code-backend-recovery");',
       "identifier",
     ],
-    // An upstream host stays upstream's however a test spells its case.
+    // Lathe Connect's hosts rename however a test spells their case.
     [
       "apps/desktop/src/window/RemoteRequestHeaders.test.ts",
       '      "https://CLERK.T3.CODES./v1/client",',
-      "wire-peer",
+      "identifier",
     ],
+    [
+      "packages/shared/src/connectAuth.ts",
+      'export const X = "https://app.t3.codes";',
+      "identifier",
+    ],
+    ["apps/mobile-nitro/src/cloud/config.ts", 'const X = "https://relay.t3.codes";', "identifier"],
+    [
+      "apps/server/src/cloud/publicConfig.ts",
+      'const X = "https://nightly.app.t3.codes";',
+      "identifier",
+    ],
+    // Upstream's Vercel channels, its trademarks and a test's list of upstream identities stay.
+    [
+      "apps/web/vercel.ts",
+      'const LATEST_ORIGIN = "https://latest.app.t3.codes";',
+      "upstream-reference",
+    ],
+    ["apps/web/vercel.ts", 'const ROUTER_HOST = "app.t3.codes";', "upstream-reference"],
+    ["TRADEMARK.md", "- Websites: [app.t3.codes](https://app.t3.codes)", "upstream-reference"],
+    ["apps/mobile/app.config.test.ts", '    "app.t3.codes",', "upstream-reference"],
+    ["infra/relay/src/x.ts", 'const RELAY = "https://relay.t3.codes";', "identifier"],
     // The older exported names stay persisted: both spellings are exported.
     ["apps/server/src/x.ts", "      T3CODE_PROJECT_ROOT: root,", "persisted"],
     // apps/mobile-nitro renames its own names, and every file that names them follows.
@@ -1267,49 +1396,194 @@ describe("FORK_RENAME_RULES", () => {
       '  "apps/mobile-nitro/Modules/T3UIKit/package.json",',
       "identifier",
     ],
-    // ...except what it shares with the kept apps/mobile: linked lexer sources, symlinked tunnel
-    // Swift, the RN app's link schemes, theme ids and the paths into apps/mobile.
+    // What it shares with apps/mobile renames with it: the linked lexer sources, the symlinked
+    // tunnel Swift, the mobile app's link schemes and the paths into apps/mobile.
     [
       "apps/mobile-nitro/Modules/T3Highlights/cpp/HybridT3Highlights.cpp",
       '#include "t3_highlights.h"',
-      "kept",
+      "identifier",
     ],
     [
       "apps/mobile-nitro/Modules/T3Highlights/android/src/main/cpp/T3HighlightsJni.cpp",
       "  const int64_t count = t3_highlights_tokenize(",
-      "kept",
+      "identifier",
     ],
     [
       "apps/mobile-nitro/Modules/T3UIKit/ios/HybridTunnelWebView.swift",
       "  private var listener: T3SocksListener?",
-      "kept",
+      "identifier",
     ],
     [
       "apps/mobile-nitro/Modules/T3UIKit/ios/HybridTunnelWebView.swift",
       "enum T3Loopback {",
-      "kept",
+      "identifier",
     ],
+    [
+      "apps/mobile-nitro/scripts/native-fingerprint.ts",
+      '  "apps/mobile/modules/t3-highlights/cpp/t3_highlights.c",',
+      "identifier",
+    ],
+    [
+      ".github/workflows/mobile-nitro-cd.yml",
+      "      - apps/mobile/modules/t3-highlights/**",
+      "identifier",
+    ],
+    [
+      "apps/mobile-nitro/src/features/settings/pairing.ts",
+      '  if (url.protocol === "t3code:") {',
+      "identifier",
+    ],
+    [
+      "apps/mobile-nitro/src/navigation/appLinks.test.ts",
+      '    expect(parseAppLink("t3code://threads/env-1/thread-2")).toEqual({',
+      "identifier",
+    ],
+    // Theme ids are wire, and the terminal snapshot magic spells its bytes.
+    ["apps/mobile-nitro/src/state/preferences.logic.ts", '  lightThemeId: "t3-code",', "kept"],
+    [".github/workflows/mobile-showcase-screenshots.yml", "        default: t3-code", "kept"],
     [
       "apps/mobile-nitro/Modules/T3Terminal/android/src/main/cpp/T3TerminalJni.cpp",
       '// "T3VT" in little endian.',
       "kept",
     ],
     [
-      "apps/mobile-nitro/scripts/native-fingerprint.ts",
-      '  "apps/mobile/modules/t3-terminal/android/src/main/jniLibs",',
+      "apps/mobile/modules/t3-terminal/android/src/main/cpp/t3_terminal_jni.cpp",
+      '// "T3VT" in little endian.',
+      "kept",
+    ],
+    // apps/mobile is its own app: Lathe bundle ids, schemes, modules, storage and native symbols.
+    [
+      "apps/mobile/app.config.ts",
+      '    iosBundleIdentifier: "com.t3tools.t3code.dev",',
+      "identifier",
+    ],
+    ["apps/mobile/app.config.ts", '    scheme: "t3code-preview",', "identifier"],
+    ["apps/mobile/app.config.ts", '    scheme: "t3code",', "identifier"],
+    ["apps/mobile/app.config.ts", '  slug: "t3-code",', "identifier"],
+    [
+      "apps/mobile/src/lib/appLinking.ts",
+      "    !/^t3code(-dev|-preview)?:\\/*$/.test(url) &&",
+      "identifier",
+    ],
+    [
+      "apps/mobile/src/lib/appLinking.test.ts",
+      '  it.each(["t3code://expo-sharing/anything"])("ignores lifecycle URL %s", (url) => {',
+      "identifier",
+    ],
+    ["apps/mobile/app.config.test.ts", '  [undefined, "com.t3tools.t3code"],', "identifier"],
+    [
+      "apps/mobile/modules/t3-terminal/android/build.gradle",
+      "  namespace 'expo.modules.t3terminal'",
+      "identifier",
+    ],
+    [
+      "apps/mobile/modules/t3-terminal/android/build.gradle",
+      "group = 'com.t3tools.terminal'",
+      "identifier",
+    ],
+    [
+      "apps/mobile/modules/t3-composer-editor/android/build.gradle",
+      "group = 'com.t3tools.composereditor'",
+      "identifier",
+    ],
+    [
+      "apps/mobile/modules/t3-highlights/cpp/HybridT3Highlights.cpp",
+      "namespace margelo::nitro::t3highlights {",
+      "identifier",
+    ],
+    [
+      "apps/mobile/src/persistence/mobile-database.ts",
+      'const DATABASE_NAME = "t3code-client.db";',
+      "identifier",
+    ],
+    [
+      "apps/mobile/src/features/threads/mcpAppRelayDocument.ts",
+      "var stop=function(reason){dispose();send({t3:reason});};",
+      "identifier",
+    ],
+    ["apps/mobile/.swiftlint.yml", "  - ios/T3Code", "identifier"],
+    [
+      "scripts/scenarios/mobile-usage-cost-follows-app-language.e2e.ts",
+      '  await device.openLink("t3code-dev://settings/language", { app: "com.t3tools.t3code.dev" });',
+      "identifier",
+    ],
+    ["scripts/e2e.config.ts", '        bundleId: "com.t3tools.t3code.dev",', "identifier"],
+    ["pnpm-lock.yaml", "        specifier: file:./modules/t3-highlights", "identifier"],
+    [
+      "apps/mobile/package.json",
+      '    "@lathe/mobile-terminal-native": "file:./modules/t3-terminal",',
+      "identifier",
+    ],
+    [
+      "apps/mobile-nitro/android/app/build.gradle.kts",
+      '    sourceSets["main"].jniLibs.srcDir("../../../mobile/modules/t3-terminal/android/src/main/jniLibs")',
+      "identifier",
+    ],
+    [
+      "apps/mobile/modules/t3-terminal/ios/T3TerminalView.swift",
+      '    accessibilityIdentifier = "t3-terminal-\\(terminalKey)"',
+      "identifier",
+    ],
+    // A web scenario's IndexedDB name is not a mobile link scheme.
+    [
+      "scripts/scenarios/branch-picker-keeps-offline-refs.e2e.ts",
+      '      const open = indexedDB.open("t3code:connection-runtime");',
       "kept",
     ],
     [
-      ".github/workflows/mobile-nitro-cd.yml",
-      "      - apps/mobile/modules/t3-highlights/**",
-      "kept",
+      ".github/workflows/mobile-eas-preview.yml",
+      '  | "https://expo.dev/accounts/pingdotgg/projects/t3-code/builds/\\(.id)"',
+      "upstream-reference",
     ],
     [
-      "apps/mobile-nitro/src/features/settings/pairing.ts",
-      '  if (url.protocol === "t3code:") {',
-      "kept",
+      "docs/operations/02_connect-setup.md",
+      "1. Register each Android package (`com.t3tools.t3code.{dev,preview}` / `com.t3tools.t3code`) in Firebase.",
+      "identifier",
     ],
-    ["apps/mobile-nitro/src/state/preferences.logic.ts", '  lightThemeId: "t3-code",', "kept"],
+    // Lathe Connect's protocol renames with the relay, which is Lathe's own...
+    [
+      "apps/mobile/modules/t3-agent-notifications/android/src/main/java/expo/modules/t3agentnotifications/AgentNotifications.kt",
+      '    if (remoteMessage.data["t3_kind"] == "agent_activity") {',
+      "identifier",
+    ],
+    [
+      "apps/mobile/src/features/cloud/managedRelayTokenStore.ts",
+      '  clientId: Schema.Literals(["t3-mobile", "t3-web"]),',
+      "identifier",
+    ],
+    // ...but not what it exchanges with servers or upstream's services.
+    [
+      "apps/mobile/src/features/x.ts",
+      "  // Copied thread links open this app only while app.t3.codes lists it.",
+      "identifier",
+    ],
+    [
+      "scripts/mobile-native-client.ts",
+      '  const expected = response.headers["x-t3-digest"] ?? "";',
+      "upstream-reference",
+    ],
+    [
+      "scripts/mobile-native-client.ts",
+      '      yield* fs.readFileString(path.join(home, ".config/t3-task-cache/credentials.json")),',
+      "upstream-reference",
+    ],
+    [
+      "apps/mobile/src/features/threads/SyncedConversation.tsx",
+      "From T3 Code",
+      "upstream-reference",
+    ],
+    // The desktop's upstream identity stays upstream's outside the mobile app.
+    [
+      "apps/web/public/.well-known/assetlinks.json",
+      '      "package_name": "com.t3tools.t3code",',
+      "upstream-reference",
+    ],
+    // wasm2c names the module's function types t0, t1, ...
+    [
+      "apps/mobile/modules/t3-highlights/Vendor/highlights/highlights.c",
+      'FUNC_TYPE_T(w2c_highlights_t3) = "\\x89";',
+      "false-positive",
+    ],
     // New internal names in shared code.
     [
       "apps/server/src/speech/localSynthesisWorker.ts",
@@ -1440,11 +1714,11 @@ describe("FORK_RENAME_RULES", () => {
       '      "Fix this bug:\\n\\nhttps://t3.codes",',
       "upstream-reference",
     ],
-    // T3 Connect host requests hash these domains, and the relay must compute the same code.
+    // Lathe Connect host requests hash these domains, and the relay must compute the same code.
     [
       "packages/shared/src/hostRequest.ts",
       "  const digest = hash(`t3-host-request-code-v1:${input.requestId}:${input.hostKeyThumbprint}`);",
-      "wire-peer",
+      "identifier",
     ],
     // How read-aloud speaks an upstream link it is given.
     [
@@ -1458,12 +1732,13 @@ describe("FORK_RENAME_RULES", () => {
       "      const branch = `t3code/moved/${moved.handoffId.slice(0, 8)}/1-sub-bisect`;",
       "identifier",
     ],
-    // A line naming the product and T3 Connect renames only the product.
+    // Lathe Connect and the Lathe account that signs in to it.
     [
       "packages/client-runtime/src/connection/diagnosis.ts",
       "  msg`did not accept this device's sign-in. Retry, or sign out of T3 Connect and sign in to T3 Code again.`,",
-      "upstream-reference",
+      "display",
     ],
+    ["apps/server/src/cli/up.ts", '  "Allow access with your T3 account.",', "display"],
     // Releases of upstream's audio.cpp repository, which the server downloads from.
     [
       "packages/audio-cpp/src/runtime.ts",

@@ -11,7 +11,7 @@ import { useCloudLinkState } from "./cloudLinkState";
 import { hasCloudPublicConfig } from "./publicConfig";
 import { resolveLatheConnectTurnOn } from "./latheConnectState";
 
-/** Whether this client can turn on T3 Connect for `environmentId`, and if not, why. */
+/** Whether this client can turn on Lathe Connect for `environmentId`, and if not, why. */
 export function useLatheConnectTurnOn(environmentId: EnvironmentId | null) {
   const canReadRelay = useEnvironmentScope(environmentId, AuthRelayReadScope);
   const canWriteRelay = useEnvironmentScope(environmentId, AuthRelayWriteScope);

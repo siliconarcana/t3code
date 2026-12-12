@@ -1,0 +1,3 @@
+# Fork-only. EAS uploads the whole repository for apps/mobile builds. With requireCommit in
+# apps/mobile/eas.json it starts from the committed tree and drops these paths, which no build reads.
+.repos/

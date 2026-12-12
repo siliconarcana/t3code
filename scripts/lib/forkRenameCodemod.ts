@@ -126,7 +126,11 @@ const renameOccurrences = (
     if (!RENAMED_CLASSES.has(rule.class)) continue;
     const rewrite = rule.rewrite?.(occurrence);
     const edit = rewrite
-      ? { start: occurrence.index, end: occurrence.index + rewrite.length, text: rewrite.text }
+      ? {
+          start: occurrence.index - (rewrite.before ?? 0),
+          end: occurrence.index + rewrite.length,
+          text: rewrite.text,
+        }
       : brandEdit(text, occurrence);
     const previous = edits.at(-1);
     if (previous && edit.start < previous.end) continue;
@@ -195,4 +199,29 @@ export const renameForkPath = (
         : segment;
     })
     .join("/");
+};
+
+/**
+ * The target a tracked symlink at `link` needs once the rename has moved both it and the file it
+ * points at: `target` resolved against the link's directory, renamed, then expressed again
+ * relative to the renamed link. A target outside the repository is returned unchanged.
+ */
+export const renameForkSymlinkTarget = (
+  link: string,
+  target: string,
+  rules: ReadonlyArray<RenameRule> = FORK_RENAME_RULES,
+): string => {
+  if (target.startsWith("/")) return target;
+  const resolved = link.split("/").slice(0, -1);
+  for (const segment of target.split("/")) {
+    if (segment === "..") {
+      if (resolved.length === 0) return target;
+      resolved.pop();
+    } else if (segment !== "." && segment !== "") resolved.push(segment);
+  }
+  const to = renameForkPath(resolved.join("/"), rules).split("/");
+  const from = renameForkPath(link, rules).split("/").slice(0, -1);
+  let shared = 0;
+  while (shared < from.length && shared < to.length - 1 && from[shared] === to[shared]) shared++;
+  return [...from.slice(shared).map(() => ".."), ...to.slice(shared)].join("/");
 };

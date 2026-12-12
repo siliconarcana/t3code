@@ -37,7 +37,7 @@ class LocalTracer extends Context.Reference("@lathe/shared/relayTracing/LocalTra
   defaultValue: () => Option.none<Tracer.Tracer>(),
 }) {}
 
-/** Export only T3 Connect spans; wrap local work with {@link withLocalTracing}. */
+/** Export only Lathe Connect spans; wrap local work with {@link withLocalTracing}. */
 export const withRelayClientTracing = <A, E, R>(
   effect: Effect.Effect<A, E, R>,
 ): Effect.Effect<A, E, R> =>
@@ -182,7 +182,7 @@ export function layer(
       serviceName: resource.serviceName,
       serviceVersion: resource.serviceVersion,
       attributes: {
-        "service.namespace": "t3code",
+        "service.namespace": "lathe",
         "service.instance.id": resource.serviceInstanceId,
         "service.runtime": resource.runtime,
         "lathe.component": resource.component ?? "relay-client",

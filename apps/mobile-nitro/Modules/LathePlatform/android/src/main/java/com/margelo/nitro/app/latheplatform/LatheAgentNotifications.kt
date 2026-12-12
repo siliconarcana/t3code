@@ -30,7 +30,7 @@ class LatheAgentActivityExpiryReceiver : BroadcastReceiver() {
   }
 }
 
-/** Handles relay `t3_kind=agent_activity` FCM data pushes natively, matching apps/mobile. */
+/** Handles relay `lathe_kind=agent_activity` FCM data pushes natively, matching apps/mobile. */
 object LatheAgentNotifications {
   private const val STORE = "lathe-agent-notifications"
   private const val ACTIVITY_CHANNEL = "agent-activity"

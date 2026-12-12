@@ -62,7 +62,7 @@ export function ConnectionAttemptLog(props: { readonly environmentId: Environmen
           copyTextWithHaptic(attemptLogToText(attempts), { target: "connection-details" })
         }
       >
-        <Text className="text-xs font-t3-bold text-foreground-muted">Copy details</Text>
+        <Text className="text-xs font-lathe-bold text-foreground-muted">Copy details</Text>
       </Pressable>
     </View>
   );

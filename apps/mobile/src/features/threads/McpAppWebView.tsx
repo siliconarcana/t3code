@@ -640,11 +640,11 @@ export function ThreadMcpApp(props: {
             const message = envelope.message;
             if (
               Predicate.isObject(message) &&
-              (message.t3 === "navigated" || message.t3 === "unlinked")
+              (message.lathe === "navigated" || message.lathe === "unlinked")
             ) {
               currentHost.current = null;
               documentHost.dispose();
-              if (message.t3 === "navigated") setNavigatedAway(true);
+              if (message.lathe === "navigated") setNavigatedAway(true);
               else setBridgeMissing(true);
               return;
             }

@@ -39,7 +39,7 @@ export function useNewTaskProjectDefaults(project: EnvironmentProject | null) {
     m,
   );
   const fileAccessPending = hasWorkspace && fileAccess.isPending;
-  const t3ProjectFileQuery = useEnvironmentQuery(
+  const latheProjectFileQuery = useEnvironmentQuery(
     fileAccess.canReadFiles && hasWorkspace
       ? projectEnvironment.readFile({
           environmentId: project.environmentId,
@@ -51,16 +51,18 @@ export function useNewTaskProjectDefaults(project: EnvironmentProject | null) {
         })
       : null,
   );
-  const t3ProjectFileData = t3ProjectFileQuery.data as ProjectReadFileResult | null;
-  const t3ProjectFile =
-    t3ProjectFileData === null || t3ProjectFileData.exists === false || t3ProjectFileData.truncated
+  const latheProjectFileData = latheProjectFileQuery.data as ProjectReadFileResult | null;
+  const latheProjectFile =
+    latheProjectFileData === null ||
+    latheProjectFileData.exists === false ||
+    latheProjectFileData.truncated
       ? null
-      : parseLatheProjectFile(t3ProjectFileData.contents);
+      : parseLatheProjectFile(latheProjectFileData.contents);
   const projectSettings = resolveProjectSettings(
     serverConfig?.settings ?? DEFAULT_SERVER_SETTINGS,
     project?.id ?? null,
     project,
-    t3ProjectFile,
+    latheProjectFile,
   );
   const projectHasThreads = useProjectHasThreads(project);
   const defaultWorkspaceMode = isScratch
@@ -74,7 +76,7 @@ export function useNewTaskProjectDefaults(project: EnvironmentProject | null) {
   // While lathe.json loads, the environment default is provisional; lathe.json may replace it.
   const defaultWorkspaceModeSettled =
     projectSettings.sources.defaultThreadEnvMode !== "environment" ||
-    (!t3ProjectFileQuery.isPending && !fileAccessPending);
+    (!latheProjectFileQuery.isPending && !fileAccessPending);
   return {
     serverConfig,
     isScratch,

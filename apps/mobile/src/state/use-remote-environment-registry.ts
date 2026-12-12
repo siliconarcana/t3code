@@ -29,9 +29,9 @@ import { relayEnvironmentDiscovery } from "./relay";
 import { connectPairingUrl as connectPairingUrlCommand } from "../connection/onboarding";
 
 const RELAY_REMOVAL_ACCOUNT_NOTE: Record<Discovery.RelayEnvironmentRegistration, string | Msg> = {
-  registered: msg`It stays on your ${{ connect: "T3 Connect" }} account and keeps its host space. Deregister it under ${{ account: "T3 Account" }} → ${{ connect: "T3 Connect" }} to free it.`,
-  unregistered: msg`It's no longer on your ${{ connect: "T3 Connect" }} account.`,
-  unknown: msg`This doesn't change your ${{ connect: "T3 Connect" }} account. To deregister it there, use ${{ account: "T3 Account" }} → ${{ connect: "T3 Connect" }}.`,
+  registered: msg`It stays on your ${{ connect: "Lathe Connect" }} account and keeps its host space. Deregister it under ${{ account: "Lathe Account" }} → ${{ connect: "Lathe Connect" }} to free it.`,
+  unregistered: msg`It's no longer on your ${{ connect: "Lathe Connect" }} account.`,
+  unknown: msg`This doesn't change your ${{ connect: "Lathe Connect" }} account. To deregister it there, use ${{ account: "Lathe Account" }} → ${{ connect: "Lathe Connect" }}.`,
 };
 
 const connectionPairingUrlAtom = Atom.make("").pipe(

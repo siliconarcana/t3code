@@ -61,13 +61,36 @@ line in the fork.
 
 ## Deliberate exceptions
 
-- The mobile app keeps upstream's identity, native module names and fonts until its own rename.
-  Its source follows shared code where shared code renamed a value it consumes.
-- `apps/mobile-nitro`, upstream's Nitro UI port of the mobile app, takes Lathe names, except what
-  it shares with the kept mobile app: the C lexer it links, the Swift it symlinks from
-  `apps/mobile/modules`, and the mobile app's link schemes. The codemod never reads or writes
-  through a tracked symlink, so a renamed path cannot rewrite the kept file behind it.
-- T3 Connect stays upstream's service, so its hosts and protocol names are wire-peer
-  ([#71](https://github.com/jamesainslie/t3code/issues/71) tracks running Lathe's own).
+- The mobile app is Lathe's own app, so it takes Lathe names like the rest of the fork. Its
+  identity is the one App Store Connect ("Lathe Code") and Expo already ship, so a rule maps
+  upstream's `com.t3tools.t3code` to `us.ainslies.lathe` (and `com.t3tools.<name>` to
+  `us.ainslies.<name>`) instead of the brand units. Its link schemes become `lathe-mobile`,
+  `lathe-mobile-dev` and `lathe-mobile-preview`, apart from the desktop's `lathe`, because iOS
+  apps also install on Apple silicon Macs. Values no rule can derive (Expo owner, EAS project,
+  Apple team, App Store Connect app, hosted app host) live in `FORK_IDENTITY.mobile`. What it
+  exchanges with servers, the relay and upstream's services keeps its wire name. The prebuilt
+  libghostty `.a` and `.so` files in `apps/mobile/modules/lathe-terminal` match the global
+  gitignore, which the codemod refuses to move into: when a sync adds or moves files there, move
+  them with `git mv`, which keeps tracked files tracked, then run the codemod.
+- `apps/mobile-nitro`, upstream's Nitro UI port of the mobile app, takes Lathe names, and so does
+  what it shares with `apps/mobile`. The codemod never reads or writes through a tracked symlink;
+  it retargets the symlink to the renamed path instead.
+- Lathe Connect is the fork's deployment of `infra/relay`, and Lathe clients and servers speak
+  only to it, never to upstream's relay. So the relay, its protocol (JWT types and issuers,
+  headers, routes, client ids, push payload keys, host request hash domains) and its deployed
+  names (env vars, Alchemy ids, database, datasets, tunnel prefix, Clerk template and audience)
+  all take Lathe names, writers and readers together. The relay's own name joined to the
+  product's becomes `lathe-connect` in each casing. A Lathe build therefore cannot use
+  upstream's relay. The relay keeps only what it shares with others: its SQL migrations, which
+  are applied by hash and grow with every sync, and T3 Chat's link. Its account email ends with a
+  plain Lathe footer, with no legal links until Lathe publishes its own pages. This replaced the
+  byte-identical rule of [#71](https://github.com/jamesainslie/t3code/issues/71).
+- Lathe's clients use Lathe Connect's hosts: `relay.lathe.codes`, the Clerk instance at
+  `clerk.lathe.codes` and the hosted web app at `app.lathe.codes`. Lathe hosts one web channel,
+  so upstream's `nightly.app` and `latest.app` hosts also become `app.lathe.codes`. The Clerk
+  publishable key encodes its host in base64 and the CLI's OAuth client id has no `t3`, so both
+  live in `.env.example` (which release builds read) and the mobile-nitro config, set by hand.
+  Upstream's analytics host, its Vercel deployment config and its trademark policy keep
+  upstream's hosts.
 - Names compiled into vendored binaries, the macOS keychain item, and repository names that a
   hosting provider owns are kept.

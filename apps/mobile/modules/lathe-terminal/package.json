@@ -1,0 +1,17 @@
+{
+  "name": "@lathe/mobile-terminal-native",
+  "version": "0.0.0",
+  "private": true,
+  "expo-module": {
+    "ios": {
+      "modules": [
+        "LatheTerminalModule"
+      ]
+    },
+    "android": {
+      "modules": [
+        "expo.modules.latheterminal.LatheTerminalModule"
+      ]
+    }
+  }
+}

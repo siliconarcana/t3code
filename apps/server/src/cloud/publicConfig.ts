@@ -115,11 +115,11 @@ export const hostedAppUrlConfig = makePublicValueConfig(
   DEFAULT_HOSTED_APP_URL,
 ).pipe(Config.mapEffect(validateHostedAppUrl));
 
-const NIGHTLY_HOSTED_APP_URL = "https://nightly.app.t3.codes";
+const NIGHTLY_HOSTED_APP_URL = "https://app.lathe.codes";
 
 /**
- * Where agent sign-ins on the T3 Connect address are approved. A nightly build defaults to the
- * nightly hosted app, which ships the same approval page; app.t3.codes serves stable.
+ * Where agent sign-ins on the Lathe Connect address are approved. A nightly build defaults to the
+ * nightly hosted app, which ships the same approval page; app.lathe.codes serves stable.
  */
 export const agentApprovalAppUrlConfig = makePublicValueConfig(
   "LATHE_HOSTED_APP_URL",

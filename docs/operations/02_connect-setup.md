@@ -1,10 +1,10 @@
-# T3 Connect setup
+# Lathe Connect setup
 
-Deployment and client configuration for T3 Connect. See [T3 Connect](../internals/06_t3-connect.md) for trust boundaries and [infra/relay/README.md](../../infra/relay/README.md#deployment) for relay provisioning.
+Deployment and client configuration for Lathe Connect. See [Lathe Connect](../internals/06_lathe-connect.md) for trust boundaries and [infra/relay/README.md](../../infra/relay/README.md#deployment) for relay provisioning.
 
 ## Public application configuration
 
-T3 Connect is disabled in a fresh clone. Copy `.env.example` to `.env` for production, or set these public identifiers in `.env` / `.env.local` (process env > `.env.local` > `.env`):
+Lathe Connect is disabled in a fresh clone. Copy `.env.example` to `.env` for production, or set these public identifiers in `.env` / `.env.local` (process env > `.env.local` > `.env`):
 
 ```dotenv
 LATHE_CLERK_PUBLISHABLE_KEY=<publishable key>
@@ -28,7 +28,7 @@ Create a public OAuth application in Clerk (authorization code + PKCE):
 
 ### JWT template
 
-Create a Clerk JWT template named `t3-relay` with `{ "aud": "t3-code-relay" }`. Set `LATHE_CLERK_JWT_TEMPLATE=t3-relay` on clients and `CLERK_JWT_AUDIENCE=t3-code-relay` on the relay.
+Create a Clerk JWT template named `lathe-connect` with `{ "aud": "lathe-connect" }`. Set `LATHE_CLERK_JWT_TEMPLATE=lathe-connect` on clients and `CLERK_JWT_AUDIENCE=lathe-connect` on the relay.
 
 ### Desktop OAuth redirects
 
@@ -40,9 +40,9 @@ In Clerk **Native applications > Allowlist for mobile SSO redirect**, allow each
 
 | Variant     | Callback                                     |
 | ----------- | -------------------------------------------- |
-| Development | `clerk://com.t3tools.lathe.dev.callback`     |
-| Preview     | `clerk://com.t3tools.lathe.preview.callback` |
-| Production  | `clerk://com.t3tools.lathe.callback`         |
+| Development | `clerk://us.ainslies.lathe.dev.callback`     |
+| Preview     | `clerk://us.ainslies.lathe.preview.callback` |
+| Production  | `clerk://us.ainslies.lathe.callback`         |
 
 ### Restricting sign-ups
 
@@ -58,7 +58,7 @@ Each deletion whose `user.deleted` event carries the user's primary email addres
 
 The relay sends Android push notifications directly via FCM HTTP v1 (no Expo Push account required):
 
-1. Register each Android package (`com.lathetools.lathe.{dev,preview}` / `com.lathetools.lathe`) in Firebase and download `google-services.json`.
+1. Register each Android package (`us.ainslies.lathe.{dev,preview}` / `us.ainslies.lathe`) in Firebase and download `google-services.json`.
 2. Pass `LATHE_ANDROID_GOOGLE_SERVICES_FILE=/abs/path/google-services.json` when prebuilding/building locally or as an EAS file variable (available to fingerprint generation as well).
 3. Enable the FCM API and store the Firebase service-account JSON only in the relay's `FCM_SERVICE_ACCOUNT` secret (never in EAS app env or the repo). Set `APNS_ENABLED=false` for an Android-only relay stage.
 4. For local smoke/watch verification without deploying a relay, use `vp run push:android:smoke` and `vp run push:android:watch` from `infra/relay`.

@@ -70,12 +70,14 @@ export interface RenameRule {
   readonly test?: (occurrence: RenameOccurrence) => boolean;
   /**
    * Replaces the text from the hit instead of the brand units: `length`
-   * characters become `text`. Only for renamed classes.
+   * characters become `text`. Only for renamed classes; undefined leaves the brand units.
    */
-  readonly rewrite?: (occurrence: RenameOccurrence) => RenameRewrite;
+  readonly rewrite?: (occurrence: RenameOccurrence) => RenameRewrite | undefined;
 }
 
 export interface RenameRewrite {
+  /** Characters before the hit that the rewrite also replaces, such as the com. of com.t3tools. */
+  readonly before?: number;
   readonly length: number;
   readonly text: string;
 }
@@ -199,8 +201,14 @@ const UPSTREAM_REPLACED_IDENTITY_LINES: ReadonlyArray<readonly [string, RegExp]>
   ["apps/desktop/src/app/DesktopCliShim.ts", /^export const MARKER = "/],
 ];
 
-let rulesWithoutMobile: ReadonlyArray<RenameRule> | undefined;
-let rulesWithoutMobileNitro: ReadonlyArray<RenameRule> | undefined;
+/** Every rule but the two mobile catch-alls, which each classify an occurrence by the rest. */
+let rulesWithoutMobileCatchAlls: ReadonlyArray<RenameRule> | undefined;
+const classifyWithoutMobileCatchAlls = (o: RenameOccurrence) => {
+  rulesWithoutMobileCatchAlls ??= FORK_RENAME_RULES.filter(
+    (rule) => rule.id !== "id-mobile-app" && rule.id !== "id-mobile-nitro-app",
+  );
+  return classifyRenameOccurrence(rulesWithoutMobileCatchAlls, o);
+};
 
 /** apps/mobile-nitro, and the workflow and patch that exist only for it. */
 const MOBILE_NITRO_PATH =
@@ -211,36 +219,146 @@ const MOBILE_NITRO_NAME =
 const inMobileNitro = (o: RenameOccurrence) =>
   MOBILE_NITRO_PATH.test(o.path) || MOBILE_NITRO_NAME.test(o.token);
 
-/** Rules written for the kept apps/mobile that also match nitro's own names. */
+/** Rules for upstream's own identity that also match nitro's own names. */
 const RULES_MOBILE_NITRO_OVERRIDES: ReadonlySet<string> = new Set([
-  "kept-mobile-app",
-  "kept-mobile-native-modules",
   "kept-linux-capture-helpers",
   "upstream-replaced-identity",
   "upstream-repo-fields",
 ]);
 
 /**
- * Mobile source that must change with shared code even while mobile keeps its names: imports of
- * renamed packages and exports, the attribution value shared code produces, and the text and agent
- * names shared code renders, which mobile shows and its tests assert. Native module names, fonts,
- * storage keys and bundle ids are none of these, so they stay.
+ * apps/mobile, and the workflows, scripts and scenarios that build, drive or test it. Lathe ships
+ * it as its own app (us.ainslies.lathe), so nothing in it shares upstream's sandbox.
  */
-const mobileFollowsSharedCode = (o: RenameOccurrence): boolean => {
-  if (/@t3tools/.test(o.token)) return true;
-  // Lint directives name the shared oxlint plugin, in scripts as well as src.
-  if (/^t3code\/[a-z-]+$/.test(o.token) && /lint-(?:disable|enable)/.test(o.line)) return true;
-  if (!/^apps\/mobile\/src\/.*\.tsx?$/.test(o.path)) return false;
-  if (o.token === "t3code" && /\battribution\b/.test(o.line)) return true;
-  rulesWithoutMobile ??= FORK_RENAME_RULES.filter((rule) => rule.id !== "kept-mobile-app");
-  const rule = classifyRenameOccurrence(rulesWithoutMobile, o);
+const MOBILE_APP_PATH =
+  /^apps\/mobile\/|^\.github\/workflows\/mobile-(?!nitro-)|^scripts\/(?:mobile-|scenarios\/|e2e\.config\.ts$)/;
+
+/** A path into apps/mobile spelled elsewhere: lint and license lists, the lockfile, nitro's links. */
+const namesMobileAppPath = (o: RenameOccurrence) => {
+  const at = o.token.search(/apps\/mobile\/|(?:^|\/)mobile\/modules\/|^file:\.\/modules\//);
+  return at !== -1 && at < o.offset;
+};
+
+/** The mobile app's link schemes (t3code, t3code-dev, t3code-preview) as URLs, config and matchers. */
+const isMobileAppScheme = (o: RenameOccurrence) => {
+  const rest = o.token.slice(o.offset);
   return (
-    rule !== undefined &&
-    (rule.class === "display" ||
-      rule.class === "agent-facing" ||
-      (rule.class === "persisted" && rule.id !== "persisted-env") ||
-      rule.id === "id-lint-plugin")
+    o.offset === 0 &&
+    (/^t3code(?:-dev|-preview)?:\\?\//.test(rest) ||
+      // A protocol as URL.protocol spells it ("t3code:"), not an object key or a comment label.
+      (/^t3code(?:-dev|-preview)?:$/.test(rest) &&
+        /^["'`]/.test(o.line.slice(o.column + rest.length))) ||
+      /^t3code-(?:dev|preview)$/.test(rest) ||
+      (rest === "t3code" && /\bscheme\b|t3code\((?:\?:)?-dev\|-preview\)/.test(o.line)))
   );
+};
+
+/** iOS apps also install on Apple silicon Macs, so the mobile schemes stay apart from the desktop's lathe. */
+const mobileAppSchemeRewrite = (o: RenameOccurrence): RenameRewrite | undefined =>
+  isMobileAppScheme(o) ? { length: "t3code".length, text: "lathe-mobile" } : undefined;
+
+/** The mobile app's link schemes and its Expo slug. */
+const isMobileAppIdentity = (o: RenameOccurrence) =>
+  isMobileAppScheme(o) || (o.offset === 0 && o.token === "t3-code" && /^\s*slug:/.test(o.line));
+
+/**
+ * Rules for upstream's identity and repository fields that also match the mobile app's own names:
+ * its schemes, the ios/T3Code project prebuild names after the app, and its local build caches.
+ */
+const overridesForMobileApp = (rule: RenameRule, o: RenameOccurrence) =>
+  rule.id === "upstream-replaced-identity" ||
+  (rule.id === "upstream-repo-fields" && !/:\/\/|github|t3tools/i.test(o.token));
+
+/**
+ * com.t3tools.t3code and com.t3tools.<name> at the hit (or the t3code right after
+ * com.t3tools.): the mobile app's bundle ids, app groups and the reverse-DNS names derived from them.
+ */
+const isMobileReverseDnsName = (o: RenameOccurrence) =>
+  /(?:^|[^A-Za-z0-9])com\.t3tools\.[A-Za-z]/.test(o.token) &&
+  ((o.token.slice(Math.max(0, o.offset - 4), o.offset) === "com." &&
+    o.token.startsWith("t3tools.", o.offset)) ||
+    o.token.slice(Math.max(0, o.offset - 12), o.offset) === "com.t3tools.");
+
+/**
+ * "T3 Connect" or a Connect "T3 account" at the hit, also split across a line break and in
+ * translated compounds (T3-Connect-Konto): Lathe Connect and the Lathe account that signs in to it.
+ */
+const isConnectProductName = (o: RenameOccurrence): boolean => {
+  if (stem(o) !== "T3" || o.token.slice(o.offset, o.offset + 2) !== "T3") return false;
+  const rest = o.line.slice(o.column);
+  return (
+    /^T3[  -]Connect\b|^T3 accounts?\b/.test(rest) ||
+    (rest.trimEnd() === "T3" && /^\s*(?:Connect|accounts?)\b/.test(o.nextLine))
+  );
+};
+
+const RELAY_ACCOUNT_EMAILS = "infra/relay/src/accounts/AccountEmails.ts";
+
+/**
+ * Text people read in infra/relay that names the product: emails, push titles, alert names and
+ * dataset descriptions say Lathe and Lathe Connect, and the account email names Lathe's folder.
+ */
+const isRelayDisplayText = (o: RenameOccurrence): boolean =>
+  (stem(o) === "T3" && /^T3 Code\b/.test(o.line.slice(o.column))) ||
+  isConnectProductName(o) ||
+  (o.path === RELAY_ACCOUNT_EMAILS &&
+    (stem(o) === "T3" || (o.token === ".t3" && /folder in your home/.test(o.line))));
+
+/**
+ * The relay's name joined to the product's, which names the service itself: Lathe Connect, in
+ * the casing it replaces. The tunnel prefix, database, datasets, Alchemy ids, service tags, the
+ * workspace package and the Clerk audience all spell it so. Env vars (T3CODE_RELAY_*) are not
+ * compounds: clients read them as LATHE_RELAY_*.
+ */
+const LATHE_CONNECT_COMPOUNDS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^T3CodeRelay/, "LatheConnect"],
+  [/^t3coderelay/, "latheconnect"],
+  [/^t3-?code-relay/, "lathe-connect"],
+];
+
+const latheConnectCompound = (o: RenameOccurrence): RenameRewrite | undefined => {
+  const rest = o.token.slice(o.offset);
+  for (const [pattern, text] of LATHE_CONNECT_COMPOUNDS) {
+    const match = pattern.exec(rest);
+    if (match) return { length: match[0].length, text };
+  }
+  // The Clerk JWT template clients request for the relay, named like its audience.
+  if (/^["'`]?t3-relay["'`]?,?$/.test(o.token)) return { length: 8, text: "lathe-connect" };
+  return undefined;
+};
+
+/**
+ * The relay's T3 Chat account link: T3 Chat's API paths and link page, its names, plan settings,
+ * the shared link secret and prose about T3 Chat. T3 Chat is upstream's service, never Lathe's.
+ */
+const isRelayT3ChatName = (o: RenameOccurrence): boolean =>
+  /T3Chat|t3chat|t3Chat|T3CHAT_|T3CODE_LINK_SECRET|t3\.chat|\/api\/t3code\/|\/link\/t3code/.test(
+    o.token,
+  ) ||
+  (stem(o) === "T3" && /^T3 Chat\b/.test(o.line.slice(o.column)));
+
+/** Upstream's Connect and hosted app hosts, plain or escaped in a pattern, in any case. */
+const CONNECT_HOST =
+  /(?:^|[^a-z])(?:relay|clerk|app|preview|(?:nightly|latest)\\?\.app)\\?\.t3\\?\.codes/i;
+
+/** Lowercase lathe for a lowercase t3, LATHE for the T3 of an upper-case host. */
+const hostBrand = (o: RenameOccurrence) =>
+  o.token.slice(o.offset, o.offset + 2) === "T3" ? "LATHE" : "lathe";
+
+/** True when the hit is the t3 of a Lathe Connect host: the relay, Clerk or the hosted app. */
+const isConnectHostHit = (o: RenameOccurrence): boolean =>
+  /(?:^|[^a-z])(?:relay|clerk|app|preview)\\?\.$/i.test(o.token.slice(0, o.offset)) &&
+  /^t3\\?\.codes/i.test(o.token.slice(o.offset));
+
+/** Upstream's nightly and latest hosted app channels collapse into Lathe's one hosted app. */
+const connectHostChannel = (o: RenameOccurrence): RenameRewrite | undefined => {
+  if (!/^t3\\?\.codes/i.test(o.token.slice(o.offset))) return undefined;
+  const match = /(?:^|[^a-z])((?:nightly|latest)\\?\.)(app\\?\.)$/i.exec(
+    o.token.slice(0, o.offset),
+  );
+  if (!match) return undefined;
+  const [, channel = "", app = ""] = match;
+  return { before: channel.length + app.length, length: 2, text: `${app}${hostBrand(o)}` };
 };
 
 export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
@@ -255,10 +373,11 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     id: "kept-hosted-link-thread-id-fixture",
     class: "kept",
     reason:
-      "A thread id fixture spelled t3 that the same test also writes inside a kept app.t3.codes link.",
+      "A thread id fixture spelled t3, quoted and as the last segment of the hosted app link the same test writes.",
     test: (o) =>
       o.path === "packages/shared/src/composerContextReferences.test.ts" &&
-      /^["'`]t3["'`]/.test(o.line.slice(o.column - 1)),
+      (/^["'`]t3["'`]/.test(o.line.slice(o.column - 1)) ||
+        /\/threads\/env-2\/$/.test(o.token.slice(0, o.offset))),
   },
   {
     id: "kept-fork-legacy-compat",
@@ -295,7 +414,7 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     id: "id-imported-workspace-exports",
     class: "identifier",
     reason:
-      "Workspace-package exports that the kept mobile app and upstream's site import; they rename with the packages.",
+      "Workspace-package exports that the mobile app and upstream's site import; they rename with the packages.",
     path: /^apps\/(?:mobile|marketing)\//,
     token:
       /(?:^|[^A-Za-z0-9_$])(?:T3McpTool(?:Logo|Presentation)|isT3McpServer|resolveT3McpTool(?:Definition|Presentation)|T3_CODE_(?:DARK|LIGHT)_THEME_COLORS|T3_PROJECT_FILE_NAME|parseT3ProjectFile|buildT3ProjectFileJsonSchema)(?:$|[^A-Za-z0-9_$])/,
@@ -308,6 +427,13 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     path: /^apps\/marketing\//,
   },
   {
+    id: "upstream-lathe-site-credit",
+    class: "upstream-reference",
+    reason: "lathe.codes credits the upstream project Lathe is built on, by name and repository.",
+    path: /^infra\/iris\/site\//,
+    test: (o) => /^T3 Code\b/.test(o.line.slice(o.column)) || /pingdotgg\/t3code/.test(o.token),
+  },
+  {
     id: "upstream-aur-packaging",
     class: "upstream-reference",
     reason:
@@ -318,12 +444,19 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     id: "upstream-task-cache",
     class: "upstream-reference",
     reason:
-      "Upstream's shared Vite task cache: the endpoint, its service under infra/task-cache, and the CI read token that wires it up. The fork has no token, so CI skips it.",
+      "Upstream's shared Vite task cache: the endpoint, its service under infra/task-cache, its credential directory and response headers, and the CI read token that wires it up. The fork has no token, so CI skips it.",
     test: (o) =>
       // Its lint directives name the shared oxlint plugin, which the fork renames.
       !(/^t3code\/[a-z-]+$/.test(o.token) && /lint-(?:disable|enable)/.test(o.line)) &&
       (/^(?:\.task-cache\.json$|infra\/task-cache\/)/.test(o.path) ||
-        /T3_TASK_CACHE_/.test(o.token)),
+        /T3_TASK_CACHE_|t3-task-cache|^x-t3-(?:digest|build-ms)$/.test(o.token)),
+  },
+  {
+    id: "upstream-expo-project",
+    class: "upstream-reference",
+    reason:
+      "Build links into upstream's Expo project (expo.dev/accounts/pingdotgg/...), which only upstream's mobile workflows print.",
+    token: /expo\.dev\/accounts\/pingdotgg\//,
   },
   {
     id: "upstream-linux-metainfo",
@@ -367,94 +500,74 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     token: /^["'`]?(?:docs\/user\/t3-[a-z-]+\.md|(?:\.\.\/)*skills\/t3-[a-z-]+\/)/,
   },
   {
-    id: "upstream-connect-doc",
-    class: "upstream-reference",
+    id: "display-connect-doc-links",
+    class: "display",
     reason:
-      "The internal doc about upstream's T3 Connect service, under either name upstream has given it.",
-    path: /^docs\/internals\/(?:\d+_)?t3-connect\.md$/,
-  },
-  {
-    id: "upstream-connect-doc-links",
-    class: "upstream-reference",
-    reason:
-      "Paths and links to that doc from other files, which resolve only while they name the file as upstream does.",
-    token: /(?:^|\/)(?:\d+_)?t3-connect\.md/,
-  },
-  {
-    id: "upstream-connect-troubleshooting-anchors",
-    class: "upstream-reference",
-    reason:
-      "Troubleshooting anchors for headings that name upstream's T3 Connect service, which the fork's copy of the doc keeps.",
-    token:
-      /the-t3-connect-address-does-not-resolve-or-answer|this-device-cant-reach-t3-connect|t3-connect-returned-an-error/,
+      "The internal Connect doc's file name and every path and link to it, under either name upstream has given it; all rename to lathe-connect together, so links keep resolving.",
+    test: (o) =>
+      /(?:^|\/)(?:\d+_)?$/.test(o.token.slice(0, o.offset)) &&
+      /^t3-connect\.md/.test(o.token.slice(o.offset)),
   },
   {
     id: "display-connect-troubleshooting-anchors",
     class: "display",
-    reason: "Troubleshooting anchors for headings that name the product, renamed with the doc.",
-    token: /the-host-runs-an-older-t3-code/,
-  },
-  {
-    id: "kept-mobile-nitro-shared-with-mobile",
-    class: "kept",
     reason:
-      "What apps/mobile-nitro shares with the kept apps/mobile: the lexer C sources it links, the tunnel Swift it symlinks and the T3Loopback enum that Swift calls, the RN app's link schemes it accepts, theme ids, paths into apps/mobile, and the T3VT magic its terminal snapshots spell.",
-    test: (o) =>
-      inMobileNitro(o) &&
-      (/t3_highlights(?:_tokenize|\.[ch])?$|^T3_HIGHLIGHTS_H$|^T3(?:HostSwap|Loopback|SocksConnection|SocksListener|TunnelDiagnostics|TunnelFailure)\b|^T3VT$|modules\/t3-|^t3code(?:-dev|-preview)?:/.test(
-        o.token,
-      ) ||
-        (o.token === "t3code" && /\bAPP_SCHEME\b/.test(o.line)) ||
-        (o.token === "t3-code" && /ThemeId\b|\b(?:paletteId|themeId)\b/.test(o.line))),
+      "Troubleshooting anchors for headings that name the product or Lathe Connect, renamed with the headings.",
+    token:
+      /the-host-runs-an-older-t3-code|the-t3-connect-address-does-not-resolve-or-answer|this-device-cant-reach-t3-connect|t3-connect-returned-an-error/,
   },
   {
     id: "id-mobile-nitro-app",
     class: "identifier",
     reason:
-      "apps/mobile-nitro, upstream's trial Nitro UI port of the mobile app, takes Lathe names: its modules, packages, bundle ids, schemes, resources and native symbols, wherever they are spelled. Rules written for the kept apps/mobile do not hold it back.",
+      "apps/mobile-nitro, upstream's trial Nitro UI port of the mobile app, takes Lathe names: its modules, packages, bundle ids, schemes, resources and native symbols, wherever they are spelled, and what it links or symlinks from apps/mobile, which renames too.",
     test: (o) => {
       if (!inMobileNitro(o)) return false;
-      rulesWithoutMobileNitro ??= FORK_RENAME_RULES.filter(
-        (rule) => rule.id !== "id-mobile-nitro-app",
-      );
-      const rule = classifyRenameOccurrence(rulesWithoutMobileNitro, o);
+      // It accepts the mobile app's link schemes, which rename with that app.
+      if (isMobileAppIdentity(o)) return true;
+      const rule = classifyWithoutMobileCatchAlls(o);
       return rule === undefined || RULES_MOBILE_NITRO_OVERRIDES.has(rule.id);
     },
+    rewrite: mobileAppSchemeRewrite,
   },
   {
-    id: "kept-mobile-app",
+    id: "kept-terminal-snapshot-magic",
     class: "kept",
     reason:
-      "The mobile app keeps upstream's identity, native module names, fonts and paths until its own rename project; only what follows renamed shared code changes.",
-    path: /^apps\/mobile\/|^\.github\/workflows\/mobile-|^scripts\/mobile-/,
-    test: (o) => !mobileFollowsSharedCode(o),
+      'The terminal snapshot magic 0x54563354, which spells "T3VT" in little endian; the name describes the bytes.',
+    token: /^T3VT$/,
   },
   {
-    id: "kept-mobile-native-modules",
-    class: "kept",
+    id: "id-mobile-app-bundle-ids",
+    class: "identifier",
     reason:
-      "Mobile native module packages and directories (t3-terminal, expo.modules.t3*), referenced from outside apps/mobile; renamed with the mobile project.",
-    token:
-      /expo\.modules\.t3|modules\/t3-|(?:^|[^A-Za-z])t3-(?:terminal|native-controls|source-text|review-diff|composer-editor|widget-expiry|agent-notifications|markdown-text)\b|^t3(?:terminal|nativecontrols|sourcetext|reviewdiff|composereditor|widgetexpiry|agentnotifications)$/,
-  },
-  {
-    id: "kept-mobile-paths",
-    class: "kept",
-    reason:
-      "Paths into apps/mobile named from outside it, such as lint config file lists; mobile files keep their names.",
-    test: (o) => {
-      const start = o.token.indexOf("apps/mobile/");
-      return start !== -1 && start < o.offset;
+      "The mobile app's bundle ids, app groups, Android package and the reverse-DNS names derived from them: com.t3tools.t3code becomes us.ainslies.lathe (the id App Store Connect and Expo ship) and com.t3tools.<name> us.ainslies.<name>, in the app, the scripts and scenarios that drive it, Lathe Connect's push fixtures, and docs that name its packages. The desktop keeps FORK_IDENTITY.appId.",
+    test: (o) =>
+      (MOBILE_APP_PATH.test(o.path) ||
+        /^infra\/relay\//.test(o.path) ||
+        (/^(?:README\.md$|docs\/)/.test(o.path) &&
+          /play\.google\.com|Android package/.test(o.line))) &&
+      isMobileReverseDnsName(o),
+    rewrite: (o) => {
+      const rest = o.token.slice(o.offset);
+      if (!rest.startsWith("t3tools.")) return { length: "t3code".length, text: "lathe" };
+      return /^t3tools\.t3code(?![A-Za-z0-9])/.test(rest)
+        ? { before: "com.".length, length: "t3tools.t3code".length, text: "us.ainslies.lathe" }
+        : { before: "com.".length, length: "t3tools".length, text: "us.ainslies" };
     },
   },
   {
-    id: "kept-mobile-app-links",
-    class: "kept",
+    id: "id-mobile-app",
+    class: "identifier",
     reason:
-      "Deep links a scenario opens in the mobile app, which keeps upstream's schemes (kept-mobile-sandbox).",
-    path: /^scripts\/scenarios\//,
-    token: /^["'`]?t3code(?:-dev|-preview)?:\/\//,
-    line: /\bdevice\.openLink\(/,
+      "apps/mobile is Lathe's own app (us.ainslies.lathe), so it takes Lathe names like the rest of the fork: native modules and their packages, link schemes (lathe-mobile, apart from the desktop's lathe), storage keys and files, resources and native symbols, in the app and in the workflows, scripts and scenarios that build and drive it. What it exchanges with servers, the relay and upstream's services keeps the class its own rule gives it.",
+    test: (o) => {
+      if (!MOBILE_APP_PATH.test(o.path) && !namesMobileAppPath(o)) return false;
+      if (isMobileAppIdentity(o)) return true;
+      const rule = classifyWithoutMobileCatchAlls(o);
+      return rule === undefined || overridesForMobileApp(rule, o);
+    },
+    rewrite: mobileAppSchemeRewrite,
   },
   {
     id: "fp-inside-word",
@@ -477,6 +590,14 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
       o.token[o.offset] === "T" &&
       /[A-Z]/.test(before(o)) &&
       /\d/.test(o.token[o.offset + 2] ?? ""),
+  },
+  {
+    id: "fp-wasm2c-type-names",
+    class: "false-positive",
+    reason:
+      "wasm2c's names for a module's function types (w2c_<module>_t0, _t1, ...) in vendored output.",
+    path: /\/Vendor\//,
+    token: /^w2c_[A-Za-z0-9_]+_t\d+$/,
   },
   {
     id: "fp-encoded-data",
@@ -510,46 +631,115 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
       (o.path === "scripts/e2e.config.ts" && o.token === "t3-scenarios"),
   },
 
-  // wire-peer: exchanged with services and clients the fork does not run.
-  // Lathe builds use upstream's T3 Connect (relay.t3.codes, clerk.t3.codes,
-  // app.t3.codes), and upstream's hosted app and mobile app can talk to a
-  // Lathe server, so these stay byte-identical (jamesainslie/t3code#71).
+  // Lathe Connect: the fork's own deployment of infra/relay. Lathe clients and servers speak only to
+  // it, never to upstream's relay, so the relay, its protocol and its deployed resources take Lathe
+  // names, writers and readers together. This replaced the byte-identical rule of
+  // jamesainslie/t3code#71. The relay keeps only what it shares with upstream or T3 Chat.
   {
-    id: "wire-upstream-relay-source",
+    id: "kept-relay-migrations",
+    class: "kept",
+    reason:
+      "infra/relay's SQL migrations, applied by hash and added to by upstream on every sync, and the schema default that must match the baseline migration's stored 'T3 Environment'.",
+    test: (o) =>
+      o.path.startsWith("infra/relay/migrations/") ||
+      (o.path === "infra/relay/src/persistence/schema.ts" && /T3 Environment/.test(o.line)),
+  },
+  {
+    id: "id-lathe-connect-compounds",
+    class: "identifier",
+    reason:
+      "The relay's name joined to the product's (t3code-relay, t3-code-relay, t3coderelay, T3CodeRelay) and the relay's Clerk JWT template (t3-relay): Lathe Connect, in each casing. The workspace package, service tags, Alchemy ids, database, datasets, tunnel prefix and Clerk audience spell it so.",
+    test: (o) => latheConnectCompound(o) !== undefined,
+    rewrite: (o) => latheConnectCompound(o)!,
+  },
+  {
+    id: "wire-relay-t3-chat-link",
     class: "wire-peer",
     reason:
-      "infra/relay is upstream's relay source; the fork never deploys it, and it shares the protocol with the server.",
+      "The relay's T3 Chat account link: T3 Chat's API paths, names, plan settings, the link secret T3 Chat shares and prose about T3 Chat. T3 Chat is upstream's service, never Lathe's.",
     path: /^infra\/relay\//,
+    test: isRelayT3ChatName,
   },
   {
-    id: "wire-relay-protocol",
-    class: "wire-peer",
+    id: "display-relay-privacy-address",
+    class: "display",
+    reason: "The address account emails reply to: Lathe Connect's privacy contact.",
+    token: /^["'`]?privacy@t3\.tools/,
+    rewrite: () => ({ length: "t3.tools".length, text: "lathe.codes" }),
+  },
+  {
+    id: "id-lathe-connect-protocol",
+    class: "identifier",
     reason:
-      "Relay protocol: JWT types and issuers, headers, routes, client ids and literals the relay checks.",
-    token:
-      /t3-env:|t3-(?:env|cloud|relay)-[a-z-]+\+jwt|x-t3-(?:relay|hook)-|\/api\/t3-connect\b|t3MintCredential|^["'`]?t3-(?:web|mobile)["'`]?[,;)]?$|^["'`]?t3_relay["'`]?|t3-code-relay|^["'`]?t3-relay["'`]?,?$/,
+      "Lathe Connect's protocol, between the relay and Lathe's own servers, clients and Iris: JWT types and issuers, headers, routes, client ids, endpoint provider kinds, push payload keys and host request hash domains.",
+    test: (o) =>
+      /t3-env:|t3-(?:env|cloud|relay)-[a-z-]+\+jwt|t3-link-challenge|x-t3-(?:relay|hook)-|\/api\/t3-connect\b|t3MintCredential|^["'`]?t3_relay["'`]?|^["'`]?t3_kind["'`]?:?$|^t3-host-request-(?:code|address)-v1:/.test(
+        o.token,
+      ) ||
+      // A client id, not the runtime the web's own trace upload names.
+      (/^["'`]?t3-(?:web|mobile)["'`]?[,;)]?$/.test(o.token) && !/service\.runtime/.test(o.line)),
   },
   {
-    id: "wire-relay-type-names",
-    class: "wire-peer",
-    reason: "Relay JWT type names declared in the shared relay constants.",
-    path: /relayJwt\.ts$/,
-    token: /t3-(?:env|cloud|relay)-[a-z-]+/,
+    id: "id-lathe-connect-type-names",
+    class: "identifier",
+    reason:
+      "Lathe Connect's JWT type names declared in the shared relay constants, and t3-*+jwt typ values wherever the + splits them from their token.",
+    test: (o) =>
+      (/relayJwt\.ts$/.test(o.path) && /t3-(?:env|cloud|relay)-[a-z-]+/.test(o.token)) ||
+      /^t3-(?:env|cloud|relay|link)-[a-z-]+\+jwt\b/.test(o.line.slice(o.column)),
   },
   {
-    id: "wire-upstream-hosts",
+    id: "wire-upstream-ingest",
     class: "wire-peer",
-    reason: "Upstream's Connect hosts and Clerk instance, used as-is.",
-    token:
-      /(?:^|[^a-z])(?:relay|clerk|app|nightly\\?\.app|preview|ingest)\\?\.t3\\?\.codes|(?:^|[^A-Z])(?:RELAY|CLERK|APP|PREVIEW|INGEST)\.T3\.CODES|Y2xlcmsudDMuY29kZXMk/,
+    reason: "Upstream's product analytics endpoint, which Lathe leaves off by default.",
+    token: /(?:^|[^a-z])ingest\\?\.t3\\?\.codes/i,
+  },
+  {
+    id: "upstream-hosted-web-deploy",
+    class: "upstream-reference",
+    reason:
+      "Upstream's Vercel deployment of its hosted web app (the router host and its latest and nightly channels) and the release runbook line that aliases them, upstream's trademark policy, and the mobile config test's list of upstream identities a Lathe build must never contain. Lathe hosts app.lathe.codes with one channel.",
+    path: /^(?:apps\/web\/vercel\.ts|docs\/operations\/03_release\.md|TRADEMARK\.md|apps\/mobile\/app\.config\.test\.ts)$/,
+    token: CONNECT_HOST,
+  },
+  {
+    id: "id-lathe-connect-hosted-channels",
+    class: "identifier",
+    reason:
+      "Upstream's nightly and latest hosted app channels. Lathe hosts one channel, app.lathe.codes.",
+    test: (o) => connectHostChannel(o) !== undefined,
+    rewrite: connectHostChannel,
+  },
+  {
+    id: "id-lathe-connect-hosts",
+    class: "identifier",
+    reason:
+      "Lathe Connect's hosts: the relay, the Clerk instance and the hosted web app (and the preview origin tests use for it), in any case and escaped in patterns.",
+    test: isConnectHostHit,
+    rewrite: (o) => ({ length: 2, text: hostBrand(o) }),
+  },
+  {
+    id: "id-lathe-connect-trace-resource",
+    class: "identifier",
+    reason:
+      "The resource names Lathe's servers and clients give the spans they export to Lathe Connect's trace datasets.",
+    path: /(?:^|\/)relayTracing(?:\.test)?\.ts$/,
+  },
+  {
+    id: "id-lathe-connect-relay-source",
+    class: "identifier",
+    reason:
+      "The rest of infra/relay, deployed by the fork as Lathe Connect: env vars, resource and dataset names, push payload values, credential prefixes, trace attributes, test fixtures. Its product names in text people read fall through to the display rules.",
+    path: /^infra\/relay\//,
+    test: (o) => !isRelayDisplayText(o) && !/github\.com\/pingdotgg\//.test(o.token),
   },
   {
     id: "wire-client-protocol",
     class: "wire-peer",
     reason:
-      "Server surface upstream clients speak: discovery, the protocol header, the preview tunnel's refusal headers (the kept mobile app's native tunnel reads them too), the bootstrap token type, telemetry shapes, the missing-workspace error code upstream's chat view checks.",
+      "Server surface upstream clients speak: discovery, the protocol header, the preview tunnel's refusal headers (the mobile app's native tunnel reads them too), the bootstrap token type, telemetry shapes, the missing-workspace error code upstream's chat view checks.",
     token:
-      /\/\.well-known\/t3\b|x-t3-orchestration-protocol|x-t3-tunnel-(?:port-refused|disabled)|urn:t3:params|(?:^|\.)["'`]?allT3(?:["'`:]?$|\.)|unknown-t3|^["'`]?t3_kind["'`]?|^["'`]?t3_workspace_missing["'`]?/,
+      /\/\.well-known\/t3\b|x-t3-orchestration-protocol|x-t3-tunnel-(?:port-refused|disabled)|urn:t3:params|(?:^|\.)["'`]?allT3(?:["'`:]?$|\.)|unknown-t3|^["'`]?t3_workspace_missing["'`]?/,
   },
   {
     id: "wire-server-installation-kind",
@@ -566,13 +756,6 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     token: /^["'`]?t3-color-scheme["'`]?/,
   },
   {
-    id: "wire-connect-host-request-hashes",
-    class: "wire-peer",
-    reason:
-      "Hash domains for T3 Connect host request codes and addresses; the relay and every client must compute the same values.",
-    token: /^t3-host-request-(?:code|address)-v1:/,
-  },
-  {
     id: "wire-audio-cpp-releases",
     class: "wire-peer",
     reason:
@@ -584,7 +767,7 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     id: "wire-mcp-app-document-channel",
     class: "wire-peer",
     reason:
-      "The MCP app document handshake: the server's injected bootstrap posts { t3: \"t3-mcp-app-document\" } and the client reads it, so upstream's hosted app, the kept mobile app and a Lathe server must agree.",
+      "The MCP app document handshake: the server's injected bootstrap posts { t3: \"t3-mcp-app-document\" } and the client reads it, so upstream's hosted app, the mobile apps and a Lathe server must agree.",
     test: (o) =>
       /^["'`]?t3-mcp-app-document["'`]?;?$/.test(o.token) ||
       (/MCP_APP_DOCUMENT_MESSAGE/.test(o.line) && /^(?:e\.data)?\.?t3:?\$?$/.test(o.token)),
@@ -593,9 +776,9 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     id: "wire-telemetry-names",
     class: "wire-peer",
     reason:
-      "Names in telemetry sent to upstream's PostHog and relay trace datasets (off by default).",
+      "Names in telemetry sent to upstream's PostHog and in the OpenTelemetry resources the server, desktop and web report to an operator's own collector (off by default).",
     test: (o) =>
-      /(?:^|\.)t3CodeVersion:?$|t3\.client\.|^t3_child$|^["'`]?t3code-(?:server|desktop|web)["'`]?,?$|service\.namespace/.test(
+      /(?:^|\.)t3CodeVersion:?$|^t3_child$|^["'`]?t3code-(?:server|desktop|web)["'`]?,?$|service\.namespace/.test(
         o.token,
       ) || /service\.namespace|service\.runtime|serviceName:/.test(o.line),
   },
@@ -649,9 +832,9 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     id: "wire-t3-chat-link",
     class: "wire-peer",
     reason:
-      "T3 Chat, upstream's sibling product, is never Lathe's: its account link names (routes, types, plan limits, labels), the t3.chat site and doc anchors. Lathe uses upstream's relay.",
+      "T3 Chat, upstream's sibling product, is never Lathe's: its account link names (routes, types, plan limits, labels), the link secret variable T3 Chat reads, the t3.chat site and doc anchors.",
     token:
-      /T3CHAT_|t3chat|T3Chat|t3Chat|with-t3-chat|^t3\.chat[.,]?$|https:\/\/t3\.chat\/settings\//,
+      /T3CODE_LINK_SECRET|T3CHAT_|t3chat|T3Chat|t3Chat|with-t3-chat|^t3\.chat[.,]?$|https:\/\/t3\.chat\/settings\//,
   },
   {
     id: "wire-peer-links",
@@ -801,15 +984,6 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
       !/\.mdx?$/.test(o.path) &&
       /projectSync|migrate-dev-db|(?:t3|lathe)-sqlite-state|upstream/i.test(o.path + o.line),
   },
-  {
-    id: "kept-mobile-sandbox",
-    class: "kept",
-    reason:
-      "Mobile storage, schemes and bundle ids: the app keeps upstream's bundle ids, so these live in upstream's sandbox until the fork ships its own app.",
-    path: /^apps\/mobile\//,
-    token:
-      /^["'`]?t3code\.|t3code-client\.db|t3-composer-|t3-attachment|t3-favicon-thumbnail|t3-agent-notifications|com\.t3tools\.t3code|^["'`]?t3code(?:-dev|-preview)?:?\/\/|^["'`]?t3code(?:-dev|-preview)["'`]?/,
-  },
 
   // persisted: stored by the fork; write the Lathe name, read both, warn
   {
@@ -843,11 +1017,11 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     id: "kept-connection-profile",
     class: "kept",
     reason:
-      'The "t3-connect" authorization literal stored in saved connection catalogs, and code that compares a profile against it.',
+      'The "t3-connect" authorization and pairedOver literals stored in saved connection catalogs, code that compares a profile against them, and docs that quote them.',
     test: (o) =>
       o.token === "t3-connect" &&
       (/client-runtime\/src\/connection\//.test(o.path) ||
-        /\bauthorization\b|bearerProfile\(/.test(o.line)),
+        /\bauthorization\b|bearerProfile\(|\bpairedOver\b/.test(o.line)),
   },
   {
     id: "kept-theme-ids",
@@ -860,7 +1034,12 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
         o.token,
       ) ||
         ((/[Tt]heme/.test(o.path) ||
-          /[Tt]heme(?:Variables)?\(|\bpalettes?\b|\b(?:themeIds?|requestedTheme)\b/.test(o.line)) &&
+          /[Tt]heme(?:Variables)?\(|\bpalettes?\b|\b(?:themeIds?|requestedTheme|paletteId)\b|ThemeId\b/.test(
+            o.line,
+          ) ||
+          // The palette choice of the mobile screenshot workflow.
+          (o.path === ".github/workflows/mobile-showcase-screenshots.yml" &&
+            /^\s*(?:default: |- )t3-code$/.test(o.line))) &&
           /^t3-(?:code|chat|grove|ocean|ember|iris)(?:-(?:dark|light))?$/.test(o.token))),
   },
   {
@@ -1341,14 +1520,21 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
   },
 
   {
+    id: "display-connect-product-name",
+    class: "display",
+    reason:
+      'Lathe Connect, the fork\'s own deployment of the relay, and the Lathe account that signs in to it: "T3 Connect" and a Connect "T3 account" in UI copy, CLI output, docs, comments and translated compounds (T3-Connect-Konto).',
+    test: isConnectProductName,
+  },
+  {
     id: "upstream-service-name-wrapped",
     class: "upstream-reference",
     reason:
-      "Prose wrapped between T3 and an upstream service name (T3 / Connect), which upstream-service-names keeps on one line.",
+      "Prose wrapped between T3 and an upstream service name (T3 / Chat), which upstream-service-names keeps on one line.",
     test: (o) =>
       o.token === "T3" &&
       o.line.trimEnd().length === o.column + 2 &&
-      /^\s*(?:Connect|Chat|Tools|account|services)\b/.test(o.nextLine),
+      /^\s*(?:Chat|Tools|services)\b/.test(o.nextLine),
   },
 
   // display: text a person reads
@@ -1367,7 +1553,7 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     test: (o) =>
       o.token.slice(o.offset) === "T3" &&
       / ?T3 Code\b/.test(o.line) &&
-      !/^T3 (?:Connect|account|services|Environment|App)\b/.test(o.line.slice(o.column)),
+      !/^T3 (?:services|Environment|App)\b/.test(o.line.slice(o.column)),
   },
   {
     id: "display-short-name",
@@ -1375,7 +1561,7 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     reason: 'The short product name in prose: "T3 thread", "T3 home", "T3-owned".',
     test: (o) =>
       /^T3(?:-(?:owned|managed|Code|code))?[.,:;)'"]*$/.test(o.token) &&
-      !/T3 (?:Connect|Tools|Chat)\b/.test(o.line),
+      !/T3 (?:Tools|Chat)\b/.test(o.line),
   },
 
   // area defaults: whole areas whose remaining names share one answer
@@ -1385,12 +1571,6 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     reason:
       "The GitHub repo slug siliconarcana/t3code: installed desktops, the CLI updater and npm publishing are bound to it.",
     token: /(?:jamesainslie|siliconarcana)\/t3code/,
-  },
-  {
-    id: "wire-relay-package",
-    class: "wire-peer",
-    reason: "The relay workspace package (t3code-relay), part of upstream's relay source.",
-    token: /^["'`]?(?:--filter[= ])?t3code-relay\b/,
   },
   {
     id: "id-temp-and-ci-names",
@@ -1549,9 +1729,9 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
   {
     id: "upstream-service-names",
     class: "upstream-reference",
-    reason: "Upstream's services and accounts named in prose: T3 Connect, T3 account, T3 services.",
-    test: (o) =>
-      /^T3$/.test(stem(o)) && /T3 (?:Connect|account|services|Environment|App)\b/.test(o.line),
+    reason:
+      "Upstream's services named in prose (T3 services, T3 Environment, T3 App), and every other T3 on a line that names one.",
+    test: (o) => /^T3$/.test(stem(o)) && /T3 (?:services|Environment|App)\b/.test(o.line),
   },
   {
     id: "upstream-links-and-router",
@@ -1589,9 +1769,9 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     id: "upstream-translated-service-compounds",
     class: "upstream-reference",
     reason:
-      "T3 Connect and T3 Chat compounds in translation catalogs (T3-Connect-Konto, T3-Chat-Abo), upstream's services, kept as upstream-service-names keeps the English.",
+      "T3 Chat compounds in translation catalogs (T3-Chat-Abo), upstream's sibling product, kept as wire-t3-chat-link keeps its names.",
     path: /^apps\/[a-z]+\/src\/i18n\/translations\/[A-Za-z-]+\.json$/,
-    token: /^T3-(?:Connect|Chat)-/,
+    token: /^T3-Chat-/,
   },
   {
     id: "display-translated-short-name",

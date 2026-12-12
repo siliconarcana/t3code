@@ -298,15 +298,15 @@ describe("hosted thread links", () => {
   it("escapes every id character a sentence or path could claim, and reads it back", () => {
     const thread = ref("env.1", "thread:delegated/mcp%3A1.");
     const link = hostedThreadLink(thread);
-    expect(link).toBe("https://app.t3.codes/threads/env%2E1/thread%3Adelegated%2Fmcp%253A1%2E");
+    expect(link).toBe("https://app.lathe.codes/threads/env%2E1/thread%3Adelegated%2Fmcp%253A1%2E");
     expect(parseThreadLinkHref(link)).toEqual({ ...thread, hosted: true });
-    expect(hostedThreadLink(thread, "https://preview.t3.codes/")).toMatch(
-      /^https:\/\/preview\.t3\.codes\/threads\//,
+    expect(hostedThreadLink(thread, "https://preview.lathe.codes/")).toMatch(
+      /^https:\/\/preview\.lathe\.codes\/threads\//,
     );
 
     const literal = ref("local", "task%3A1");
     const literalUrl = hostedThreadLink(literal);
-    expect(literalUrl).toBe("https://app.t3.codes/threads/local/task%253A1");
+    expect(literalUrl).toBe("https://app.lathe.codes/threads/local/task%253A1");
     expect(threadLinkCandidates(parseThreadLinkHref(literalUrl)!, local)).toEqual([literal]);
     expect(threadLinkRefs(literalUrl, local)).toEqual([literal]);
     expect(relabelThreadLinks(literalUrl, local, titlesIn({ local: { "task:1": "Other" } }))).toBe(
@@ -322,19 +322,21 @@ describe("hosted thread links", () => {
   });
 
   it("reads only a bare thread path on the hosted app", () => {
-    expect(parseThreadLinkHref("https://app.t3.codes/threads/env-1/thread-1")).toEqual({
+    expect(parseThreadLinkHref("https://app.lathe.codes/threads/env-1/thread-1")).toEqual({
       ...ref("env-1", "thread-1"),
       hosted: true,
     });
-    expect(parseThreadLinkHref("https://app.t3.codes/threads/env.1/task.foo")).toEqual({
+    expect(parseThreadLinkHref("https://app.lathe.codes/threads/env.1/task.foo")).toEqual({
       ...ref("env.1", "task.foo"),
       hosted: true,
     });
-    expect(parseThreadLinkHref("https://app.t3.codes/threads/local/task.")).toBeNull();
-    expect(parseThreadLinkHref("https://app.t3.codes/threads/env-1/thread-1?prompt=go")).toBeNull();
-    expect(parseThreadLinkHref("https://app.t3.codes/threads/env-1/thread-1/extra")).toBeNull();
-    expect(parseThreadLinkHref("https://app.t3.codes/threads/env-1")).toBeNull();
-    expect(parseThreadLinkHref("https://app.t3.codes/env-1/thread-1")).toBeNull();
+    expect(parseThreadLinkHref("https://app.lathe.codes/threads/local/task.")).toBeNull();
+    expect(
+      parseThreadLinkHref("https://app.lathe.codes/threads/env-1/thread-1?prompt=go"),
+    ).toBeNull();
+    expect(parseThreadLinkHref("https://app.lathe.codes/threads/env-1/thread-1/extra")).toBeNull();
+    expect(parseThreadLinkHref("https://app.lathe.codes/threads/env-1")).toBeNull();
+    expect(parseThreadLinkHref("https://app.lathe.codes/env-1/thread-1")).toBeNull();
     expect(parseThreadLinkHref("https://evil.test/threads/env-1/thread-1")).toBeNull();
   });
 
@@ -343,23 +345,23 @@ describe("hosted thread links", () => {
     expect(
       relabelThreadLinks(
         [
-          "See https://app.t3.codes/threads/there/t1.",
-          "See https://app.t3.codes/threads/local/task.foo.",
-          "Did you check https://app.t3.codes/threads/there/t1?",
-          "(https://app.t3.codes/threads/there/t1?)",
-          "https://app.t3.codes/threads/there/t1?.x",
-          "[old](https://app.t3.codes/threads/there/t1)",
-          "<https://app.t3.codes/threads/there/t1>",
-          "`https://app.t3.codes/threads/there/t1`",
-          "https://app.t3.codes/threads/there/t1?prompt=go",
-          "https://app.t3.codes/threads/local/task.foo?prompt=go",
-          "https://app.t3.codes/threads/local/task.foo/extra",
-          "https://app.t3.codes/threads/local/mcp:launch:1234",
-          "https://app.t3.codes/threads/there/t1+extra https://app.t3.codes/threads/there/t1&a=1",
-          "https://app.t3.codes/threads/there/t1;v=2 https://app.t3.codes/threads/there/t1!v2",
-          "[https://app.t3.codes/threads/there/t1] https://app.t3.codes/threads/there/t1。",
-          'https://app.t3.codes/threads/there/t1&amp; https://app.t3.codes/threads/there/t1<a title="https://app.t3.codes/threads/there/t1">x</a>',
-          "“https://app.t3.codes/threads/there/t1” https://app.t3.codes/threads/there/t1’s https://app.t3.codes/threads/there/t1… https://app.t3.codes/threads/there/t1🎉",
+          "See https://app.lathe.codes/threads/there/t1.",
+          "See https://app.lathe.codes/threads/local/task.foo.",
+          "Did you check https://app.lathe.codes/threads/there/t1?",
+          "(https://app.lathe.codes/threads/there/t1?)",
+          "https://app.lathe.codes/threads/there/t1?.x",
+          "[old](https://app.lathe.codes/threads/there/t1)",
+          "<https://app.lathe.codes/threads/there/t1>",
+          "`https://app.lathe.codes/threads/there/t1`",
+          "https://app.lathe.codes/threads/there/t1?prompt=go",
+          "https://app.lathe.codes/threads/local/task.foo?prompt=go",
+          "https://app.lathe.codes/threads/local/task.foo/extra",
+          "https://app.lathe.codes/threads/local/mcp:launch:1234",
+          "https://app.lathe.codes/threads/there/t1+extra https://app.lathe.codes/threads/there/t1&a=1",
+          "https://app.lathe.codes/threads/there/t1;v=2 https://app.lathe.codes/threads/there/t1!v2",
+          "[https://app.lathe.codes/threads/there/t1] https://app.lathe.codes/threads/there/t1。",
+          'https://app.lathe.codes/threads/there/t1&amp; https://app.lathe.codes/threads/there/t1<a title="https://app.lathe.codes/threads/there/t1">x</a>',
+          "“https://app.lathe.codes/threads/there/t1” https://app.lathe.codes/threads/there/t1’s https://app.lathe.codes/threads/there/t1… https://app.lathe.codes/threads/there/t1🎉",
         ].join("\n"),
         local,
         title,
@@ -370,35 +372,35 @@ describe("hosted thread links", () => {
         "See [Dotted](lathe-thread://v2/local/task.foo).",
         "Did you check [There](lathe-thread://v2/there/t1)?",
         "([There](lathe-thread://v2/there/t1)?)",
-        "https://app.t3.codes/threads/there/t1?.x",
+        "https://app.lathe.codes/threads/there/t1?.x",
         "[There](lathe-thread://v2/there/t1)",
         "[There](lathe-thread://v2/there/t1)",
-        "`https://app.t3.codes/threads/there/t1`",
-        "https://app.t3.codes/threads/there/t1?prompt=go",
-        "https://app.t3.codes/threads/local/task.foo?prompt=go",
-        "https://app.t3.codes/threads/local/task.foo/extra",
-        "https://app.t3.codes/threads/local/mcp:launch:1234",
-        "https://app.t3.codes/threads/there/t1+extra https://app.t3.codes/threads/there/t1&a=1",
-        "https://app.t3.codes/threads/there/t1;v=2 https://app.t3.codes/threads/there/t1!v2",
+        "`https://app.lathe.codes/threads/there/t1`",
+        "https://app.lathe.codes/threads/there/t1?prompt=go",
+        "https://app.lathe.codes/threads/local/task.foo?prompt=go",
+        "https://app.lathe.codes/threads/local/task.foo/extra",
+        "https://app.lathe.codes/threads/local/mcp:launch:1234",
+        "https://app.lathe.codes/threads/there/t1+extra https://app.lathe.codes/threads/there/t1&a=1",
+        "https://app.lathe.codes/threads/there/t1;v=2 https://app.lathe.codes/threads/there/t1!v2",
         "[[There](lathe-thread://v2/there/t1)] [There](lathe-thread://v2/there/t1)。",
-        '[There](lathe-thread://v2/there/t1)&amp; [There](lathe-thread://v2/there/t1)<a title="https://app.t3.codes/threads/there/t1">x</a>',
+        '[There](lathe-thread://v2/there/t1)&amp; [There](lathe-thread://v2/there/t1)<a title="https://app.lathe.codes/threads/there/t1">x</a>',
         "“[There](lathe-thread://v2/there/t1)” [There](lathe-thread://v2/there/t1)’s [There](lathe-thread://v2/there/t1)… [There](lathe-thread://v2/there/t1)🎉",
       ].join("\n"),
     );
     expect(
-      relabelThreadLinks("https://app.t3.codes/threads/there/t1", local, () => undefined),
+      relabelThreadLinks("https://app.lathe.codes/threads/there/t1", local, () => undefined),
     ).toBe("Thread on another machine");
-    expect(threadLinkRefs("Open https://app.t3.codes/threads/there/t%3A1", local)).toEqual([
+    expect(threadLinkRefs("Open https://app.lathe.codes/threads/there/t%3A1", local)).toEqual([
       ref("there", "t:1"),
     ]);
-    expect(threadLinkRefs("https://app.t3.codes/threads/local/task.foo", local)).toEqual([
+    expect(threadLinkRefs("https://app.lathe.codes/threads/local/task.foo", local)).toEqual([
       ref("local", "task.foo"),
     ]);
-    expect(threadLinkRefs("|a|\n|-|\n|https://app.t3.codes/threads/local/t1|", local)).toEqual([
+    expect(threadLinkRefs("|a|\n|-|\n|https://app.lathe.codes/threads/local/t1|", local)).toEqual([
       ref("local", "t1"),
     ]);
-    expect(threadLinkRefs("https://app.t3.codes/threads/local/task.foo?prompt=go", local)).toEqual(
-      [],
-    );
+    expect(
+      threadLinkRefs("https://app.lathe.codes/threads/local/task.foo?prompt=go", local),
+    ).toEqual([]);
   });
 });

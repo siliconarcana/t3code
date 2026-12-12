@@ -54,7 +54,7 @@ function RawView({
       mocks.rows(value);
       if (mocks.registrationFailures > 0) {
         mocks.registrationFailures -= 1;
-        throw new Error("Unable to find the 'T3ReviewDiffSurface' view for this native tag");
+        throw new Error("Unable to find the 'LatheReviewDiffSurface' view for this native tag");
       }
       if (resetKey !== undefined) setContentResetKey(resetKey);
       setContent((current) => ({ ...current, rows: value }));

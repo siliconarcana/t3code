@@ -3,7 +3,7 @@
 #include <mutex>
 #include <string>
 
-#include "t3_highlights.h"
+#include "lathe_highlights.h"
 
 namespace margelo::nitro::app::lathehighlights {
 std::mutex& latheHighlightsLexerMutex();
@@ -27,7 +27,7 @@ Java_com_margelo_nitro_app_lathehighlights_LatheHighlightsNative_nativeTokenize(
 
   std::lock_guard lock(margelo::nitro::app::lathehighlights::latheHighlightsLexerMutex());
   const uint32_t* records = nullptr;
-  const int64_t count = t3_highlights_tokenize(
+  const int64_t count = lathe_highlights_tokenize(
       reinterpret_cast<const uint8_t*>(buffer.data()),
       buffer.size(),
       static_cast<uint8_t>(languageId),

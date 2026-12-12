@@ -15,7 +15,7 @@ let cxxSettings: [CXXSetting] = [
   .disableWarning("nullability-extension"),
 ]
 let swiftSources = ["ios", "\(generated)/apple/swift"]
-// apps/mobile's terminal surface (modules/t3-terminal), ported off Expo. It imports GhosttyVt, a
+// apps/mobile's terminal surface (modules/lathe-terminal), ported off Expo. It imports GhosttyVt, a
 // plain C module, so it builds in its own target without the hybrid target's C++ interop.
 let coreSources = "core"
 // apps/mobile's vendored libghostty-vt, linked rather than copied. It has no x86_64 simulator

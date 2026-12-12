@@ -22,7 +22,7 @@ Install the `lathe` CLI first ([Command line](./install.md#command-line)), then 
 
 ## Local network access
 
-New services bind to localhost only. Run `lathe up --lan` (sets `LATHE_LAN=true` in `service.env`) to listen on LAN and Tailscale addresses for direct desktop/mobile connections, or `lathe up --no-lan` to disable it. Anyone on that network can reach the port (gated by pairing). `LATHE_HOST` overrides `LATHE_LAN`. Hosted `app.t3.codes` always uses T3 Connect.
+New services bind to localhost only. Run `lathe up --lan` (sets `LATHE_LAN=true` in `service.env`) to listen on LAN and Tailscale addresses for direct desktop/mobile connections, or `lathe up --no-lan` to disable it. Anyone on that network can reach the port (gated by pairing). `LATHE_HOST` overrides `LATHE_LAN`. Hosted `app.lathe.codes` always uses Lathe Connect.
 
 ## Configure the service environment
 
@@ -42,7 +42,7 @@ LATHE_HOST=127.0.0.1
 - **macOS**: Starts at login, stops at logout. Keep the Mac logged in and awake for unattended access. If agents can't read Desktop/Documents/Downloads, grant Full Disk Access to the `lathe` path in `~/Library/LaunchAgents/com.t3tools.t3code.service.plist`.
 - **Windows**: Runs windowless via Task Scheduler (`lathe-<domain>-<user>`) while signed in and auto-restarts on exit. Lock the screen instead of signing out for unattended access.
 
-> Note: Signing out of T3 Connect does not stop or uninstall the background service.
+> Note: Signing out of Lathe Connect does not stop or uninstall the background service.
 
 ## Keep the server responsive under memory pressure (Linux)
 
@@ -84,7 +84,7 @@ Run `lathe service status` on the host to see the log path and health checks:
 | `service-disabled` / `service-stopped` | Check the log and `systemctl --user status lathe.service`, then run `lathe service install`.                                                  |
 | `restart-pending`                      | Run `lathe service restart` to switch to the newly installed version.                                                                         |
 
-For T3 Connect issues, see [T3 Connect troubleshooting](./lathe-connect-troubleshooting.md).
+For Lathe Connect issues, see [Lathe Connect troubleshooting](./lathe-connect-troubleshooting.md).
 
 ## Reclaim database space
 

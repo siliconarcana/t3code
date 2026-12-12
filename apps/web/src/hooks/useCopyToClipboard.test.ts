@@ -136,7 +136,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
       }),
     ).toMatchObject({
       kind: "thread",
-      value: "[Main thread](lathe-context://v1/thread/thread_thread-1)",
+      value: "https://app.lathe.codes/threads/env-1/thread-1",
       paletteTitle: "Copy thread",
       successTitle: "Thread copied",
     });
@@ -307,7 +307,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
       }),
     ).toMatchObject({
       kind: "thread",
-      value: "[Side investigation](lathe-context://v1/thread/thread_side-1)",
+      value: "https://app.lathe.codes/threads/env-1/side-1",
       description: "Side investigation",
       successTitle: "Thread copied",
     });
@@ -327,7 +327,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
       }),
     ).toMatchObject({
       kind: "thread",
-      value: "[Remote thread](lathe-context://v1/thread/thread_remote-1)",
+      value: "https://app.lathe.codes/threads/env-2/remote-1",
       description: "Remote thread",
       successTitle: "Thread copied",
     });
@@ -341,7 +341,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
       }),
     ).toMatchObject({
       kind: "thread",
-      value: "[Main thread](lathe-context://v1/thread/thread_thread-1)",
+      value: "https://app.lathe.codes/threads/env-1/thread-1",
     });
 
     expect(
