@@ -1,1 +1,1 @@
-../../../../mobile/modules/t3-terminal/ios/TerminalOutputBuffer.swift
+../../../../mobile/modules/lathe-terminal/ios/TerminalOutputBuffer.swift

@@ -68,9 +68,10 @@ line in the fork.
   `lathe-mobile-dev` and `lathe-mobile-preview`, apart from the desktop's `lathe`, because iOS
   apps also install on Apple silicon Macs. Values no rule can derive (Expo owner, EAS project,
   Apple team, App Store Connect app, hosted app host) live in `FORK_IDENTITY.mobile`. What it
-  exchanges with servers, the relay and upstream's services keeps its wire name. The one kept
-  name is the `apps/mobile/modules/t3-terminal` directory: its prebuilt libghostty `.a` and `.so`
-  files match the global gitignore, which the codemod refuses to move into.
+  exchanges with servers, the relay and upstream's services keeps its wire name. The prebuilt
+  libghostty `.a` and `.so` files in `apps/mobile/modules/lathe-terminal` match the global
+  gitignore, which the codemod refuses to move into: when a sync adds or moves files there, move
+  them with `git mv`, which keeps tracked files tracked, then run the codemod.
 - `apps/mobile-nitro`, upstream's Nitro UI port of the mobile app, takes Lathe names, and so does
   what it shares with `apps/mobile`. The codemod never reads or writes through a tracked symlink;
   it retargets the symlink to the renamed path instead.

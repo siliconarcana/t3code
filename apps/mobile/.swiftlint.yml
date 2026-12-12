@@ -2,14 +2,14 @@ included:
   - ios/Lathe
   - modules/lathe-composer-editor/ios
   - modules/lathe-native-controls/ios
-  - modules/t3-terminal/ios
+  - modules/lathe-terminal/ios
   - modules/lathe-review-diff/ios
   - modules/lathe-voice-transcription/ios
 
 excluded:
   - ios/Pods
   - ios/build
-  - modules/t3-terminal/Vendor
+  - modules/lathe-terminal/Vendor
 
 reporter: xcode
 

@@ -68,7 +68,7 @@
     "@lathe/mobile-highlights-native": "file:./modules/lathe-highlights",
     "@lathe/mobile-review-diff-native": "file:./modules/lathe-review-diff",
     "@lathe/mobile-source-text": "file:./modules/lathe-source-text",
-    "@lathe/mobile-terminal-native": "file:./modules/t3-terminal",
+    "@lathe/mobile-terminal-native": "file:./modules/lathe-terminal",
     "@lathe/shared": "workspace:*",
     "@legendapp/list": "catalog:",
     "@material/material-color-utilities": "0.3.0",

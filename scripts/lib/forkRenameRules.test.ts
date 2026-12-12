@@ -1512,12 +1512,12 @@ describe("FORK_RENAME_RULES", () => {
     [
       "apps/mobile/package.json",
       '    "@lathe/mobile-terminal-native": "file:./modules/t3-terminal",',
-      "kept",
+      "identifier",
     ],
     [
       "apps/mobile-nitro/android/app/build.gradle.kts",
       '    sourceSets["main"].jniLibs.srcDir("../../../mobile/modules/t3-terminal/android/src/main/jniLibs")',
-      "kept",
+      "identifier",
     ],
     [
       "apps/mobile/modules/t3-terminal/ios/T3TerminalView.swift",

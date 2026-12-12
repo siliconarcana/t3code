@@ -22,7 +22,7 @@ on:
       - apps/mobile/src/features/browser/preview-stream.browser.ts
       - apps/mobile/src/features/devices/device-stream.browser.ts
       - apps/mobile/modules/lathe-highlights/**
-      - apps/mobile/modules/t3-terminal/**
+      - apps/mobile/modules/lathe-terminal/**
       - apps/mobile/modules/lathe-preview-tunnel/ios/LatheSocksListener.swift
       - native/libghostty-vt/**
       - .github/workflows/mobile-nitro-cd.yml
@@ -80,7 +80,7 @@ jobs:
             exit 1
           fi
 
-      # Full checkout: Modules/LatheTerminal/Vendor symlinks to apps/mobile/modules/t3-terminal/Vendor/*.a.
+      # Full checkout: Modules/LatheTerminal/Vendor symlinks to apps/mobile/modules/lathe-terminal/Vendor/*.a.
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 

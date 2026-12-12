@@ -438,14 +438,13 @@ describe("renameForkPath", () => {
       "apps/mobile/modules/t3-review-diff/index.ts",
       "apps/mobile/modules/lathe-review-diff/index.ts",
     ],
-    // Its prebuilt libraries match the global gitignore, so only this directory keeps its name.
     [
       "apps/mobile/modules/t3-terminal/ios/T3TerminalView.swift",
-      "apps/mobile/modules/t3-terminal/ios/LatheTerminalView.swift",
+      "apps/mobile/modules/lathe-terminal/ios/LatheTerminalView.swift",
     ],
     [
       "apps/mobile/modules/t3-terminal/android/src/main/jniLibs/x86/libghostty-vt.so",
-      "apps/mobile/modules/t3-terminal/android/src/main/jniLibs/x86/libghostty-vt.so",
+      "apps/mobile/modules/lathe-terminal/android/src/main/jniLibs/x86/libghostty-vt.so",
     ],
     [
       "apps/mobile/modules/t3-native-controls/android/src/main/java/expo/modules/t3nativecontrols/T3NativeControlsModule.kt",
@@ -493,7 +492,7 @@ describe("renameForkSymlinkTarget", () => {
     [
       "apps/mobile-nitro/Modules/LatheTerminal/Vendor",
       "../../../mobile/modules/t3-terminal/Vendor",
-      "../../../mobile/modules/t3-terminal/Vendor",
+      "../../../mobile/modules/lathe-terminal/Vendor",
     ],
   ])("retargets %s -> %s", (link, target, expected) => {
     expect(renameForkSymlinkTarget(link, target)).toBe(expected);

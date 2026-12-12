@@ -735,8 +735,8 @@ importers:
         specifier: file:./modules/lathe-source-text
         version: file:apps/mobile/modules/lathe-source-text(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
       '@lathe/mobile-terminal-native':
-        specifier: file:./modules/t3-terminal
-        version: file:apps/mobile/modules/t3-terminal
+        specifier: file:./modules/lathe-terminal
+        version: file:apps/mobile/modules/lathe-terminal
       '@lathe/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -5584,8 +5584,8 @@ packages:
       react: '*'
       react-native: '*'
 
-  '@lathe/mobile-terminal-native@file:apps/mobile/modules/t3-terminal':
-    resolution: {directory: apps/mobile/modules/t3-terminal, type: directory}
+  '@lathe/mobile-terminal-native@file:apps/mobile/modules/lathe-terminal':
+    resolution: {directory: apps/mobile/modules/lathe-terminal, type: directory}
 
   '@legendapp/list@3.9.0':
     resolution: {integrity: sha512-gMLdgX0TzCtD1VGlrPZ423Npq7CtkQK8oWNRWvtO0AYkAFt5MP+knzaxnojbifHW82817QVc5lmit9JU2xKsaQ==}
@@ -17978,7 +17978,7 @@ snapshots:
       react: 19.3.0
       react-native: 0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1)
 
-  '@lathe/mobile-terminal-native@file:apps/mobile/modules/t3-terminal': {}
+  '@lathe/mobile-terminal-native@file:apps/mobile/modules/lathe-terminal': {}
 
   '@legendapp/list@3.9.0(patch_hash=a2a8c2d5a8f1f78067dcc4124879a81aa27ff13d0d0ae531d73b9820ba28082c)(react-dom@19.3.0(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)':
     dependencies:

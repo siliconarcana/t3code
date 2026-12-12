@@ -538,16 +538,6 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     token: /^T3VT$/,
   },
   {
-    id: "kept-mobile-terminal-module-dir",
-    class: "kept",
-    reason:
-      "The directory apps/mobile/modules/t3-terminal, wherever a path names it. It holds the prebuilt libghostty .a and .so files, which the global gitignore excludes, so the codemod cannot move them (fork-rename-codemod.ts refuses ignored paths). Everything inside it renames.",
-    test: (o) =>
-      /^t3-terminal(?:\/|$)/.test(o.token.slice(o.offset)) &&
-      (/(?:^|[/:])modules\/$/.test(o.token.slice(0, o.offset)) ||
-        (o.token === "t3-terminal" && /(?:^|\/)apps\/mobile\/modules\/t3-terminal\//.test(o.line))),
-  },
-  {
     id: "id-mobile-app-bundle-ids",
     class: "identifier",
     reason:

@@ -22,7 +22,7 @@ The checked-in `Vendor/libghostty-vt/ghostty-vt.xcframework` holds the iOS slice
 libghostty-vt release. To refresh it, run:
 
 ```bash
-apps/mobile/modules/t3-terminal/scripts/vendor-libghostty-vt-ios.sh
+apps/mobile/modules/lathe-terminal/scripts/vendor-libghostty-vt-ios.sh
 ```
 
 The script verifies the upstream ZIP checksum and checks the release revision against the shared pin.
@@ -33,7 +33,7 @@ The checked-in Android shared libraries and headers are pinned to the revision r
 `native/libghostty-vt/VERSION` at the repository root. Set `ANDROID_NDK_HOME` and run:
 
 ```bash
-apps/mobile/modules/t3-terminal/scripts/build-libghostty-android.sh
+apps/mobile/modules/lathe-terminal/scripts/build-libghostty-android.sh
 ```
 
 The script downloads Zig 0.17.0 when needed, checks out the pinned upstream Ghostty revision, and

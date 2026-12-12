@@ -1,7 +1,7 @@
 internal import Foundation
 public import UIKit
 
-// apps/mobile's LatheTerminalView (modules/t3-terminal/ios), off Expo: a plain UIView whose events
+// apps/mobile's LatheTerminalView (modules/lathe-terminal/ios), off Expo: a plain UIView whose events
 // are closures, fed only by streamed output (no initialBuffer prop), that keeps its own grid above
 // the keyboard and owns the keyboard accessory bar.
 
