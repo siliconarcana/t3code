@@ -642,6 +642,14 @@ const connectLoginCommand = Command.make("login", {
   ),
 );
 
+export const runningServerRestartHint = (input: {
+  readonly purpose: string;
+  readonly serviceRestartCommand: string | undefined;
+}) =>
+  input.serviceRestartCommand === undefined
+    ? `A Lathe server is already running. Restart it to ${input.purpose}: stop the server and start it again. If a Lathe app on another machine started it over SSH, that app starts it again by itself.`
+    : `A Lathe server is already running. Restart it to ${input.purpose}: run \`${input.serviceRestartCommand}\` for the background service, or stop the server and start it again.`;
+
 const connectLinkCommand = Command.make("link", {
   ...projectLocationFlags,
   headless: headlessFlag,
@@ -666,8 +674,15 @@ const connectLinkCommand = Command.make("link", {
           const purpose = flags.publishOnly
             ? "publish agent activity (no managed tunnel)"
             : "make this machine reachable";
+          const service = yield* (yield* BootService.BootService).status;
           const next = Option.isSome(running)
-            ? `A Lathe server is already running. Restart it to ${purpose}: run \`${yield* resolveHostCliHint("service restart", flags.baseDir)}\` for the background service, or stop the server and start it again.`
+            ? runningServerRestartHint({
+                purpose,
+                serviceRestartCommand:
+                  service.installed && service.otherBaseDir === undefined
+                    ? yield* resolveHostCliHint("service restart", flags.baseDir)
+                    : undefined,
+              })
             : flags.publishOnly
               ? `Start Lathe to ${purpose}.`
               : `Start the server with \`${yield* resolveHostCliHint("serve", flags.baseDir)}\` to ${purpose}.`;

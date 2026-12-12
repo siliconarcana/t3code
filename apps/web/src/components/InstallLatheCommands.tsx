@@ -17,9 +17,11 @@ export function InstallLatheCommands({
   return (
     <div className={cn("space-y-2", className)}>
       <p className="text-xs text-muted-foreground">macOS, Linux</p>
-      <CommandBlock command="curl -fsSL https://t3.codes/install.sh | sh" />
+      <CommandBlock command="curl -fsSL https://lathe.codes/install.sh | sh" />
+      <CommandBlock command="curl -fsSL https://lathe.codes/install.sh | LATHE_CHANNEL=nightly sh" />
       <p className="text-xs text-muted-foreground">Windows (PowerShell)</p>
-      <CommandBlock command="irm https://t3.codes/install.ps1 | iex" />
+      <CommandBlock command="irm https://lathe.codes/install.ps1 | iex" />
+      <CommandBlock command='$env:LATHE_CHANNEL="nightly"; irm https://lathe.codes/install.ps1 | iex' />
       <p className="text-xs text-muted-foreground">
         <T>Then</T>
       </p>

@@ -58,13 +58,13 @@ If you haven't added the Extras bucket, run `scoop bucket add extras` before ins
 This installs the `lathe` command. Run `lathe` to start the server and open the web app.
 
 ```bash
-curl -fsSL https://t3.codes/install.sh | sh
+curl -fsSL https://lathe.codes/install.sh | sh
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-irm https://t3.codes/install.ps1 | iex
+irm https://lathe.codes/install.ps1 | iex
 ```
 
 To try it once without an install, run `npx @jamesainslie/lathe@latest`.

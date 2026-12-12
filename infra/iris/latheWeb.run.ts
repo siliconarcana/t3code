@@ -22,9 +22,9 @@ export default Alchemy.Stack(
   { providers: Cloudflare.providers(), state: Cloudflare.state() },
   Effect.gen(function* () {
     const site = yield* Cloudflare.Website.StaticSite("LatheSite", {
-      command: "true",
+      command: "npm run --silent web:build-site",
       cwd: import.meta.dirname,
-      outdir: "site",
+      outdir: "dist/site",
       compatibility: COMPATIBILITY,
       domain: ZONE,
       assets: { htmlHandling: "auto-trailing-slash" },

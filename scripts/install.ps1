@@ -1,7 +1,7 @@
 # Installs the Lathe CLI from a GitHub Release archive on Windows. Needs
 # only PowerShell 5.1+; no Node, npm, or compiler.
 #
-#   irm https://raw.githubusercontent.com/siliconarcana/t3code/main/scripts/install.ps1 | iex
+#   irm https://lathe.codes/install.ps1 | iex
 #
 # Environment:
 #   LATHE_CHANNEL           release train to follow: stable, nightly, or preview
