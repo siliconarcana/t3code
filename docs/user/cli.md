@@ -6,15 +6,15 @@ See [Install Lathe](./install.md#command-line) for installation (`curl -fsSL htt
 
 ## Running and connecting
 
-| Command                        | Description                                                                                                                      |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `lathe [path]` / `lathe start` | Start a foreground server and open the web app (optionally in a project directory).                                              |
-| `lathe serve`                  | Start the server without opening a browser (`--lan`, `--tailscale-serve`, `--host`, `--port`, `--base-dir`).                     |
-| `lathe app [path]`             | Open a directory as a project/thread in the running desktop app.                                                                 |
-| `lathe up`                     | Interactive setup for remote access (T3 Connect and/or LAN) plus background service (`--connect`, `--lan`, `--no-lan`, `--yes`). |
-| `lathe connect`                | Manage T3 Connect (`lathe connect`, `--for <email>`, `request`, `status`, `login`, `logout`, `link`, `unlink`).                  |
-| `lathe status`                 | Show how other devices can reach this host (`--json`).                                                                           |
-| `lathe pair`                   | Generate a one-time pairing URL / QR code (`--tailscale`, `--scope <scope>`).                                                    |
+| Command                        | Description                                                                                                                         |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `lathe [path]` / `lathe start` | Start a foreground server and open the web app (optionally in a project directory).                                                 |
+| `lathe serve`                  | Start the server without opening a browser (`--lan`, `--tailscale-serve`, `--host`, `--port`, `--base-dir`).                        |
+| `lathe app [path]`             | Open a directory as a project/thread in the running desktop app.                                                                    |
+| `lathe up`                     | Interactive setup for remote access (Lathe Connect and/or LAN) plus background service (`--connect`, `--lan`, `--no-lan`, `--yes`). |
+| `lathe connect`                | Manage Lathe Connect (`lathe connect`, `--for <email>`, `request`, `status`, `login`, `logout`, `link`, `unlink`).                  |
+| `lathe status`                 | Show how other devices can reach this host (`--json`).                                                                              |
+| `lathe pair`                   | Generate a one-time pairing URL / QR code (`--tailscale`, `--scope <scope>`).                                                       |
 
 ## Background service and updates
 
@@ -38,7 +38,7 @@ See [Install Lathe](./install.md#command-line) for installation (`curl -fsSL htt
 | Command             | Description                                                                                                                                                                              |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `lathe environment` | Name this environment on every device (`lathe environment name "Big Box"`, `--reset`), or link peer environments (`link <addr> --pairing-code <code> --access <mode>`, `--from <file>`). |
-| `lathe auth`        | Manage pairing codes, sessions, and T3 Connect device approvals (`pairing create`, `session list/revoke/issue`, `connect-device list/approve/revoke`).                                   |
+| `lathe auth`        | Manage pairing codes, sessions, and Lathe Connect device approvals (`pairing create`, `session list/revoke/issue`, `connect-device list/approve/revoke`).                                |
 | `lathe theme`       | Manage server-published themes (`set <id>`, `clear`, `show`). See [Appearance](./appearance.md#environment-themes).                                                                      |
 | `lathe policy`      | Validate, inspect, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`).                                                |
 

@@ -35,7 +35,7 @@
     ["organization"],
     " no permite conectarse desde otros dispositivos."
   ],
-  "9f63780fba436eaf": ["La política de ", ["organization"], " no permite T3 Connect."],
+  "c98cfe0fec69c7eb": ["La política de ", ["organization"], " no permite Lathe Connect."],
   "ce3cd163937e0408": ["La política de ", ["organization"], " no permite tareas de webhook."],
   "dd55ffa14363ed2b": [
     "La política de ",
@@ -2658,9 +2658,9 @@
   "01072a167f10eb08": "Compactando…",
   "cd7b04b6cf312a8e": "Compactado automáticamente antes de que caducara la caché",
   "29996e99c60908c9": "Contexto compactado antes de enviar",
-  "b4dc01021faf4127": "Vincula este entorno a T3 Connect para tener una URL pública.",
-  "c197c95f5ed66584": "Solo este equipo puede llamar a esta dirección. Vincula T3 Connect para tener una URL pública.",
-  "656bc2938fa43ab7": "Funciona donde se pueda acceder a la dirección de este entorno, por ejemplo a través de Tailscale o de tu propio proxy. Vincula T3 Connect para tener una URL pública.",
+  "d4a0723831e2d030": "Vincula este entorno a Lathe Connect para tener una URL pública.",
+  "ede6fdaaf51acc62": "Solo este equipo puede llamar a esta dirección. Vincula Lathe Connect para tener una URL pública.",
+  "e6cc8cb833f62248": "Funciona donde se pueda acceder a la dirección de este entorno, por ejemplo a través de Tailscale o de tu propio proxy. Vincula Lathe Connect para tener una URL pública.",
   "50bf2c8a1914d74d": "Ya no está registrado en este servidor",
   "ff740b9a85183f7a": "Se ejecuta como parte de otros flujos de trabajo",
   "3a22d6e521b377c5": "Se inicia a mano",
@@ -2698,7 +2698,7 @@
   ],
   "f2364cf2e915fb11": "No se pudo crear la prueba de autorización del websocket.",
   "fa218ed09d743bea": "Tu inicio de sesión en la nube cambió. Vuelve a iniciar sesión para autorizar el entorno.",
-  "b333695edbedd54d": "Esperando a que cargue el inicio de sesión de T3 Connect.",
+  "128430598fd86014": "Esperando a que cargue el inicio de sesión de Lathe Connect.",
   "84d2e00915e85ac4": "No se pudo crear la prueba de autorización del entorno.",
   "bb92b468263bf828": "No se pudo cargar la clave de autorización del entorno.",
   "10a08bee0ec77b65": "Se agotó el tiempo al renovar la credencial del entorno.",
@@ -2713,14 +2713,14 @@
     " para conectarte."
   ],
   "061db4286660c980": "Este dispositivo no tiene conexión",
-  "7ada273df5553bca": "Este dispositivo aún está cargando su inicio de sesión de T3 Connect",
+  "e04c59f5e2c9818d": "Este dispositivo aún está cargando su inicio de sesión de Lathe Connect",
   "bc1e9f13486ec3a5": [["host"], " está esperando a que alguien apruebe este dispositivo"],
   "ca714c280fd9fb42": [["host"], " ejecuta una versión antigua de Lathe"],
   "1264a8595d7f54c0": "El reloj de este dispositivo no está en hora",
-  "7f1fbbeca06af652": [["host"], " no está vinculado a tu cuenta de T3 Connect"],
-  "a74cb03733de05dd": "T3 Connect devolvió un error",
+  "025d0e14d251330b": [["host"], " no está vinculado a tu cuenta de Lathe Connect"],
+  "318b7b64526dd225": "Lathe Connect devolvió un error",
   "9cb566bb725d2984": ["El túnel de ", ["host"], " aún se está configurando"],
-  "57dea97fc7fb406f": ["T3 Connect no está activado en ", ["host"]],
+  "f447c27f60071992": ["Lathe Connect no está activado en ", ["host"]],
   "ec84381209552a7a": ["El túnel de ", ["host"], " no tiene conexión"],
   "27a31885be40ef82": ["El túnel funciona, pero Lathe en ", ["host"], " no respondió"],
   "c817f119311a99c6": ["Lathe en ", ["host"], " envió una respuesta inesperada"],
@@ -2729,10 +2729,10 @@
   "89afd6fd3f7e1da0": ["El túnel de ", ["host"], " rechazó la conexión"],
   "b55a208cde6310e5": [["host"], " no respondió a tiempo"],
   "0e7c41f9168ff3d4": "Este dispositivo no pudo preparar la conexión",
-  "232d79ff914c910d": "T3 Connect no aceptó el inicio de sesión de este dispositivo",
-  "c987a6d0235cc6c4": "Este dispositivo no puede acceder a T3 Connect",
+  "c643e3a66b7053ed": "Lathe Connect no aceptó el inicio de sesión de este dispositivo",
+  "9613d0d772e3691d": "Este dispositivo no puede acceder a Lathe Connect",
   "8f820ec6dbabefd2": ["Este dispositivo no puede acceder al túnel de ", ["host"]],
-  "5ec39810fe974f5c": ["T3 Connect no pudo acceder al túnel de ", ["host"]],
+  "9489c72e1b9eaa9b": ["Lathe Connect no pudo acceder al túnel de ", ["host"]],
   "0bbe62c6cbd99400": ["Lathe en ", ["host"], " no aceptó este dispositivo"],
   "e282b34d59b0880e": ["Lathe en ", ["host"], " no respondió"],
   "b4d3022aeb9a996f": [
@@ -2768,8 +2768,12 @@
     ["host"],
     ", y vuelve a intentarlo."
   ],
-  "959db46811a67482": "Comprueba que este dispositivo ha iniciado sesión en la misma cuenta de T3 Connect que el host.",
-  "08623649139481e8": ["En ", ["host"], ", abre Ajustes > Compartir y acceso y activa T3 Connect."],
+  "a62b0674258dc5f5": "Comprueba que este dispositivo ha iniciado sesión en la misma cuenta de Lathe Connect que el host.",
+  "e84f52534725b98d": [
+    "En ",
+    ["host"],
+    ", abre Ajustes > Compartir y acceso y activa Lathe Connect."
+  ],
   "81684ca8d7ca6bbf": "Espera un minuto. Lathe lo reintenta solo.",
   "e3140340f4f7ee79": "Espera unos minutos. Lathe lo reintenta solo.",
   "e3f82d69d5f4af68": "Si sigue fallando, copia el diagnóstico e infórmalo.",
@@ -2791,9 +2795,9 @@
     ["host"],
     " de este dispositivo y vuelve a añadirlo."
   ],
-  "a300aff809415eee": "Cierra sesión en T3 Connect y vuelve a iniciarla.",
+  "1dd3bbde961a7837": "Cierra sesión en Lathe Connect y vuelve a iniciarla.",
   "e074b845dd506894": "Comprueba la conexión a internet de este dispositivo.",
-  "886730f4461ac81a": "Una VPN, un firewall o un bloqueador de anuncios en este dispositivo puede bloquear T3 Connect.",
+  "0b30dcec159ab8b0": "Una VPN, un firewall o un bloqueador de anuncios en este dispositivo puede bloquear Lathe Connect.",
   "78e71c35396e1200": "Una VPN, un firewall o un filtro DNS en este dispositivo puede bloquear el túnel.",
   "1a91e028fcc66d25": "Prueba otra red o añade una ruta directa, como una dirección de Tailscale.",
   "a13e24621d73dee1": [
@@ -2934,7 +2938,7 @@
   "4f334daae8d6f5fd": "Este navegador no puede recibir la transmisión WebRTC del dispositivo.",
   "f1b60a28c714227b": "Este navegador no puede decodificar la transmisión de Android (WebCodecs no disponible).",
   "65dacd78e64ee408": "Este navegador no puede decodificar la transmisión de este dispositivo (WebCodecs no disponible).",
-  "d3136d981487784d": "Puede que tu DNS o tu firewall estén bloqueando T3 Connect. Prueba con otra red, como otra Wi-Fi o datos móviles.",
+  "3271eb98845b0d87": "Puede que tu DNS o tu firewall estén bloqueando Lathe Connect. Prueba con otra red, como otra Wi-Fi o datos móviles.",
   "6fe2a1d2cdd2b639": "Puede que esté sobrecargado, en reposo o fuera de la red.",
   "94bf1f38fc8b649e": [["host"], " no confirmó el mensaje en 60 segundos."],
   "43f8b64a91308514": "URL de Git",
@@ -2971,9 +2975,9 @@
   "c0f95819f7b40c4a": "El relay rechazó la solicitud autenticada.",
   "d97bd3895f42af39": "El relay rechazó una prueba de vinculación de entorno caducada.",
   "ef1c3cc4ca798ef0": ["El relay rechazó la prueba de vinculación del entorno (", ["reason"], ")."],
-  "f1d9007e232392b0": "El relay no tiene ningún vínculo activo para este entorno. Si se dio de baja de T3 Connect, vuelve a vincularlo en esa máquina.",
-  "8589743dd6d95593": "El túnel de T3 Connect del entorno aún se está configurando.",
-  "7ce2293d65777d54": "Este entorno solo está vinculado para publicar la actividad de los agentes, así que no puede aceptar conexiones. En ese equipo, abre Ajustes > Compartir y acceso y activa T3 Connect.",
+  "23328fdf1f7a049f": "El relay no tiene ningún vínculo activo para este entorno. Si se dio de baja de Lathe Connect, vuelve a vincularlo en esa máquina.",
+  "99124040c669acec": "El túnel de Lathe Connect del entorno aún se está configurando.",
+  "0e40537f352a4962": "Este entorno solo está vinculado para publicar la actividad de los agentes, así que no puede aceptar conexiones. En ese equipo, abre Ajustes > Compartir y acceso y activa Lathe Connect.",
   "0185144978496216": ["El relay rechazó la solicitud de conexión al entorno (", ["reason"], ")."],
   "7862e9408c2e2094": "El relay rechazó la solicitud de conexión al entorno.",
   "a7ae4d73f8f95762": ["El relay no pudo acceder al endpoint del entorno (", ["reason"], ")."],
@@ -2987,10 +2991,10 @@
     "."
   ],
   "0eb6b4d6d8d550e8": ["El relay no puede aprovisionar el endpoint gestionado (", ["reason"], ")."],
-  "9d908d3bc33e3492": [
+  "b2b9bea8b3f81b3b": [
     "El relay rechazó el vínculo: esta cuenta ya tiene el máximo de ",
     ["maxTunnels"],
-    " túneles gestionados. Desvincula un entorno o vincula una cuenta de pago de T3 Chat en los ajustes de tu cuenta de T3 Connect en la web o en el escritorio. Pro sube el límite predeterminado a ",
+    " túneles gestionados. Desvincula un entorno o vincula una cuenta de pago de T3 Chat en los ajustes de tu cuenta de Lathe Connect en la web o en el escritorio. Pro sube el límite predeterminado a ",
     ["pro"],
     " y Premier a ",
     ["premier"],
@@ -3010,7 +3014,7 @@
   "95690dfe04bff138": ["El relay encontró un error interno (", ["reason"], ")."],
   "451052f59781a678": "Se agotó el tiempo de espera del relay antes de terminar la solicitud (HTTP 504). Vuelve a intentarlo en unos minutos. Si sigue fallando, copia el ID de traza cuando lo informes.",
   "cd1b7f7fe4209f60": ["El relay devolvió un HTTP ", ["status"], " inesperado."],
-  "3fbbc4e8f6c84545": "Estuvo sin conexión un tiempo, así que se eliminó su túnel de T3 Connect. Inicia Lathe en ese equipo y actualízalo a la última versión para volver a conectar.",
+  "7f80437478e24217": "Estuvo sin conexión un tiempo, así que se eliminó su túnel de Lathe Connect. Inicia Lathe en ese equipo y actualízalo a la última versión para volver a conectar.",
   "2047a3b7ca77f365": "No se pudo cargar la clave de prueba DPoP del relay.",
   "9516251633488486": "Se agotó el tiempo del intercambio del token de acceso DPoP del relay.",
   "1860144bdea16f13": "Se agotó el tiempo al listar los entornos del relay.",
@@ -3061,14 +3065,14 @@
   "732a89aba392f0e2": "El relay concedió ámbitos inesperados al token de acceso DPoP.",
   "5f452876d6f22e93": "No se pudo crear la prueba DPoP del token del relay.",
   "5ccb5d6ac62fb4c4": "No se pudo crear la prueba DPoP de la solicitud al relay.",
-  "6901989f53524711": "No se pudo obtener el token de sesión de T3 Connect.",
-  "33a1468c910c1c59": "Se agotó el tiempo al obtener el token de sesión de T3 Connect.",
-  "8d8c6560ae7c6983": "El token de sesión de T3 Connect no está disponible.",
-  "5dcd1920bf4390e5": "Inicia sesión en T3 Connect antes de dar de baja un entorno.",
-  "90eecee7de5a621f": "Inicia sesión en T3 Connect antes de vincular T3 Chat.",
-  "165d0f587b040a74": "Inicia sesión en T3 Connect antes de desvincular T3 Chat.",
-  "4ab74e5b04bcbbdb": "Inicia sesión en T3 Connect antes de cargar los datos del relay.",
-  "f50c2c167df8c59e": "No se pudieron cargar los datos de T3 Connect.",
+  "a2cb23e6ee44992e": "No se pudo obtener el token de sesión de Lathe Connect.",
+  "d2a1530393d6a4e8": "Se agotó el tiempo al obtener el token de sesión de Lathe Connect.",
+  "578202bde40213ac": "El token de sesión de Lathe Connect no está disponible.",
+  "2c42b5b1455382aa": "Inicia sesión en Lathe Connect antes de dar de baja un entorno.",
+  "41782b2a968ebbb4": "Inicia sesión en Lathe Connect antes de vincular T3 Chat.",
+  "34da34d55a93fec8": "Inicia sesión en Lathe Connect antes de desvincular T3 Chat.",
+  "9e465c26b5b80358": "Inicia sesión en Lathe Connect antes de cargar los datos del relay.",
+  "579e3fd6fdcb9d51": "No se pudieron cargar los datos de Lathe Connect.",
   "3d04fa76db44a4c8": ["Esta conexión requiere ", ["scope"], "."],
   "849d98121b8e81c5": [["host"], " no está conectado."],
   "0521142bfed308ba": [
@@ -3123,7 +3127,7 @@
     ]
   ],
   "5906e2d9c2a37c35": ["'", ["name"], "' supera el límite de adjuntos de ", ["size"], "."],
-  "7a852a806bf97a90": "No se pudo llegar a ese entorno a través de T3 Connect con esta cuenta.",
+  "c25a73df0f2ad9be": "No se pudo llegar a ese entorno a través de Lathe Connect con esta cuenta.",
   "2cab5cc58b8bf952": "No se han comprobado las versiones de las herramientas del dispositivo.",
   "faf9a54c3da0cfa0": "Device hub",
   "dd60f32ec278b01d": "Herramientas del agente",
@@ -5675,9 +5679,9 @@
   "db5c97ba37b447fc": "Ver relay",
   "ab1791be94df42b5": "Inspeccionar la conectividad del relay gestionado.",
   "c4753af3e09f2b90": "Gestionar relay",
-  "33b60e0f1fb5dd0a": "Cambia las preferencias del relé o desvincula T3 Connect.",
+  "b04b7e8f2624fd57": "Cambia las preferencias del relé o desvincula Lathe Connect.",
   "131302c65dab486f": "Configurar relé (administrador)",
-  "e1b7c11173f4c01a": "Configura o reemplaza T3 Connect, incluido el emisor de confianza de credenciales de emparejamiento.",
+  "90e492552a8f307b": "Configura o reemplaza Lathe Connect, incluido el emisor de confianza de credenciales de emparejamiento.",
   "b71c623f6b725126": "Conéctate a este entorno para ver los permisos de esta sesión.",
   "e15223b5e89cdd51": "Este entorno no aceptó tu sesión. Vuelve a conectar para intentarlo de nuevo.",
   "599f8a0035749616": "No se pudieron verificar tus permisos. Reintentando automáticamente.",
@@ -6256,7 +6260,7 @@
     ["port"],
     " se ejecuta en otro equipo y el reenvío de puertos no está disponible para él ahora."
   ],
-  "fe1dd442722d35a9": "No se pudo leer el estado del vínculo con T3 Connect.",
+  "bd493ef0bd4cb035": "No se pudo leer el estado del vínculo con Lathe Connect.",
   "1bd3d2043eeca3bf": "No se pudo abrir el almacenamiento de claves DPoP.",
   "2921b05cd53a6a10": "No se pudo leer la clave DPoP.",
   "5794512fbf5eb6cb": "No se pudo escribir la clave DPoP.",
@@ -6290,8 +6294,8 @@
     "No se pudo leer el estado del vínculo del entorno con la nube: ",
     ["detail"]
   ],
-  "f99a177868fc0817": "No se pudo comprobar T3 Connect.",
-  "06a651fec1e45057": ["No se pudo comprobar T3 Connect: ", ["detail"]],
+  "85847fdf7773a116": "No se pudo comprobar Lathe Connect.",
+  "fe2874a6843a20db": ["No se pudo comprobar Lathe Connect: ", ["detail"]],
   "b2c710b504122c28": "No se pudieron actualizar las preferencias de nube del entorno.",
   "8a14edbbeff4ced8": [
     "No se pudieron actualizar las preferencias de nube del entorno: ",
@@ -6299,26 +6303,26 @@
   ],
   "fdbd1c065b321168": "No se pudo desvincular el entorno de la nube.",
   "c95c7a4b64686703": ["No se pudo desvincular el entorno de la nube: ", ["detail"]],
-  "df6ab8940d546eec": "Desconectado localmente, pero T3 Connect no confirmó que eliminó este entorno",
+  "d8578210ff2ce02f": "Desconectado localmente, pero Lathe Connect no confirmó que eliminó este entorno",
   "49976d69bc531856": [["name"], " no está configurado."],
   "8644905e6409f91f": ["Falló ", ["url"]],
   "f8df23da823ee450": "No se pudo obtener la prueba de vinculación del entorno.",
   "0bb9f236205a2fd7": ["No se pudo obtener la prueba de vinculación del entorno: ", ["detail"]],
   "e2899c8054fbb173": "No se pudo configurar el acceso del entorno al relay.",
   "c378c8beacc25fb8": ["No se pudo configurar el acceso del entorno al relay: ", ["detail"]],
-  "e8ff40bafb2c5f3f": "Se agotó el tiempo de espera de T3 Connect. Vuelve a intentarlo.",
-  "a5caf3bdb8b7f889": "No se pudo acceder a T3 Connect. Comprueba tu red.",
-  "f8dffda1d3226be0": "T3 Connect no está disponible. Vuelve a intentarlo.",
-  "23b3f2a1a09d7f81": "No se pudo actualizar el acceso a T3 Connect.",
+  "e3fc7643ede3ec7f": "Se agotó el tiempo de espera de Lathe Connect. Vuelve a intentarlo.",
+  "d2664a2a45d54b99": "No se pudo acceder a Lathe Connect. Comprueba tu red.",
+  "d70a31100dce6c08": "Lathe Connect no está disponible. Vuelve a intentarlo.",
+  "ade4e78060f9b05b": "No se pudo actualizar el acceso a Lathe Connect.",
   "385a9f8ad88f5675": [["message"], " ID de traza: ", ["traceId"]],
-  "ebd5f3f3d85b74f5": "No se pudo actualizar T3 Connect",
+  "738e0de7744932d5": "No se pudo actualizar Lathe Connect",
   "2ca15ba9ec14d00b": "Copiar ID de traza",
   "a5f88f29cfa6eec8": "Elige primero un entorno.",
-  "1bd57949b37ef271": "Esta conexión necesita permiso para ver y gestionar los ajustes de T3 Connect.",
-  "5bc460c4c96a778f": "Espera hasta que se puedan leer los ajustes actuales de T3 Connect.",
-  "835eef455a42162d": "Desconectado aquí, pero T3 Connect aún lo muestra. Quítalo en Cuenta.",
-  "05b23bfec4b2894d": "Inicia sesión en T3 Connect antes de activar esto.",
-  "36d30c17a8318d98": "Esta conexión necesita permiso para configurar el relé antes de configurar T3 Connect.",
+  "ea1a1d7cab7db296": "Esta conexión necesita permiso para ver y gestionar los ajustes de Lathe Connect.",
+  "0b4f57372a6a0b8b": "Espera hasta que se puedan leer los ajustes actuales de Lathe Connect.",
+  "8fefcf10e86d38de": "Desconectado aquí, pero Lathe Connect aún lo muestra. Quítalo en Cuenta.",
+  "717fb7a5f7b88ff0": "Inicia sesión en Lathe Connect antes de activar esto.",
+  "e5287612521f7ad4": "Esta conexión necesita permiso para configurar el relé antes de configurar Lathe Connect.",
   "4dab407e4b5bb516": "Elige una carpeta en la otra máquina.",
   "36ece9a6a959f73c": "No se pudo iniciar la clonación.",
   "26ae99e654c28a70": "Esta máquina",
@@ -8654,8 +8658,8 @@
     ["appVersion"],
     " y vuelve a intentarlo."
   ],
-  "c491de1edb2de01a": "Inicia sesión en T3 Connect para conectar este entorno.",
-  "1ffd2114f5398807": "La sesión de T3 Connect no está disponible.",
+  "17bb223205de914e": "Inicia sesión en Lathe Connect para conectar este entorno.",
+  "71b595b6f37f1bab": "La sesión de Lathe Connect no está disponible.",
   "584160a2f4e6cbc8": ["No se pudo cargar la credencial principal del escritorio: ", ["cause"]],
   "a35015b99f6767d7": "Los entornos SSH solo están disponibles en la app de escritorio.",
   "56bf3393b6277ba5": ["No se pudo desconectar el entorno SSH: ", ["cause"]],
@@ -9166,12 +9170,12 @@
   "47ab21883dc618d5": "Abre esta página en su propia ventana",
   "9da717fbc5b08a6d": "Por tu seguridad, los inicios de sesión de agentes no se pueden aprobar dentro de otro sitio.",
   "292e4d639a9c548c": "No se pudo cargar el inicio de sesión",
-  "a8a2b3f10923f3d5": "No se cargó el inicio de sesión de T3 Connect. Comprueba tu conexión y vuelve a intentarlo.",
+  "0c09212d90db6343": "No se cargó el inicio de sesión de Lathe Connect. Comprueba tu conexión y vuelve a intentarlo.",
   "8083855caa76e0e9": "Inicio de sesión del agente",
-  "d932b7ebd3eaf0d5": "Conectando con T3 Connect",
+  "df5989e92f343683": "Conectando con Lathe Connect",
   "c676da8becd21c5a": "Un momento mientras se carga tu cuenta.",
   "d6c43dfe20214413": "Inicia sesión para aprobar",
-  "28febb238a1a8954": "Inicia sesión en T3 Connect con la cuenta a la que está vinculado este entorno.",
+  "bb41172856e11170": "Inicia sesión en Lathe Connect con la cuenta a la que está vinculado este entorno.",
   "f1002e7e5d33605c": "Usar un código de inicio de sesión",
   "5913b58cf86d9b58": "Usar otra cuenta",
   "cbb0ab0547a749c5": "Solo lectura",
@@ -11634,11 +11638,11 @@
   "5f22769ea6e0ca23": "Clientes móviles",
   "e3fdf96d0915cc82": "Dispositivos móviles que reciben notificaciones de tus entornos.",
   "fe4e834cd36123fe": "No hay clientes móviles",
-  "a6a1c0e9899f2609": "Instala Lathe en tu teléfono e inicia sesión en T3 Connect para recibir notificaciones push y Actividades en directo.",
+  "4fa7bd1be57568fe": "Instala Lathe en tu teléfono e inicia sesión en Lathe Connect para recibir notificaciones push y Actividades en directo.",
   "de111af2fe5653a6": "No se pudieron cargar los clientes móviles",
-  "789f6d23627d33da": "Ajustes de T3 Connect",
-  "095fd3460c161958": "Ya no está en tu cuenta de T3 Connect.",
-  "fba00de8e861f8c1": "Ajustes de T3 Connect",
+  "1310966c94ad5e0c": "Ajustes de Lathe Connect",
+  "ffc7f4fe83e05648": "Ya no está en tu cuenta de Lathe Connect.",
+  "36dbeaa66ce8c33a": "Ajustes de Lathe Connect",
   "9bcc27e193d36027": [
     "¿Quitar ",
     {
@@ -11648,8 +11652,8 @@
     " de este dispositivo?"
   ],
   "e4881cc289fa945c": "Esto olvida aquí su emparejamiento, sus credenciales y sus hilos en caché.",
-  "eb464eca3db75e1b": [
-    "Sigue en tu cuenta de T3 Connect y conserva su plaza de host. Dalo de baja en",
+  "d2d6314516a151d4": [
+    "Sigue en tu cuenta de Lathe Connect y conserva su plaza de host. Dalo de baja en",
     " ",
     {
       "i": 1,
@@ -11657,8 +11661,8 @@
     },
     " para liberarla."
   ],
-  "2addce828118b02b": [
-    "Esto no cambia tu cuenta de T3 Connect. Para darlo de baja allí, usa",
+  "68b634ba261041b0": [
+    "Esto no cambia tu cuenta de Lathe Connect. Para darlo de baja allí, usa",
     " ",
     {
       "i": 1,
@@ -11667,8 +11671,8 @@
     "."
   ],
   "3bd17825c03a079e": "Quitar de este dispositivo",
-  "16a86ee8ddca9ea4": [
-    "Vincula una cuenta de pago de T3 Chat para tener más túneles de T3 Connect: hasta ",
+  "a6c7265199fe7abf": [
+    "Vincula una cuenta de pago de T3 Chat para tener más túneles de Lathe Connect: hasta ",
     ["pro"],
     " con Pro y ",
     ["premier"],
@@ -11719,7 +11723,7 @@
     "para tener más túneles"
   ],
   "c62b030942233a2e": "No se pudo cargar el vínculo con T3 Chat",
-  "2b1386a3500f4e07": "Este servidor de T3 Connect no permite vincular T3 Chat.",
+  "6768625407159ce4": "Este servidor de Lathe Connect no permite vincular T3 Chat.",
   "ac298836b1483a1a": [
     "Confirma en",
     " ",
@@ -11730,8 +11734,8 @@
     },
     " y selecciona Actualizar."
   ],
-  "cf09d31e268af127": "Reintentar T3 Connect",
-  "6fa695d3a822bb9e": "Iniciar sesión en T3 Connect",
+  "d4986ce8f5a7b162": "Reintentar Lathe Connect",
+  "0eae81c467c5a3f7": "Iniciar sesión en Lathe Connect",
   "e6c774f715d65012": "Fecha de vinculación no disponible",
   "94faa9bf76c95da8": ["Vinculado el ", ["date"]],
   "d72c13c30407b66f": "Túnel gestionado",
@@ -11740,7 +11744,7 @@
   "531e92cd18322177": "Dando de baja…",
   "69ab232e17f6e4b2": "Dar de baja",
   "5edb5dd2581f34f0": "Servidor dado de baja",
-  "e9942aa9c39c7e16": "Se revocó el acceso a T3 Connect y ahora hay una plaza de host disponible.",
+  "029e6f2a8e23ae57": "Se revocó el acceso a Lathe Connect y ahora hay una plaza de host disponible.",
   "899d14ca4313cbfc": "No se pudo dar de baja el servidor.",
   "c99e8d1021a90ea8": "No se pudo dar de baja el servidor",
   "e8205a3b0f0edb04": "Entornos registrados en tu cuenta. Las conexiones de este dispositivo se gestionan en Ajustes.",
@@ -11754,25 +11758,25 @@
     },
     "» se quitará de esta cuenta."
   ],
-  "f5dfd8cd69fc27fd": "Se revocará el acceso a T3 Connect, se quitará cualquier túnel gestionado y quedará disponible una plaza de host. Las conexiones locales de tus dispositivos no cambian.",
+  "0b1d569cc1dcca4b": "Se revocará el acceso a Lathe Connect, se quitará cualquier túnel gestionado y quedará disponible una plaza de host. Las conexiones locales de tus dispositivos no cambian.",
   "7364ee75aca1673d": "Mejora en T3 Chat",
-  "aba7671e39196e96": "No se pudieron cargar los entornos de T3 Connect",
+  "c75910b02084bc46": "No se pudieron cargar los entornos de Lathe Connect",
   "6e9c36110fff2893": "Cargando entornos…",
-  "9a436356fa2081b5": "No hay entornos de T3 Connect",
-  "a781423e2493c002": "Vincula un entorno desde sus ajustes locales para que esté disponible a través de T3 Connect.",
+  "3a7c9fdae2a8f751": "No hay entornos de Lathe Connect",
+  "5735bec04d791891": "Vincula un entorno desde sus ajustes locales para que esté disponible a través de Lathe Connect.",
   "48beca36dbecf6fa": "No se pudo iniciar la vinculación",
   "242daa80a976a113": "No se pudo desvincular T3 Chat",
-  "afae21a9147c094f": "Ruta de T3 Connect añadida",
+  "b08726dfe905a7d0": "Ruta de Lathe Connect añadida",
   "3012aa4f77a3c1cb": "Entorno añadido",
-  "156c6b6e6375a621": [
+  "50d33b2a0eacb16f": [
     ["environment"],
-    " recurre a T3 Connect cuando no se puede acceder a sus otras rutas."
+    " recurre a Lathe Connect cuando no se puede acceder a sus otras rutas."
   ],
-  "a6a6f858f8f062a2": ["Conectando con ", ["environment"], " a través de T3 Connect."],
-  "a66adbf37d8ff53b": "No se pudo conectar el entorno de T3 Connect.",
+  "c97c681b79b564cd": ["Conectando con ", ["environment"], " a través de Lathe Connect."],
+  "d5f55d66b49c3eaf": "No se pudo conectar el entorno de Lathe Connect.",
   "2b8428279389cdb2": "No se pudo conectar el entorno",
   "a96f5ab812199261": "Parece que no tienes conexión.",
-  "8085d385a04ac120": "Guardado sin T3 Connect",
+  "edec9bb58e95137a": "Guardado sin Lathe Connect",
   "3f8d665962f5a2a4": "No añadido",
   "129078f5268de503": "Relay en línea",
   "05ef30f104d234b1": "Relay sin conexión",
@@ -11790,21 +11794,21 @@
   "7d43ee49fcff00ea": "Al enlace le falta su solicitud de autorización. Vuelve a ejecutar `lathe connect` en tu terminal y abre la URL que se acaba de imprimir.",
   "07f8d431b51259fc": "Autorización del navegador",
   "4875506ed308b0d1": "Conectando tu terminal",
-  "1bde34f41322fad2": "Redirigiendo para autorizar T3 Connect para tu CLI…",
-  "b46b0a7d4c171cdd": "Inicia sesión para seguir autorizando T3 Connect para tu CLI.",
+  "418997f6f24f9f85": "Redirigiendo para autorizar Lathe Connect para tu CLI…",
+  "3b6e3fdea31db287": "Inicia sesión para seguir autorizando Lathe Connect para tu CLI.",
   "b3a5fbbe45a4bf16": "Publicar",
   "08f25beb431e8577": "Conectar dispositivos",
-  "b0ad338a0a19ec63": "T3 Connect activado",
-  "550072068803281e": "Este entorno está disponible para tus otros dispositivos a través de T3 Connect.",
+  "71842f13480566da": "Lathe Connect activado",
+  "4cc4ebc1d6bd14d8": "Este entorno está disponible para tus otros dispositivos a través de Lathe Connect.",
   "383fb443fa6bb964": "Este entorno publica la actividad de los agentes en tus clientes móviles.",
-  "0dfb79192e603a95": "Configurar T3 Connect",
+  "594e78f134c33823": "Configurar Lathe Connect",
   "087be4f220cd9c0d": "Activando…",
   "f60a8d6d329437a6": "Publicar este entorno",
-  "f2b1b2f5a90c10f5": "Haz que este entorno esté disponible para tus otros dispositivos a través de T3 Connect.",
+  "5f502d023be20505": "Haz que este entorno esté disponible para tus otros dispositivos a través de Lathe Connect.",
   "33a5b339776a29de": "Publicar la actividad de los agentes",
   "61b9f342dda10bd9": "Envía la actividad de este entorno a tus clientes móviles para recibir notificaciones push y Actividades en directo.",
   "597e777d938cc3f1": "Requerir aprobación para dispositivos nuevos",
-  "24cb12984b89efcc": "Los dispositivos que inician sesión en tu cuenta de T3 Connect esperan hasta que alguien ya conectado aquí los apruebe.",
+  "6911c9dfe7a3c68f": "Los dispositivos que inician sesión en tu cuenta de Lathe Connect esperan hasta que alguien ya conectado aquí los apruebe.",
   "830c0d59f168e295": "Conecta tus dispositivos entre sí. Publica este entorno y conecta el resto, todo en un mismo lugar.",
   "caaf2ca5395728f5": "No volver a mostrar",
   "fb4516dffeebe159": "Terminado",
@@ -11817,8 +11821,8 @@
   "cc1b93a186ef9ecd": "Validando el ejecutable",
   "3d8d39f959fa89d0": "Activando la instalación",
   "3b60fb128c3c1e17": "¿Instalar el cliente del relay?",
-  "8c83bf63d91b1af3": "Lathe está preparando este entorno para un acceso seguro a través de T3 Connect.",
-  "03261c45012210b4": "Lathe necesita el cliente del relay para que este entorno esté disponible a través de T3 Connect.",
+  "eb5a2ec2188bc906": "Lathe está preparando este entorno para un acceso seguro a través de Lathe Connect.",
+  "05d9db9d67960767": "Lathe necesita el cliente del relay para que este entorno esté disponible a través de Lathe Connect.",
   "6ea64dac7a097177": [["step"], " de ", ["total"]],
   "8ad71d41ce8a808e": "Progreso de instalación del cliente del relay",
   "691329e83e8ff38d": "Mantén Lathe abierto mientras se instala el cliente del relay.",
@@ -11849,7 +11853,7 @@
   ],
   "7fec460e56c58317": ["Mejora a T3 Chat Premier para tener hasta ", ["premier"], " túneles."],
   "72ed38b42795f9db": [["used"], " de ", ["limit"], " túneles en uso"],
-  "40dbbd6107c419b3": "Túneles de T3 Connect en uso",
+  "991cb297bc1f7879": "Túneles de Lathe Connect en uso",
   "be7772d0ebb06b2d": "Cámbiate a Tailscale o consigue más túneles vinculando tu suscripción de T3 Chat (¡lo sentimos!)",
   "a774184c3c531c9b": "Cámbiate a Tailscale o consigue más túneles mejorando tu suscripción de T3 Chat (¡lo sentimos!)",
   "a9a310f1ecb28055": "Cámbiate a Tailscale o da de baja un entorno que ya no uses (¡lo sentimos!)",
@@ -12798,7 +12802,7 @@
   "e97ae06dbdd1bb66": "Acceso",
   "11940688ec3a7047": "Conectar",
   "f5ccb1b5c018dcf4": "Conéctate primero a un entorno.",
-  "035b7343f23df8b2": "T3 Connect no está disponible en esta compilación.",
+  "9fbac503535d6093": "Lathe Connect no está disponible en esta compilación.",
   "3086b6040d9dca6a": "¿Qué puede hacer la app?",
   "b3ef59c48894e675": ["¿Qué puede hacer ", ["app"], "?"],
   "d3be0244005cb3ff": "Ejecuta comandos y edita archivos sin preguntar",
@@ -12808,16 +12812,16 @@
     "."
   ],
   "cf4ca2ac7999d102": ["Este dispositivo no puede conceder esto en ", ["environment"], "."],
-  "c93c25f45e6809ae": ["El T3 Connect de ", ["environment"], " no tiene conexión"],
-  "9a99e1e22d33fb41": ["No se puede comprobar T3 Connect en ", ["environment"]],
-  "e1c4765720caf75a": "Iniciar sesión en T3 Connect",
+  "cc608a30ef3cbd19": ["El Lathe Connect de ", ["environment"], " no tiene conexión"],
+  "211adcdb69a63b43": ["No se puede comprobar Lathe Connect en ", ["environment"]],
+  "4d35fa9020c47c1c": "Iniciar sesión en Lathe Connect",
   "4f22714726648d59": [
     "Las apps como Poke y Claude se ejecutan en la nube. Necesitan una dirección pública para acceder a ",
     ["environment"],
     "."
   ],
-  "411a35d2618dc960": [
-    "T3 Connect da esa dirección a ",
+  "41919a34b5a5e13e": [
+    "Lathe Connect da esa dirección a ",
     ["environment"],
     ". Cada app sigue necesitando tu aprobación."
   ],
@@ -12825,7 +12829,7 @@
   "80b1b0502bbf468b": ["Actualiza Lathe en ", ["environment"]],
   "77270e69fabec88c": ["Este dispositivo necesita el permiso Ver relay en ", ["environment"], "."],
   "a9698336bd4db2c3": ["Solución: ", ["fix"]],
-  "36416b5a3acb3ea3": ["Activa T3 Connect en ", ["environment"]],
+  "7ac0cdce470a9eb6": ["Activa Lathe Connect en ", ["environment"]],
   "764176096fdf8d5b": [
     ["environment"],
     " obtiene una dirección https pública, sin configurar el router."
@@ -12833,11 +12837,11 @@
   "8997cba2abc2b94f": "Solo las apps que apruebes pueden usarla. Puedes desactivarla en Ajustes.",
   "e0ba31a8b02bd1a8": "Activar",
   "92fb7ae87f357ba8": "Gestionar túneles",
-  "f035d15b725e7af5": "Cuando la app abra la página de inicio de sesión, elige lo que puede hacer y apruébalo con tu cuenta de T3 Connect.",
-  "815797a8ec35954c": [
+  "b7de3505b8a37253": "Cuando la app abra la página de inicio de sesión, elige lo que puede hacer y apruébalo con tu cuenta de Lathe Connect.",
+  "f9fc288ef0e3988d": [
     "Cuando ",
     ["app"],
-    " abra la página de inicio de sesión, elige lo que puede hacer y apruébalo con tu cuenta de T3 Connect."
+    " abra la página de inicio de sesión, elige lo que puede hacer y apruébalo con tu cuenta de Lathe Connect."
   ],
   "c9891dc3d7c338f5": "URL",
   "1f2cb8dd96ddd135": "Mensaje",
@@ -12862,8 +12866,8 @@
   "a25aa3b0fd78e5ae": ["Copiar ", ["label"]],
   "af036929f69c9eca": ["Vinculado: ", ["environments"]],
   "9ec433045537acfc": "Volver a comprobar",
-  "88f60e3d23ebcdd8": "Comprobando T3 Connect…",
-  "5492129175e04f8d": "Tu cuenta de T3 Connect se quedó sin túneles.",
+  "72fc7a685e91ce0a": "Comprobando Lathe Connect…",
+  "2b14bcff6cbf2903": "Tu cuenta de Lathe Connect se quedó sin túneles.",
   "593adbbb85a3120f": [
     "Reinicia Lathe en ",
     {
@@ -12914,7 +12918,7 @@
   "aad799ddb3be5d22": "URL copiada",
   "066001599b487d19": ["Copiar el mensaje y abrir ", ["app"]],
   "f4b1dbf0f214c2f8": "Mensaje copiado",
-  "1049e069e412a33c": "No se pudo acceder a T3 Connect.",
+  "4106eddc94daa95e": "No se pudo acceder a Lathe Connect.",
   "78a3e2dfa09aa9e0": "Este contenido no está disponible. Prueba a volver a abrir la vista previa.",
   "8d312dd412580772": "Vuelve a conectarte a este entorno e inténtalo de nuevo.",
   "8a46b319e4725444": "No se pueden copiar imágenes. Usa una conexión segura del navegador o guarda la imagen.",
@@ -13114,8 +13118,8 @@
   "7f07dbeb56cf7789": ["No se pudieron volver a comprobar los proyectos. ", ["error"]],
   "37594e7aadec2c39": "Teléfono",
   "4bed87a2573c9851": "App de Lathe para iPhone y Android",
-  "d555ef79e7e50037": "Comprobar T3 Connect",
-  "13cf23e550bff7c3": "T3 Connect está activado, pero la app no puede acceder a este equipo.",
+  "37b0d127c37a4c52": "Comprobar Lathe Connect",
+  "5314e33000ee2048": "Lathe Connect está activado, pero la app no puede acceder a este equipo.",
   "2a87380f9cfca8b4": "Sesión iniciada. Comparte este equipo para que la app pueda acceder a él.",
   "cbd74fb932556cd7": "Revisa el comando y pulsa Enter para ejecutarlo.",
   "e0d076c5eb27f9e9": "No se pudo abrir la terminal de configuración.",
@@ -13211,10 +13215,10 @@
   ],
   "bb21939eed23b90d": "Usa Lathe en tu teléfono",
   "37c66042ce1906da": "Escanéalo con tu teléfono para obtener la app.",
-  "1b4364ef89b07f35": "No se pudo comprobar T3 Connect.",
+  "7fb47ca80951f57b": "No se pudo comprobar Lathe Connect.",
   "7b10d40dd15938e5": "Tu teléfono puede acceder a este equipo. Inicia sesión en la app con la misma cuenta.",
-  "8330812e7b81f020": "T3 Connect está activado en este equipo. Inicia sesión en la app con la misma cuenta.",
-  "b625d6ba3be34a56": "Inicia sesión en T3 Connect aquí y luego en la app con la misma cuenta.",
+  "46b40d2df585ac5b": "Lathe Connect está activado en este equipo. Inicia sesión en la app con la misma cuenta.",
+  "594de8c45beec0b8": "Inicia sesión en Lathe Connect aquí y luego en la app con la misma cuenta.",
   "fc05a3512bf05489": "Comprobando…",
   "8ea6b18a95b11d41": [
     "Ejecuta",
@@ -15599,8 +15603,8 @@
   "b9ef8b708adba03c": "Usa la configuración SSH local, el agente y los túneles para el backend.",
   "e147ee6a5a38e6cd": "Host",
   "5e11277c0af743da": "Pega aquí una URL de emparejamiento completa para rellenar ambos campos automáticamente.",
-  "4573320c3e8ab4b7": "Esta máquina está en tu cuenta de T3 Connect. Úsala como ruta alternativa.",
-  "7a790e431eace2aa": "Añadir T3 Connect",
+  "0d051402f8c52904": "Esta máquina está en tu cuenta de Lathe Connect. Úsala como ruta alternativa.",
+  "9c5ee3a6d009ced1": "Añadir Lathe Connect",
   "5cb52026e1ff75f1": "Host o alias SSH",
   "41f365a84e96f8ec": "Cargando hosts…",
   "1c39480bc32ff60c": [
@@ -16246,7 +16250,7 @@
   "c4e68ca143d1cb28": "Cambiar de cuenta",
   "d356add77d113720": "Desconectar",
   "ad6392ce4488c5dc": "Usar la CLI existente",
-  "a7c971fa72a5be93": "Dispositivos de T3 Connect",
+  "3ece3b38f9a367b7": "Dispositivos de Lathe Connect",
   "9cadf972da80c2d7": ["¿Revocar ", ["name"], "?"],
   "495adccdce09ec07": "No se pudo revocar el dispositivo",
   "485d8d60c22f0aaa": [
@@ -16277,7 +16281,7 @@
       "v": "v"
     }
   ],
-  "220872060b083701": "Aún no se ha conectado ningún dispositivo a través de T3 Connect.",
+  "aa0696065c11e963": "Aún no se ha conectado ningún dispositivo a través de Lathe Connect.",
   "4de11659532e840c": "Falló",
   "1bd6cbce8aeaade3": "Sin comprobar",
   "7c40c7c6662797ee": "La API del portapapeles no está disponible al copiar el diagnóstico de la conexión.",
@@ -16410,7 +16414,7 @@
   "320abbac2c297ca3": "¿Activar el acceso a la red?",
   "e3f8e8aa11137a18": "¿Desactivar el acceso a la red?",
   "6768df7d730db07a": "Permite que tus otros dispositivos se conecten a Lathe por la red. Empareja dispositivos para darles acceso. Lathe se reiniciará.",
-  "425723ed782ac635": "Los dispositivos conectados por tu red local se desconectarán. Los túneles existentes, como T3 Connect o HTTPS de Tailscale, siguen funcionando. Lathe se reiniciará.",
+  "c6fe231710816e7a": "Los dispositivos conectados por tu red local se desconectarán. Los túneles existentes, como Lathe Connect o HTTPS de Tailscale, siguen funcionando. Lathe se reiniciará.",
   "cbe80eca0e698d0a": "Reiniciar y activar",
   "2628614d596fcd69": "Reiniciar y desactivar",
   "a2d5eb6f5a1d67ea": "¿Desactivar WSL y volver a Windows?",
@@ -16861,9 +16865,9 @@
       }
     ]
   ],
-  "63227b6956602b1e": [
+  "c8198d6a4994143b": [
     ["label"],
-    ", en tu cuenta de T3 Connect, no añadida a esta app. ",
+    ", en tu cuenta de Lathe Connect, no añadida a esta app. ",
     ["status"]
   ],
   "386326d53cb75a3d": [["status"], ". Vínculos desconocidos"],
@@ -17358,7 +17362,7 @@
   "cb6e8342b756a092": "beta grupo hilos relacionados barra lateral máquinas",
   "d15c3375b72fa1de": "Muestra los hilos de las carpetas en dos líneas: el título y, debajo, los elementos que colocas en la tarjeta de hilo de la barra lateral en Apariencia.",
   "6601877529f4e924": "Filas de carpeta en dos líneas",
-  "53d1365efb943e75": "Comparte un hilo con un invitado que lo ve en directo en un navegador y envía mensajes que tú apruebas. Inicia sesión en T3 Connect para usar enlaces de invitado.",
+  "c84d059c9a25365d": "Comparte un hilo con un invitado que lo ve en directo en un navegador y envía mensajes que tú apruebas. Inicia sesión en Lathe Connect para usar enlaces de invitado.",
   "8d64869059ad6f90": "Enlaces de invitado",
   "1c1929d5704758d3": "Entornos vinculados",
   "a5eba62e984374ad": "Ejecuta flujos de trabajo de varios pasos a partir de archivos en la carpeta workflows del directorio Lathe de este servidor. Ábrelos desde la paleta de comandos. Mientras está desactivado, no se ejecuta nada de esa carpeta; las ejecuciones esperan hasta que se vuelva a activar.",
@@ -17376,16 +17380,6 @@
   "eaa192350a5a77de": "Checkout rápido de worktrees",
   "c883c4e2a030429c": "Las máquinas seleccionadas usan distintos modos de comentarios de agentes.",
   "81db114dcfa23e26": "Comentarios de agentes",
-  "ec7623deed751c05": [
-    "Comparte un hilo con un invitado que lo ve en directo en un navegador y envía mensajes que tú apruebas. Requiere T3 Connect: inicia sesión y vincula esta máquina en",
-    " ",
-    {
-      "t": "Link",
-      "i": 1,
-      "c": "Compartir y acceso"
-    },
-    ". Al desactivarlo se detienen todos los enlaces de invitado."
-  ],
   "863366aafbed6f71": [
     "Permite que el panel Dispositivo alquile simuladores y emuladores de tu propio",
     " ",
@@ -18420,7 +18414,7 @@
   ],
   "e3f32bcf2e8f7f4e": "Bytes lógicos por operación",
   "77e68d51ce62f273": "Los contadores nativos identifican qué proceso lee o escribe. Estos contadores de nivel de aplicación identifican operaciones conocidas de Lathe para poder relacionar los picos de procesos con rutas concretas de persistencia y registro.",
-  "e3349eb2353ee27c": "La aprobación de nuevos dispositivos está desactivada, así que un dispositivo revocado con sesión iniciada en tu cuenta de T3 Connect puede volver a conectarse por sí solo.",
+  "fa0fa7a6978d40b1": "La aprobación de nuevos dispositivos está desactivada, así que un dispositivo revocado con sesión iniciada en tu cuenta de Lathe Connect puede volver a conectarse por sí solo.",
   "080160002915c666": "Requerir aprobación para dispositivos nuevos",
   "73dd0f86f5363431": "El dispositivo tiene que aprobarse aquí antes de poder volver a conectarse.",
   "7df42b68a7c35187": ["Reconectando: ", ["error"]],
@@ -18461,45 +18455,45 @@
     "Túnel conectado. Dale esta URL a un agente alojado, como ChatGPT: ",
     ["url"]
   ],
-  "eda6494582f84615": [
-    "T3 Connect no está disponible ahora. Un agente alojado podrá usar esta URL cuando se recupere el túnel: ",
+  "9ead33f15ed8722f": [
+    "Lathe Connect no está disponible ahora. Un agente alojado podrá usar esta URL cuando se recupere el túnel: ",
     ["url"]
   ],
   "1172f362d3063199": ["Dale esta URL a un agente alojado, como ChatGPT: ", ["url"]],
   "f43cde9caafdd870": ["Dale esta URL a un agente que se ejecute en esta máquina: ", ["url"]],
   "b1c1013f48732aec": ["Dale esta URL a un agente que pueda acceder a este entorno: ", ["url"]],
-  "b8f44a763ace96d3": "Activar T3 Connect",
-  "fc5549cab6822df0": "Tu sesión no tiene permiso para gestionar el acceso a T3 Connect.",
-  "9b086ada248a0cfa": "T3 Connect vinculado",
-  "74d6d38817869b6c": "Túnel de T3 Connect desactivado",
-  "7ef07a30b9120e57": "T3 Connect desvinculado",
-  "9ce3c5d5f38998ec": "Este entorno está disponible a través de T3 Connect.",
+  "2ee206ec2ecb14f0": "Activar Lathe Connect",
+  "c93c8108c71e30f3": "Tu sesión no tiene permiso para gestionar el acceso a Lathe Connect.",
+  "e472141309a8e2f7": "Lathe Connect vinculado",
+  "c4a6a626bbc884ca": "Túnel de Lathe Connect desactivado",
+  "89b124da2a73281e": "Lathe Connect desvinculado",
+  "3ffc956a05c8a9df": "Este entorno está disponible a través de Lathe Connect.",
   "5fe066e3511629ad": "Se quitó el túnel gestionado. La publicación de la actividad de agentes sigue activada.",
-  "6268eb400821094a": "Este entorno ya no está disponible a través de T3 Connect.",
+  "7d33eea3511710ef": "Este entorno ya no está disponible a través de Lathe Connect.",
   "5039c51daa949346": "Actividad de agentes activada",
   "bb7518996f4e5b4a": "Actividad de agentes desactivada",
   "1dd3bbf9648270cd": "Este entorno dejará de publicar la actividad de agentes.",
   "9e1e1979787e6e67": "Webhooks retenidos sin conexión",
   "2cab47bc07d1607d": "Los webhooks ya no se retienen",
-  "f871334ad1caf132": "T3 Connect guarda las solicitudes de webhook hasta 24 horas mientras este entorno está sin conexión.",
+  "cdb30b82200dae4c": "Lathe Connect guarda las solicitudes de webhook hasta 24 horas mientras este entorno está sin conexión.",
   "286fdd2dd3d73246": "Las solicitudes a un entorno sin conexión ahora fallan. Lo que ya esté retenido se sigue entregando.",
-  "edb54d5ea6d50d9e": "Inicia sesión para que este entorno esté disponible en tus otros dispositivos a través de T3 Connect.",
-  "4f96b56e5ee2e4dc": "Este entorno se quitó de T3 Connect. Actívalo para volver a vincularlo.",
-  "ab9e1df2e5b6ad0b": "T3 Connect está activado, pero otros dispositivos no pueden llegar a este entorno.",
-  "62af7bbbac72b205": "T3 Connect está activado. Aún no se ha comprobado la accesibilidad.",
-  "fecead165d17a845": "T3 Connect no está sincronizado. Este entorno solo está vinculado para publicar la actividad de agentes, así que otros dispositivos no pueden conectarse. Activa T3 Connect para repararlo.",
-  "fa81c60663453e5d": "Este entorno se quitó de T3 Connect. Ejecuta `lathe connect link` en el host para volver a vincularlo.",
+  "143aef690e2646e9": "Inicia sesión para que este entorno esté disponible en tus otros dispositivos a través de Lathe Connect.",
+  "0412bc0837d4f6a0": "Este entorno se quitó de Lathe Connect. Actívalo para volver a vincularlo.",
+  "e6de7d5840baf6f2": "Lathe Connect está activado, pero otros dispositivos no pueden llegar a este entorno.",
+  "a2e941f5e724da50": "Lathe Connect está activado. Aún no se ha comprobado la accesibilidad.",
+  "6624d47d42897d6c": "Lathe Connect no está sincronizado. Este entorno solo está vinculado para publicar la actividad de agentes, así que otros dispositivos no pueden conectarse. Activa Lathe Connect para repararlo.",
+  "0321af5aa332f14a": "Este entorno se quitó de Lathe Connect. Ejecuta `lathe connect link` en el host para volver a vincularlo.",
   "a76b3978545650f8": "Ejecuta `lathe connect link` en el host y después reinicia Lathe allí.",
   "6e2e0ba1e1976ebf": "Inicia sesión para enviar la actividad a las notificaciones móviles y a las Actividades en directo.",
-  "ca17332d83eb1bd3": "Envía la actividad a las notificaciones móviles y a las Actividades en directo sin T3 Connect.",
+  "48f02a98a23f8e1c": "Envía la actividad a las notificaciones móviles y a las Actividades en directo sin Lathe Connect.",
   "d7034d415686736e": "Publicar la actividad de agentes en los clientes móviles",
-  "27a7289166eacd48": "Guarda las solicitudes de webhook hasta 24 horas mientras este entorno está sin conexión y después las entrega. Desactivado: T3 Connect solo reenvía las solicitudes y no guarda nada.",
+  "8570b4bbfc7c5e64": "Guarda las solicitudes de webhook hasta 24 horas mientras este entorno está sin conexión y después las entrega. Desactivado: Lathe Connect solo reenvía las solicitudes y no guarda nada.",
   "5f669fd5872b89f4": "Retener las solicitudes de webhook mientras este entorno está sin conexión",
-  "3d1d92c9a884cd2a": "Exigir aprobación para nuevos dispositivos de T3 Connect",
+  "00b82f322267506d": "Exigir aprobación para nuevos dispositivos de Lathe Connect",
   "3bcb3fc1a1c35db7": "Tu sesión no tiene permiso para gestionar el acceso.",
-  "02e1b594e2acb6ed": "T3 Connect",
+  "799287d2d0d0a8a2": "Lathe Connect",
   "74e07ef595e2da40": "Para editar estos ajustes, empareja esta conexión con los permisos Ver relay y Gestionar relay.",
-  "381a8aa201ad37bb": "Haz clic en «Añadir entorno» para emparejar otro entorno, o conecta uno desde T3 Connect.",
+  "0934025a1f29092b": "Haz clic en «Añadir entorno» para emparejar otro entorno, o conecta uno desde Lathe Connect.",
   "65bd4de1da736b95": "Haz clic en «Añadir entorno» para emparejar otro entorno.",
   "579a261154e2db62": "Copiar URL de MCP",
   "4a1e6124e121d54f": "Copiar ID de traza",
@@ -22798,7 +22792,7 @@
   "d94081fe7365f85b": "No se pudo añadir el equipo:",
   "a91876ba6f77c9da": "No se pudo rechazar el equipo.",
   "9d4f6d521e23b390": "No se pudo rechazar el equipo:",
-  "92ec6fee3f2afee1": "Inicia sesión en T3 Connect antes de añadir o rechazar un equipo.",
+  "724075e7ea5ad898": "Inicia sesión en Lathe Connect antes de añadir o rechazar un equipo.",
   "f86e7e678621647e": "No se pudo añadir el equipo",
   "8b883c038d6b98a6": "No se pudo rechazar el equipo",
   "d87189f4efe88d9a": "Inténtalo de nuevo en un momento.",
@@ -22841,17 +22835,17 @@
     ["host"],
     " no recibió el inicio de sesión de este dispositivo"
   ],
-  "96b19540d3b0d48b": "T3 Connect rechazó la prueba de inicio de sesión de este dispositivo",
+  "05b0fb73413bbd8a": "Lathe Connect rechazó la prueba de inicio de sesión de este dispositivo",
   "b79f327a872cd662": [
     "Lathe en ",
     ["host"],
     " rechazó la prueba de inicio de sesión de este dispositivo"
   ],
   "99764ff16fb386f2": ["Este dispositivo no tiene permiso para acceder a ", ["host"]],
-  "f121312ffb55e385": [
+  "5d3ecfe66866015f": [
     "La sesión de este dispositivo en ",
     ["host"],
-    " caducó. Reintenta o cierra sesión en T3 Connect y vuelve a iniciar sesión."
+    " caducó. Reintenta o cierra sesión en Lathe Connect y vuelve a iniciar sesión."
   ],
   "296de0abdaad2844": [
     "La sesión de este dispositivo en ",
@@ -22881,16 +22875,16 @@
     ["host"],
     "."
   ],
-  "2e7dc4607c528a79": "Reintenta. Si sigue fallando, cierra sesión en T3 Connect y vuelve a iniciar sesión.",
+  "60f7e42982e743ba": "Reintenta. Si sigue fallando, cierra sesión en Lathe Connect y vuelve a iniciar sesión.",
   "f6b8265f592c9ff9": [
     "Reintenta. Si sigue fallando, revisa cualquier proxy entre este dispositivo y ",
     ["host"],
     ", o empareja este dispositivo de nuevo."
   ],
-  "cfce15ec99663778": [
+  "8088988646bb7e96": [
     "El inicio de sesión de este dispositivo en ",
     ["host"],
-    " no concede el acceso necesario. Reintenta o cierra sesión en T3 Connect y vuelve a iniciar sesión."
+    " no concede el acceso necesario. Reintenta o cierra sesión en Lathe Connect y vuelve a iniciar sesión."
   ],
   "be9c037310085460": [
     "El inicio de sesión de este dispositivo en ",
@@ -22899,10 +22893,10 @@
     ["host"],
     " que incluya los permisos necesarios."
   ],
-  "93a3551767737656": [
+  "e61fe0afdda33c30": [
     "Lathe en ",
     ["host"],
-    " no aceptó el inicio de sesión de este dispositivo. Reintenta o cierra sesión en T3 Connect y vuelve a iniciar sesión."
+    " no aceptó el inicio de sesión de este dispositivo. Reintenta o cierra sesión en Lathe Connect y vuelve a iniciar sesión."
   ],
   "57b997ea239b01eb": "El entorno no recibió credenciales para esta solicitud.",
   "4e35f20768655e8d": "La sesión del entorno ha caducado.",
@@ -23085,18 +23079,18 @@
   "e7099a2abf7a2773": "tts texto a voz hablar leer en voz alta voz reproducción Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["Siguiendo las solicitudes de incorporación ", ["references"]],
   "8aa9ad39cfb09049": "El relay está limitando las actualizaciones de actividad del agente de este entorno.",
-  "a00650204a67f954": "Solo se puede emparejar directamente una dirección que haya encontrado T3 Connect.",
+  "c5fc3e06fd4e7cc8": "Solo se puede emparejar directamente una dirección que haya encontrado Lathe Connect.",
   "3706b4712aa54731": "Conéctate a este entorno antes de emparejar directamente.",
   "7206d6a7c316a16f": "Actualiza Lathe en este entorno para emparejar directamente.",
   "2f27f3ecb9bf8c15": ["El entorno no pudo emitir un código de emparejamiento: ", ["cause"]],
   "fdf05ae83a79abfe": "Este entorno ya no está guardado.",
   "515cd49a93147b17": "Este dispositivo no pudo firmar la solicitud de emparejamiento.",
-  "1ed563e1ec14a8ef": "Empareja esta dirección para que siga funcionando sin T3 Connect. El host muestra este dispositivo en Compartir y acceso.",
+  "615b4a55dd527e11": "Empareja esta dirección para que siga funcionando sin Lathe Connect. El host muestra este dispositivo en Compartir y acceso.",
   "621b9cb6cfa5b290": "Emparejar directamente",
-  "4d46008614db6682": "Conéctate a este entorno mediante T3 Connect antes de emparejar directamente.",
-  "392aee0f679754d8": "Cerraste sesión en T3 Connect durante el emparejamiento.",
+  "083ebf01950f2521": "Conéctate a este entorno mediante Lathe Connect antes de emparejar directamente.",
+  "e9c543556dda9f7e": "Cerraste sesión en Lathe Connect durante el emparejamiento.",
   "7277ba8fdbec9bf4": "emparejado directamente",
-  "cae9a2562d292fb2": "Se elimina cuando cierras sesión en T3 Connect o cambias de cuenta.",
+  "53ed78ab4a7e34f7": "Se elimina cuando cierras sesión en Lathe Connect o cambias de cuenta.",
   "d26940b4c84bc412": "No se pudo emparejar directamente",
   "cf60d69dc03bf548": "Esta ruta se modificó o se eliminó durante el emparejamiento.",
   "7fb949a3145125c8": "Emparejando…",
@@ -23577,8 +23571,8 @@
     ]
   ],
   "f92cd9741a2e6b61": "Lathe sends no usage data.",
-  "cc31f4061d7116fd": [
-    "T3 Connect and the other T3 services it uses follow T3 Tools'",
+  "4824f304ea9c9cb8": [
+    "Lathe Connect and the other T3 services it uses follow T3 Tools'",
     " ",
     {
       "t": "a",
@@ -23697,9 +23691,9 @@
   "d9e24da429d4430f": "Copy selected text",
   "e69f1e5f0beb4e31": "Agent thread history",
   "7a2788b6ffb69558": "Recent turns in full",
-  "7c4c5ae1d1f0b6e4": [
+  "9fc7aee99bb1bd45": [
     ["telemetryOff"],
-    " T3 Connect and the other T3 services it uses follow T3 Tools' privacy policy."
+    " Lathe Connect and the other T3 services it uses follow T3 Tools' privacy policy."
   ],
   "2957144d2e850ff4": "Reset panel font size to default",
   "089ac3b4855f6ce3": "Tabs, files, pull requests, and agents in the right panel. Code and the terminal keep their own sizes.",
@@ -23802,5 +23796,15 @@
   "93505312117ad645": "Hide readouts",
   "22d69d3ab2533f10": "Iris gateway",
   "c756a89e723969ca": "Add an Iris gateway",
-  "63e65b5d315479e1": "iris gateway ledger account usage limits rings meters"
+  "63e65b5d315479e1": "iris gateway ledger account usage limits rings meters",
+  "aec89f768f64167c": [
+    "Share a thread with a guest who watches it live in a browser and sends messages you approve. Needs Lathe Connect: sign in and link this host in",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Sharing & access"
+    },
+    ". Turning it off stops every guest link."
+  ]
 }

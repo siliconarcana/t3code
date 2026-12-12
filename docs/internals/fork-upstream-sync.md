@@ -67,7 +67,11 @@ line in the fork.
   it shares with the kept mobile app: the C lexer it links, the Swift it symlinks from
   `apps/mobile/modules`, and the mobile app's link schemes. The codemod never reads or writes
   through a tracked symlink, so a renamed path cannot rewrite the kept file behind it.
-- T3 Connect stays upstream's service, so its hosts and protocol names are wire-peer
-  ([#71](https://github.com/jamesainslie/t3code/issues/71) tracks running Lathe's own).
+- Lathe Connect is the fork's deployment of `infra/relay`, so its product name and the account
+  that signs in to it rename. Its protocol names (JWT types, headers, routes, hash domains, stored
+  literals) and upstream's hosts stay wire-peer, because Lathe clients and servers still speak
+  them with upstream's relay and apps. In `infra/relay` only text people read renames; resource,
+  dataset and env var names and the baseline migration stay as upstream wrote them
+  ([#71](https://github.com/jamesainslie/t3code/issues/71)).
 - Names compiled into vendored binaries, the macOS keychain item, and repository names that a
   hosting provider owns are kept.

@@ -5,10 +5,10 @@ Hermes renderer with UIKit/AndroidX hosts. React Native is not involved. The app
 `@lathe/client-runtime` unchanged. Only the host layers in `src/platform`, `src/connection` and
 `src/cloud` are Nitro-specific.
 
-Scope: pair by link or sign in to T3 Connect; a cross-environment thread list; a thread view with
+Scope: pair by link or sign in to Lathe Connect; a cross-environment thread list; a thread view with
 markdown, collapsed work and a keyboard-following, growing composer with dictation and a model picker;
 send a message; pull requests and issues across environments, with merge, approve, state actions and
-comments; usage (cost, tokens and limits); agent notifications through T3 Connect; `lathenitro://` links
+comments; usage (cost, tokens and limits); agent notifications through Lathe Connect; `lathenitro://` links
 (`lathenitro-dev://` for Debug) to the RN app's paths that have a screen here; and the RN app's Settings
 list, minus pages that need native work (keyboard, language). Layout follows `apps/mobile`, and the
 colors come from its generated theme. App preferences (theme, follow-up, project grouping) live in `preferences.json` in the

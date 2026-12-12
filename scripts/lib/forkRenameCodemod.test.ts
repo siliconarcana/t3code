@@ -86,6 +86,41 @@ describe("renameForkText", () => {
       '"x": "Skapar T3-trådar och T3:s systemavtryck",',
       '"x": "Skapar Lathe-trådar och Lathe:s systemavtryck",',
     ],
+    [
+      "apps/web/src/i18n/translations/de.json",
+      '"x": "Dein T3-Connect-Konto und T3-Chat-Abo",',
+      '"x": "Dein Lathe-Connect-Konto und T3-Chat-Abo",',
+    ],
+    [
+      "apps/server/src/cli/up.ts",
+      '"Allow access through T3 Connect with your T3 account.",',
+      '"Allow access through Lathe Connect with your Lathe account.",',
+    ],
+    [
+      "apps/web/src/components/settings/SettingsPanels.tsx",
+      "T3 Connect and the other T3 services it uses follow T3 Tools' privacy policy.",
+      "Lathe Connect and the other T3 services it uses follow T3 Tools' privacy policy.",
+    ],
+    [
+      "infra/relay/src/agentActivity/agentActivityAggregate.ts",
+      '      title: "T3 Code",',
+      '      title: "Lathe",',
+    ],
+    [
+      "infra/relay/src/monitoring.ts",
+      '    name: "T3 Connect relay: links failing",',
+      '    name: "Lathe Connect relay: links failing",',
+    ],
+    [
+      "infra/relay/src/accounts/AccountEmails.ts",
+      "Uninstalling T3 Code doesn't remove it. Delete the .t3 folder in your home folder.",
+      "Uninstalling Lathe doesn't remove it. Delete the .lathe folder in your home folder.",
+    ],
+    [
+      "docs/internals/iris-v2-architecture.md",
+      "[06_t3-connect.md](file:///fast/code/t3code-fork/docs/internals/06_t3-connect.md)",
+      "[06_lathe-connect.md](file:///fast/code/t3code-fork/docs/internals/06_lathe-connect.md)",
+    ],
   ])("renames %s: %s", (path, input, expected) => {
     expect(rename(path, input)).toBe(expected);
   });
@@ -99,7 +134,10 @@ describe("renameForkText", () => {
     ["README.md", "Fork of https://github.com/pingdotgg/t3code"],
     ["packages/shared/src/imageDimensions.ts", "const n = data.getUint32(0);"],
     ["packages/shared/src/forkLegacyEnv.ts", 'const LEGACY_PREFIX = "T3CODE_";'],
-    ["apps/web/src/i18n/translations/de.json", '"x": "Dein T3-Connect-Konto und T3-Chat-Abo",'],
+    ["apps/web/src/i18n/translations/de.json", '"x": "Dein T3-Chat-Abo",'],
+    ["infra/relay/src/auth/RelayTokens.ts", 'const ACCESS_TOKEN_TYP = "t3-relay-dpop-access+jwt";'],
+    ["infra/relay/src/db.ts", '  name: "t3coderelay",'],
+    [".env.example", "# Optional: T3 Connect source builds"],
   ])("leaves kept, wire, upstream and false-positive names alone: %s", (path, input) => {
     expect(rename(path, input)).toBe(input);
   });
@@ -159,9 +197,9 @@ describe("renameForkPath", () => {
     ["packaging/aur/t3code-bin/PKGBUILD", "packaging/aur/t3code-bin/PKGBUILD"],
     // prove-scenario.ts finds iOS scenarios by this module's name, which renames with it.
     ["scripts/scenarios/t3-mobile.ts", "scripts/scenarios/lathe-mobile.ts"],
-    // Upstream's doc about its own Connect service keeps its name, wherever upstream numbers it.
-    ["docs/internals/t3-connect.md", "docs/internals/t3-connect.md"],
-    ["docs/internals/06_t3-connect.md", "docs/internals/06_t3-connect.md"],
+    // The Connect doc renames with Lathe Connect, wherever upstream numbers it.
+    ["docs/internals/t3-connect.md", "docs/internals/lathe-connect.md"],
+    ["docs/internals/06_t3-connect.md", "docs/internals/06_lathe-connect.md"],
     ["skills/t3-workflows/SKILL.md", "skills/lathe-workflows/SKILL.md"],
   ])("renames %s", (path, expected) => {
     expect(renameForkPath(path)).toBe(expected);

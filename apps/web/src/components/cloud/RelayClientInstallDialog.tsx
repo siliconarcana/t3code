@@ -73,8 +73,8 @@ export function RelayClientInstallDialog() {
           </DialogTitle>
           <DialogDescription>
             {isInstalling
-              ? gt`Lathe is preparing this environment for secure access through T3 Connect.`
-              : gt`Lathe needs the relay client to make this environment available through T3 Connect.`}
+              ? gt`Lathe is preparing this environment for secure access through Lathe Connect.`
+              : gt`Lathe needs the relay client to make this environment available through Lathe Connect.`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel scrollFade={false}>

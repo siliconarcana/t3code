@@ -178,7 +178,7 @@ class HybridLatheClerk : HybridLatheClerkSpec() {
         setOnClickListener { renderAccountView() }
       }
       val title = TextView(activity).apply {
-        text = "T3 Connect"
+        text = "Lathe Connect"
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
         setTypeface(typeface, Typeface.BOLD)
         setTextColor(fgColor)
@@ -224,7 +224,7 @@ class HybridLatheClerk : HybridLatheClerkSpec() {
         )
         if (connectPage != null) {
           val connectBtn = MaterialButton(activity).apply {
-            text = "T3 Connect"
+            text = "Lathe Connect"
             setOnClickListener { renderConnectPage() }
           }
           col.addView(
@@ -275,7 +275,7 @@ class HybridLatheClerk : HybridLatheClerkSpec() {
       }
       col.addView(
         TextView(activity).apply {
-          text = "Sign in to T3 Connect"
+          text = "Sign in to Lathe Connect"
           setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
           setTypeface(typeface, Typeface.BOLD)
           setTextColor(fgColor)

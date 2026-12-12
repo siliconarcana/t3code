@@ -2704,7 +2704,7 @@ export function AboutSettingsPanel() {
       <SettingsSection id="legal" title={gt`Legal`}>
         <SettingsRow
           {...setting("privacy-policy")}
-          description={gt`${{ telemetryOff: usageData }} T3 Connect and the other T3 services it uses follow T3 Tools' privacy policy.`}
+          description={gt`${{ telemetryOff: usageData }} Lathe Connect and the other T3 services it uses follow T3 Tools' privacy policy.`}
           control={
             <Button
               render={<a href={PRIVACY_POLICY_URL} target="_blank" rel="noreferrer noopener" />}

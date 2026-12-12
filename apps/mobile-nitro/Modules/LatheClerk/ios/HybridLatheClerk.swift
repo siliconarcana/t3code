@@ -187,12 +187,12 @@ private struct AccountSheet: SwiftUI.View {
         UserProfileView(isDismissible: true)
           .userProfileRows([
             UserProfileCustomRow(
-              route: "lathe-connect", title: "T3 Connect", icon: .system(name: "globe"))
+              route: "lathe-connect", title: "Lathe Connect", icon: .system(name: "globe"))
           ])
           .userProfileDestination { (_: String) in
             HostedPage(controller: connectPage)
               .background(theme.colors.muted)
-              .navigationTitle("T3 Connect")
+              .navigationTitle("Lathe Connect")
               .navigationBarTitleDisplayMode(.inline)
           }
       } else {

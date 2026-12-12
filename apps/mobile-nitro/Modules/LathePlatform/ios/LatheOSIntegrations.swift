@@ -8,7 +8,7 @@ internal import UIKit
 internal import WidgetKit
 #endif
 
-/// Wire-compatible with T3 Connect's relay APNs Live Activity pushes (`content-state: { name, props }`).
+/// Wire-compatible with Lathe Connect's relay APNs Live Activity pushes (`content-state: { name, props }`).
 #if canImport(ActivityKit)
 @available(iOS 16.2, *)
 public struct LiveActivityAttributes: ActivityAttributes {

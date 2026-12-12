@@ -16,7 +16,7 @@ export const LATHE_CONNECT_ACCOUNT_PAGES = [
     content: <MobileClientsUserProfilePage />,
   },
   {
-    label: "T3 Connect",
+    label: "Lathe Connect",
     url: "lathe-connect",
     icon: <ServerIcon className="size-4" />,
     content: <LatheConnectUserProfilePage />,

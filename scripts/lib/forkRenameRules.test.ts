@@ -41,6 +41,12 @@ describe("FORK_RENAME_RULES", () => {
     [
       "apps/web/src/components/clerk/T3ConnectUserProfilePage.tsx",
       "  make it available through T3\n  Connect.",
+      "display",
+    ],
+    ["apps/web/src/a.tsx", "  Linked through T3\n  Chat.", "upstream-reference"],
+    [
+      "apps/web/src/components/settings/SettingsPanels.tsx",
+      "  Lathe Connect and the other T3 services it uses follow T3 Tools' privacy policy.",
       "upstream-reference",
     ],
     ["apps/web/src/a.tsx", "  Open a T3\n  thread.", "display"],
@@ -477,7 +483,7 @@ describe("FORK_RENAME_RULES", () => {
     [
       "packages/contracts/src/environmentHttp.ts",
       '  "this-device-cant-reach-t3-connect",',
-      "upstream-reference",
+      "display",
     ],
     [
       "apps/server/src/provider/userInputAttachments.test.ts",
@@ -982,7 +988,7 @@ describe("FORK_RENAME_RULES", () => {
     [
       "apps/web/src/i18n/translations/de.json",
       '  "26f98026953e6835": "{host} ist nicht mit deinem T3-Connect-Konto verknüpft",',
-      "upstream-reference",
+      "display",
     ],
     [
       "apps/web/src/i18n/translations/de.json",
@@ -1056,17 +1062,53 @@ describe("FORK_RENAME_RULES", () => {
       '  values.skill ?? NodePath.resolve(import.meta.dirname, "../../skills/t3-workflows/SKILL.md");',
       "identifier",
     ],
-    [
-      ".coderabbit.config.ts",
-      '      files: "docs/internals/06_t3-connect.md",',
-      "upstream-reference",
-    ],
+    [".coderabbit.config.ts", '      files: "docs/internals/06_t3-connect.md",', "display"],
     [
       "docs/internals/06_t3-connect.md",
       "The relay signs the link with `T3CODE_LINK_SECRET`.",
-      "upstream-reference",
+      "wire-peer",
     ],
-    ["docs/README.md", "- [06 · Connect](./internals/06_t3-connect.md)", "upstream-reference"],
+    ["docs/README.md", "- [06 · Connect](./internals/06_t3-connect.md)", "display"],
+    // An absolute path elsewhere in the link's token is not the doc's name.
+    [
+      "docs/internals/iris-v2-architecture.md",
+      "[x](file:///fast/code/t3code-fork/docs/internals/06_t3-connect.md)",
+      "kept",
+    ],
+    // The persisted pairedOver literal keeps its name where a doc quotes it.
+    [
+      "docs/internals/06_t3-connect.md",
+      '  marks the route `pairedOver: "t3-connect"` so a Connect sign-out removes it.',
+      "kept",
+    ],
+    [".env.example", "# Optional: T3 Connect source builds", "kept"],
+    // Lathe deploys infra/relay as Lathe Connect: its product names rename, everything else stays.
+    ["infra/relay/src/agentActivity/agentActivityAggregate.ts", '  title: "T3 Code",', "display"],
+    ["infra/relay/src/monitoring.ts", '  name: "T3 Connect relay: links failing",', "display"],
+    [
+      "infra/relay/src/accounts/AccountEmails.ts",
+      "  uninstall the app and delete the .t3 folder in your home folder.",
+      "identifier",
+    ],
+    ["infra/relay/src/db.ts", '  name: "t3coderelay",', "wire-peer"],
+    ["infra/relay/src/clientConfig.ts", "  T3CODE_RELAY_URL: config.url,", "wire-peer"],
+    [
+      "infra/relay/src/observability.ts",
+      '  name: relayResourceNameForStage("t3-code-mobile-logs", stage),',
+      "wire-peer",
+    ],
+    [
+      "infra/relay/src/persistence/schema.ts",
+      '  environmentLabel: text("environment_label").notNull().default("T3 Environment"),',
+      "wire-peer",
+    ],
+    [
+      "infra/relay/migrations/postgres/20260527044716_baseline/migration.sql",
+      "  \"environment_label\" text DEFAULT 'T3 Environment' NOT NULL,",
+      "wire-peer",
+    ],
+    // A + ends the token, so a JWT typ is classified by what follows it on the line.
+    ["infra/iris/src/connect/ed25519.ts", 'export const X = "t3-env-link+jwt";', "wire-peer"],
     [
       "TRADEMARK.md",
       "For trademark permission requests, contact [legal@t3.tools](mailto:legal@t3.tools).",
@@ -1458,12 +1500,13 @@ describe("FORK_RENAME_RULES", () => {
       "      const branch = `t3code/moved/${moved.handoffId.slice(0, 8)}/1-sub-bisect`;",
       "identifier",
     ],
-    // A line naming the product and T3 Connect renames only the product.
+    // Lathe Connect and the Lathe account that signs in to it.
     [
       "packages/client-runtime/src/connection/diagnosis.ts",
       "  msg`did not accept this device's sign-in. Retry, or sign out of T3 Connect and sign in to T3 Code again.`,",
-      "upstream-reference",
+      "display",
     ],
+    ["apps/server/src/cli/up.ts", '  "Allow access with your T3 account.",', "display"],
     // Releases of upstream's audio.cpp repository, which the server downloads from.
     [
       "packages/audio-cpp/src/runtime.ts",

@@ -243,6 +243,32 @@ const mobileFollowsSharedCode = (o: RenameOccurrence): boolean => {
   );
 };
 
+/**
+ * "T3 Connect" or a Connect "T3 account" at the hit, also split across a line break and in
+ * translated compounds (T3-Connect-Konto): Lathe Connect and the Lathe account that signs in to it.
+ */
+const isConnectProductName = (o: RenameOccurrence): boolean => {
+  if (stem(o) !== "T3" || o.token.slice(o.offset, o.offset + 2) !== "T3") return false;
+  const rest = o.line.slice(o.column);
+  return (
+    /^T3[  -]Connect\b|^T3 accounts?\b/.test(rest) ||
+    (rest.trimEnd() === "T3" && /^\s*(?:Connect|accounts?)\b/.test(o.nextLine))
+  );
+};
+
+/**
+ * Text people read in infra/relay that names the product: emails, push titles, alert names and
+ * dataset descriptions say Lathe and Lathe Connect, and the account email names Lathe's folder.
+ * The baseline migration's stored defaults are data, never display.
+ */
+const isRelayDisplayText = (o: RenameOccurrence): boolean =>
+  !o.path.startsWith("infra/relay/migrations/") &&
+  ((stem(o) === "T3" && /^T3 Code\b/.test(o.line.slice(o.column))) ||
+    isConnectProductName(o) ||
+    (o.path === "infra/relay/src/accounts/AccountEmails.ts" &&
+      o.token === ".t3" &&
+      /folder in your home/.test(o.line)));
+
 export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
   {
     id: "kept-rename-rules",
@@ -367,32 +393,28 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     token: /^["'`]?(?:docs\/user\/t3-[a-z-]+\.md|(?:\.\.\/)*skills\/t3-[a-z-]+\/)/,
   },
   {
-    id: "upstream-connect-doc",
-    class: "upstream-reference",
+    id: "kept-connect-env-example",
+    class: "kept",
     reason:
-      "The internal doc about upstream's T3 Connect service, under either name upstream has given it.",
-    path: /^docs\/internals\/(?:\d+_)?t3-connect\.md$/,
+      ".env.example holds upstream's production Connect identifiers and describes them; it changes as a whole when Lathe Connect gets its own hosts and keys.",
+    path: /^\.env\.example$/,
   },
   {
-    id: "upstream-connect-doc-links",
-    class: "upstream-reference",
+    id: "display-connect-doc-links",
+    class: "display",
     reason:
-      "Paths and links to that doc from other files, which resolve only while they name the file as upstream does.",
-    token: /(?:^|\/)(?:\d+_)?t3-connect\.md/,
-  },
-  {
-    id: "upstream-connect-troubleshooting-anchors",
-    class: "upstream-reference",
-    reason:
-      "Troubleshooting anchors for headings that name upstream's T3 Connect service, which the fork's copy of the doc keeps.",
-    token:
-      /the-t3-connect-address-does-not-resolve-or-answer|this-device-cant-reach-t3-connect|t3-connect-returned-an-error/,
+      "The internal Connect doc's file name and every path and link to it, under either name upstream has given it; all rename to lathe-connect together, so links keep resolving.",
+    test: (o) =>
+      /(?:^|\/)(?:\d+_)?$/.test(o.token.slice(0, o.offset)) &&
+      /^t3-connect\.md/.test(o.token.slice(o.offset)),
   },
   {
     id: "display-connect-troubleshooting-anchors",
     class: "display",
-    reason: "Troubleshooting anchors for headings that name the product, renamed with the doc.",
-    token: /the-host-runs-an-older-t3-code/,
+    reason:
+      "Troubleshooting anchors for headings that name the product or Lathe Connect, renamed with the headings.",
+    token:
+      /the-host-runs-an-older-t3-code|the-t3-connect-address-does-not-resolve-or-answer|this-device-cant-reach-t3-connect|t3-connect-returned-an-error/,
   },
   {
     id: "kept-mobile-nitro-shared-with-mobile",
@@ -511,15 +533,16 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
   },
 
   // wire-peer: exchanged with services and clients the fork does not run.
-  // Lathe builds use upstream's T3 Connect (relay.t3.codes, clerk.t3.codes,
-  // app.t3.codes), and upstream's hosted app and mobile app can talk to a
-  // Lathe server, so these stay byte-identical (jamesainslie/t3code#71).
+  // Lathe Connect deploys infra/relay under Lathe's name, but Lathe clients and
+  // servers still speak upstream's protocol with upstream's relay and apps, so
+  // protocol names stay byte-identical (jamesainslie/t3code#71).
   {
-    id: "wire-upstream-relay-source",
+    id: "wire-relay-source",
     class: "wire-peer",
     reason:
-      "infra/relay is upstream's relay source; the fork never deploys it, and it shares the protocol with the server.",
+      "infra/relay, deployed by the fork as Lathe Connect: everything but its product names in text people read stays as upstream wrote it. Its protocol, resource and dataset names, env vars, Alchemy ids, tunnel prefixes and the baseline migration's stored defaults are shared with clients, servers and deployed state.",
     path: /^infra\/relay\//,
+    test: (o) => !isRelayDisplayText(o),
   },
   {
     id: "wire-relay-protocol",
@@ -532,9 +555,11 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
   {
     id: "wire-relay-type-names",
     class: "wire-peer",
-    reason: "Relay JWT type names declared in the shared relay constants.",
-    path: /relayJwt\.ts$/,
-    token: /t3-(?:env|cloud|relay)-[a-z-]+/,
+    reason:
+      "Relay JWT type names declared in the shared relay constants, and t3-*+jwt typ values wherever the + splits them from their token.",
+    test: (o) =>
+      (/relayJwt\.ts$/.test(o.path) && /t3-(?:env|cloud|relay)-[a-z-]+/.test(o.token)) ||
+      /^t3-(?:env|cloud|relay)-[a-z-]+\+jwt\b/.test(o.line.slice(o.column)),
   },
   {
     id: "wire-upstream-hosts",
@@ -649,9 +674,9 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     id: "wire-t3-chat-link",
     class: "wire-peer",
     reason:
-      "T3 Chat, upstream's sibling product, is never Lathe's: its account link names (routes, types, plan limits, labels), the t3.chat site and doc anchors. Lathe uses upstream's relay.",
+      "T3 Chat, upstream's sibling product, is never Lathe's: its account link names (routes, types, plan limits, labels), the link secret variable T3 Chat reads, the t3.chat site and doc anchors.",
     token:
-      /T3CHAT_|t3chat|T3Chat|t3Chat|with-t3-chat|^t3\.chat[.,]?$|https:\/\/t3\.chat\/settings\//,
+      /T3CODE_LINK_SECRET|T3CHAT_|t3chat|T3Chat|t3Chat|with-t3-chat|^t3\.chat[.,]?$|https:\/\/t3\.chat\/settings\//,
   },
   {
     id: "wire-peer-links",
@@ -843,11 +868,11 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     id: "kept-connection-profile",
     class: "kept",
     reason:
-      'The "t3-connect" authorization literal stored in saved connection catalogs, and code that compares a profile against it.',
+      'The "t3-connect" authorization and pairedOver literals stored in saved connection catalogs, code that compares a profile against them, and docs that quote them.',
     test: (o) =>
       o.token === "t3-connect" &&
       (/client-runtime\/src\/connection\//.test(o.path) ||
-        /\bauthorization\b|bearerProfile\(/.test(o.line)),
+        /\bauthorization\b|bearerProfile\(|\bpairedOver\b/.test(o.line)),
   },
   {
     id: "kept-theme-ids",
@@ -1341,14 +1366,21 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
   },
 
   {
+    id: "display-connect-product-name",
+    class: "display",
+    reason:
+      'Lathe Connect, the fork\'s own deployment of the relay, and the Lathe account that signs in to it: "T3 Connect" and a Connect "T3 account" in UI copy, CLI output, docs, comments and translated compounds (T3-Connect-Konto).',
+    test: isConnectProductName,
+  },
+  {
     id: "upstream-service-name-wrapped",
     class: "upstream-reference",
     reason:
-      "Prose wrapped between T3 and an upstream service name (T3 / Connect), which upstream-service-names keeps on one line.",
+      "Prose wrapped between T3 and an upstream service name (T3 / Chat), which upstream-service-names keeps on one line.",
     test: (o) =>
       o.token === "T3" &&
       o.line.trimEnd().length === o.column + 2 &&
-      /^\s*(?:Connect|Chat|Tools|account|services)\b/.test(o.nextLine),
+      /^\s*(?:Chat|Tools|services)\b/.test(o.nextLine),
   },
 
   // display: text a person reads
@@ -1367,7 +1399,7 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     test: (o) =>
       o.token.slice(o.offset) === "T3" &&
       / ?T3 Code\b/.test(o.line) &&
-      !/^T3 (?:Connect|account|services|Environment|App)\b/.test(o.line.slice(o.column)),
+      !/^T3 (?:services|Environment|App)\b/.test(o.line.slice(o.column)),
   },
   {
     id: "display-short-name",
@@ -1375,7 +1407,7 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     reason: 'The short product name in prose: "T3 thread", "T3 home", "T3-owned".',
     test: (o) =>
       /^T3(?:-(?:owned|managed|Code|code))?[.,:;)'"]*$/.test(o.token) &&
-      !/T3 (?:Connect|Tools|Chat)\b/.test(o.line),
+      !/T3 (?:Tools|Chat)\b/.test(o.line),
   },
 
   // area defaults: whole areas whose remaining names share one answer
@@ -1389,7 +1421,8 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
   {
     id: "wire-relay-package",
     class: "wire-peer",
-    reason: "The relay workspace package (t3code-relay), part of upstream's relay source.",
+    reason:
+      "The relay workspace package (t3code-relay), named as in infra/relay's deployed resources.",
     token: /^["'`]?(?:--filter[= ])?t3code-relay\b/,
   },
   {
@@ -1549,9 +1582,9 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
   {
     id: "upstream-service-names",
     class: "upstream-reference",
-    reason: "Upstream's services and accounts named in prose: T3 Connect, T3 account, T3 services.",
-    test: (o) =>
-      /^T3$/.test(stem(o)) && /T3 (?:Connect|account|services|Environment|App)\b/.test(o.line),
+    reason:
+      "Upstream's services named in prose (T3 services, T3 Environment, T3 App), and every other T3 on a line that names one.",
+    test: (o) => /^T3$/.test(stem(o)) && /T3 (?:services|Environment|App)\b/.test(o.line),
   },
   {
     id: "upstream-links-and-router",
@@ -1589,9 +1622,9 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     id: "upstream-translated-service-compounds",
     class: "upstream-reference",
     reason:
-      "T3 Connect and T3 Chat compounds in translation catalogs (T3-Connect-Konto, T3-Chat-Abo), upstream's services, kept as upstream-service-names keeps the English.",
+      "T3 Chat compounds in translation catalogs (T3-Chat-Abo), upstream's sibling product, kept as wire-t3-chat-link keeps its names.",
     path: /^apps\/[a-z]+\/src\/i18n\/translations\/[A-Za-z-]+\.json$/,
-    token: /^T3-(?:Connect|Chat)-/,
+    token: /^T3-Chat-/,
   },
   {
     id: "display-translated-short-name",
