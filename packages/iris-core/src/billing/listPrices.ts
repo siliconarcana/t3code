@@ -10,6 +10,7 @@ interface PrefixRate {
 
 // Ordered most-specific prefix first so variants like `gpt-5.4-mini` match before `gpt-5.4`.
 const CODEX_LIST_RATES: ReadonlyArray<PrefixRate> = [
+  { prefix: "gpt-6.3-astra", rate: { inUsd: 8.0, outUsd: 40.0, cachedInUsd: 0.4 } },
   { prefix: "gpt-6.2-astra", rate: { inUsd: 8.0, outUsd: 40.0, cachedInUsd: 0.4 } },
   { prefix: "gpt-6.2-sol", rate: { inUsd: 2.0, outUsd: 10.0, cachedInUsd: 0.1 } },
   { prefix: "gpt-6.1-terra", rate: { inUsd: 1.0, outUsd: 5.0, cachedInUsd: 0.05 } },
