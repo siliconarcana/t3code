@@ -80,7 +80,7 @@ class MainActivity : NitroActivity() {
         url.startsWith("lathe-mobile://") ||
         url.startsWith("lathe-mobile-dev://") ||
         url.startsWith("lathe-mobile-preview://") ||
-        url.startsWith("https://app.t3.codes")
+        url.startsWith("https://app.lathe.codes")
       ) {
         HybridLathePlatform.handleOpenURL(url)
         consumed = true

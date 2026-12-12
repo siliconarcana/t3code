@@ -12,7 +12,7 @@
   <a href="https://t3.codes/download"><strong>Download</strong></a> ·
   <a href="https://apps.apple.com/us/app/lathe-remote-claude-more/id6787819824">iOS</a> ·
   <a href="https://play.google.com/store/apps/details?id=us.ainslies.lathe">Android</a> ·
-  <a href="https://app.t3.codes">Web</a> ·
+  <a href="https://app.lathe.codes">Web</a> ·
   <a href="./docs/README.md">Docs</a> ·
   <a href="https://discord.gg/jn4EGJjrvv">Discord</a>
 </p>

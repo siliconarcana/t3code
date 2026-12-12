@@ -5,7 +5,7 @@ The Welcome page runs on a fresh local installation to help you verify an agent,
 - On a fresh desktop install, it first offers an optional sign-in to Lathe Connect. Signing in opens Lathe Connect setup, where you choose what to share. **Skip for now** goes straight to agent setup, and you can sign in later from the bottom of the Settings sidebar.
 - Reopen it anytime from **Settings → About → Welcome page → Open**.
 - To import more projects later, open **Settings → Projects → Import projects and their threads**. It scans the environment shown there and opens the full project list; pick another environment in Settings to import from it.
-- Hosted `app.t3.codes` skips this page and prompts you to sign in to Lathe Connect and run `lathe connect` on your computer instead.
+- Hosted `app.lathe.codes` skips this page and prompts you to sign in to Lathe Connect and run `lathe connect` on your computer instead.
 
 ## Agents
 

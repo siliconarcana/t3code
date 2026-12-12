@@ -35,7 +35,7 @@ Since v0.1.7, Claude in Lathe drains your 5-hour limit at the same rate as Claud
 
 ## How do I use Lathe remotely?
 
-Your agents run wherever the Lathe server runs (desktop, server, or VPS). Run `lathe up` on that machine and connect via Lathe Connect, LAN, Tailscale, or [app.t3.codes](https://app.t3.codes). See [Remote access](./remote-access.md).
+Your agents run wherever the Lathe server runs (desktop, server, or VPS). Run `lathe up` on that machine and connect via Lathe Connect, LAN, Tailscale, or [app.lathe.codes](https://app.lathe.codes). See [Remote access](./remote-access.md).
 
 ## How do I use Lathe on my phone?
 

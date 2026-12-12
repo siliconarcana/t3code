@@ -306,6 +306,53 @@ describe("renameForkText", () => {
       '["t3-mobile", "t3-web"]',
       '["lathe-mobile", "lathe-web"]',
     ],
+    // Lathe Connect's hosts, Clerk instance and one hosted app channel.
+    [
+      "packages/shared/src/connectAuth.ts",
+      'export const DEFAULT_HOSTED_APP_URL = "https://app.t3.codes";',
+      'export const DEFAULT_HOSTED_APP_URL = "https://app.lathe.codes";',
+    ],
+    [
+      "apps/mobile-nitro/src/cloud/config.ts",
+      'export const RELAY_URL = "https://relay.t3.codes";',
+      'export const RELAY_URL = "https://relay.lathe.codes";',
+    ],
+    [
+      "apps/server/src/cloud/publicConfig.ts",
+      'const NIGHTLY_HOSTED_APP_URL = "https://nightly.app.t3.codes";',
+      'const NIGHTLY_HOSTED_APP_URL = "https://app.lathe.codes";',
+    ],
+    [
+      "apps/mobile-nitro/src/navigation/appLinks.ts",
+      "const HOSTED = /^https:\\/\\/app\\.t3\\.codes\\//i;",
+      "const HOSTED = /^https:\\/\\/app\\.lathe\\.codes\\//i;",
+    ],
+    [
+      "apps/desktop/src/window/RemoteRequestHeaders.test.ts",
+      '    for (const url of ["https://clerk.t3.codes/v1/client", "https://CLERK.T3.CODES./v1/client"]) {',
+      '    for (const url of ["https://clerk.lathe.codes/v1/client", "https://CLERK.LATHE.CODES./v1/client"]) {',
+    ],
+    [
+      "packages/shared/src/composerContextReferences.test.ts",
+      '        "[Written](https://app.t3.codes/threads/env-2/t3)",',
+      '        "[Written](https://app.lathe.codes/threads/env-2/t3)",',
+    ],
+    [
+      ".env.example",
+      "LATHE_RELAY_URL=https://relay.t3.codes",
+      "LATHE_RELAY_URL=https://relay.lathe.codes",
+    ],
+    [
+      ".env.example",
+      "# LATHE_HOSTED_APP_URL=https://nightly.app.t3.codes",
+      "# LATHE_HOSTED_APP_URL=https://app.lathe.codes",
+    ],
+    [".env.example", "LATHE_CLERK_JWT_TEMPLATE=t3-relay", "LATHE_CLERK_JWT_TEMPLATE=lathe-connect"],
+    [
+      ".env.example",
+      "# Optional: T3 Connect source builds",
+      "# Optional: Lathe Connect source builds",
+    ],
   ])("renames %s: %s", (path, input, expected) => {
     expect(rename(path, input)).toBe(expected);
   });
@@ -329,7 +376,17 @@ describe("renameForkText", () => {
     ],
     ["infra/relay/src/worker.ts", '  yield* Config.option(Config.Redacted("T3CHAT_LINK_SECRET")),'],
     ["apps/web/src/observability/clientTracing.ts", '    "service.runtime": "t3-web",'],
-    [".env.example", "# Optional: T3 Connect source builds"],
+    [
+      "apps/server/src/telemetry/AnalyticsService.ts",
+      '  Config.withDefault("https://ingest.t3.codes"),',
+    ],
+    ["apps/web/vercel.ts", 'const NIGHTLY_ORIGIN = "https://nightly.app.t3.codes";'],
+    ["TRADEMARK.md", "- Official domains (`t3.codes`, `app.t3.codes`) and official package"],
+    ["apps/mobile/app.config.test.ts", '    "clerk.t3.codes",'],
+    [
+      "infra/relay/src/monitoring.ts",
+      '  url startswith "https://relay.t3.codes/v1/environments/" and',
+    ],
     ["apps/web/public/.well-known/assetlinks.json", '      "package_name": "com.t3tools.t3code",'],
   ])("leaves kept, wire, upstream and false-positive names alone: %s", (path, input) => {
     expect(rename(path, input)).toBe(input);

@@ -15,7 +15,7 @@ test(
     });
     const target = await lathe.thread({ project, title: "Release notes", messages: ["Notes"] });
     const environment = await runPromise(environmentId(app.baseUrl ?? ""));
-    const href = `https://app.t3.codes/threads/${environment}/${encodeURIComponent(source.threadId)}`;
+    const href = `https://app.lathe.codes/threads/${environment}/${encodeURIComponent(source.threadId)}`;
     await lathe.open(target);
     await screen.getByRole("textbox").tap();
 

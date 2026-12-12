@@ -22,7 +22,7 @@ Install the `lathe` CLI first ([Command line](./install.md#command-line)), then 
 
 ## Local network access
 
-New services bind to localhost only. Run `lathe up --lan` (sets `LATHE_LAN=true` in `service.env`) to listen on LAN and Tailscale addresses for direct desktop/mobile connections, or `lathe up --no-lan` to disable it. Anyone on that network can reach the port (gated by pairing). `LATHE_HOST` overrides `LATHE_LAN`. Hosted `app.t3.codes` always uses Lathe Connect.
+New services bind to localhost only. Run `lathe up --lan` (sets `LATHE_LAN=true` in `service.env`) to listen on LAN and Tailscale addresses for direct desktop/mobile connections, or `lathe up --no-lan` to disable it. Anyone on that network can reach the port (gated by pairing). `LATHE_HOST` overrides `LATHE_LAN`. Hosted `app.lathe.codes` always uses Lathe Connect.
 
 ## Configure the service environment
 

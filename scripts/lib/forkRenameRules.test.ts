@@ -91,7 +91,7 @@ describe("FORK_RENAME_RULES", () => {
     [
       "packages/shared/src/threadLinks.test.ts",
       "      /^https:\\/\\/preview\\.t3\\.codes\\/threads\\//,",
-      "wire-peer",
+      "identifier",
     ],
     [
       "packages/shared/src/composerContextReferences.test.ts",
@@ -101,7 +101,7 @@ describe("FORK_RENAME_RULES", () => {
     [
       "packages/shared/src/composerContextReferences.test.ts",
       '        "[Written](https://app.t3.codes/threads/env-2/t3)",',
-      "wire-peer",
+      "identifier",
     ],
     ["scripts/install.sh", '    t3_home="${t3_cwd%??}/$t3_home"', "identifier"],
     [
@@ -1080,7 +1080,7 @@ describe("FORK_RENAME_RULES", () => {
       '  marks the route `pairedOver: "t3-connect"` so a Connect sign-out removes it.',
       "kept",
     ],
-    [".env.example", "# Optional: T3 Connect source builds", "kept"],
+    [".env.example", "# Optional: T3 Connect source builds", "display"],
     // Lathe deploys infra/relay as Lathe Connect, and Lathe clients and servers speak only to it.
     ["infra/relay/src/agentActivity/agentActivityAggregate.ts", '  title: "T3 Code",', "display"],
     ["infra/relay/src/monitoring.ts", '  name: "T3 Connect relay: links failing",', "display"],
@@ -1321,12 +1321,33 @@ describe("FORK_RENAME_RULES", () => {
       '    const records = path.join(appData, "t3code-backend-recovery");',
       "identifier",
     ],
-    // An upstream host stays upstream's however a test spells its case.
+    // Lathe Connect's hosts rename however a test spells their case.
     [
       "apps/desktop/src/window/RemoteRequestHeaders.test.ts",
       '      "https://CLERK.T3.CODES./v1/client",',
-      "wire-peer",
+      "identifier",
     ],
+    [
+      "packages/shared/src/connectAuth.ts",
+      'export const X = "https://app.t3.codes";',
+      "identifier",
+    ],
+    ["apps/mobile-nitro/src/cloud/config.ts", 'const X = "https://relay.t3.codes";', "identifier"],
+    [
+      "apps/server/src/cloud/publicConfig.ts",
+      'const X = "https://nightly.app.t3.codes";',
+      "identifier",
+    ],
+    // Upstream's Vercel channels, its trademarks and a test's list of upstream identities stay.
+    [
+      "apps/web/vercel.ts",
+      'const LATEST_ORIGIN = "https://latest.app.t3.codes";',
+      "upstream-reference",
+    ],
+    ["apps/web/vercel.ts", 'const ROUTER_HOST = "app.t3.codes";', "upstream-reference"],
+    ["TRADEMARK.md", "- Websites: [app.t3.codes](https://app.t3.codes)", "upstream-reference"],
+    ["apps/mobile/app.config.test.ts", '    "app.t3.codes",', "upstream-reference"],
+    ["infra/relay/src/x.ts", 'const RELAY = "https://relay.t3.codes";', "wire-peer"],
     // The older exported names stay persisted: both spellings are exported.
     ["apps/server/src/x.ts", "      T3CODE_PROJECT_ROOT: root,", "persisted"],
     // apps/mobile-nitro renames its own names, and every file that names them follows.
@@ -1531,9 +1552,9 @@ describe("FORK_RENAME_RULES", () => {
     ],
     // ...but not what it exchanges with servers or upstream's services.
     [
-      "apps/mobile/app.config.test.ts",
+      "apps/mobile/src/features/x.ts",
       "  // Copied thread links open this app only while app.t3.codes lists it.",
-      "wire-peer",
+      "identifier",
     ],
     [
       "scripts/mobile-native-client.ts",

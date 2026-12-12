@@ -337,6 +337,30 @@ const isRelayT3ChatName = (o: RenameOccurrence): boolean =>
   ) ||
   (stem(o) === "T3" && /^T3 Chat\b/.test(o.line.slice(o.column)));
 
+/** Upstream's Connect and hosted app hosts, plain or escaped in a pattern, in any case. */
+const CONNECT_HOST =
+  /(?:^|[^a-z])(?:relay|clerk|app|preview|(?:nightly|latest)\\?\.app)\\?\.t3\\?\.codes/i;
+
+/** Lowercase lathe for a lowercase t3, LATHE for the T3 of an upper-case host. */
+const hostBrand = (o: RenameOccurrence) =>
+  o.token.slice(o.offset, o.offset + 2) === "T3" ? "LATHE" : "lathe";
+
+/** True when the hit is the t3 of a Lathe Connect host: the relay, Clerk or the hosted app. */
+const isConnectHostHit = (o: RenameOccurrence): boolean =>
+  /(?:^|[^a-z])(?:relay|clerk|app|preview)\\?\.$/i.test(o.token.slice(0, o.offset)) &&
+  /^t3\\?\.codes/i.test(o.token.slice(o.offset));
+
+/** Upstream's nightly and latest hosted app channels collapse into Lathe's one hosted app. */
+const connectHostChannel = (o: RenameOccurrence): RenameRewrite | undefined => {
+  if (!/^t3\\?\.codes/i.test(o.token.slice(o.offset))) return undefined;
+  const match = /(?:^|[^a-z])((?:nightly|latest)\\?\.)(app\\?\.)$/i.exec(
+    o.token.slice(0, o.offset),
+  );
+  if (!match) return undefined;
+  const [, channel = "", app = ""] = match;
+  return { before: channel.length + app.length, length: 2, text: `${app}${hostBrand(o)}` };
+};
+
 export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
   {
     id: "kept-rename-rules",
@@ -349,10 +373,11 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     id: "kept-hosted-link-thread-id-fixture",
     class: "kept",
     reason:
-      "A thread id fixture spelled t3 that the same test also writes inside a kept app.t3.codes link.",
+      "A thread id fixture spelled t3, quoted and as the last segment of the hosted app link the same test writes.",
     test: (o) =>
       o.path === "packages/shared/src/composerContextReferences.test.ts" &&
-      /^["'`]t3["'`]/.test(o.line.slice(o.column - 1)),
+      (/^["'`]t3["'`]/.test(o.line.slice(o.column - 1)) ||
+        /\/threads\/env-2\/$/.test(o.token.slice(0, o.offset))),
   },
   {
     id: "kept-fork-legacy-compat",
@@ -466,13 +491,6 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     reason:
       "Repo paths of user docs and product skills, which display-docs-prose renames along with the file.",
     token: /^["'`]?(?:docs\/user\/t3-[a-z-]+\.md|(?:\.\.\/)*skills\/t3-[a-z-]+\/)/,
-  },
-  {
-    id: "kept-connect-env-example",
-    class: "kept",
-    reason:
-      ".env.example holds upstream's production Connect identifiers and describes them; it changes as a whole when Lathe Connect gets its own hosts and keys.",
-    path: /^\.env\.example$/,
   },
   {
     id: "display-connect-doc-links",
@@ -674,11 +692,42 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
       /^t3-(?:env|cloud|relay|link)-[a-z-]+\+jwt\b/.test(o.line.slice(o.column)),
   },
   {
-    id: "wire-upstream-hosts",
+    id: "wire-upstream-ingest",
     class: "wire-peer",
-    reason: "Upstream's Connect hosts and Clerk instance, used as-is.",
-    token:
-      /(?:^|[^a-z])(?:relay|clerk|app|nightly\\?\.app|preview|ingest)\\?\.t3\\?\.codes|(?:^|[^A-Z])(?:RELAY|CLERK|APP|PREVIEW|INGEST)\.T3\.CODES|Y2xlcmsudDMuY29kZXMk/,
+    reason: "Upstream's product analytics endpoint, which Lathe leaves off by default.",
+    token: /(?:^|[^a-z])ingest\\?\.t3\\?\.codes/i,
+  },
+  {
+    id: "wire-relay-own-host",
+    class: "wire-peer",
+    reason:
+      "A relay host infra/relay names itself, as in its dashboard queries. It changes with the relay's own deployment, not with Lathe's clients.",
+    path: /^infra\/relay\//,
+    token: CONNECT_HOST,
+  },
+  {
+    id: "upstream-hosted-web-deploy",
+    class: "upstream-reference",
+    reason:
+      "Upstream's Vercel deployment of its hosted web app (the router host and its latest and nightly channels) and the release runbook line that aliases them, upstream's trademark policy, and the mobile config test's list of upstream identities a Lathe build must never contain. Lathe hosts app.lathe.codes with one channel.",
+    path: /^(?:apps\/web\/vercel\.ts|docs\/operations\/03_release\.md|TRADEMARK\.md|apps\/mobile\/app\.config\.test\.ts)$/,
+    token: CONNECT_HOST,
+  },
+  {
+    id: "id-lathe-connect-hosted-channels",
+    class: "identifier",
+    reason:
+      "Upstream's nightly and latest hosted app channels. Lathe hosts one channel, app.lathe.codes.",
+    test: (o) => connectHostChannel(o) !== undefined,
+    rewrite: connectHostChannel,
+  },
+  {
+    id: "id-lathe-connect-hosts",
+    class: "identifier",
+    reason:
+      "Lathe Connect's hosts: the relay, the Clerk instance and the hosted web app (and the preview origin tests use for it), in any case and escaped in patterns.",
+    test: isConnectHostHit,
+    rewrite: (o) => ({ length: 2, text: hostBrand(o) }),
   },
   {
     id: "id-lathe-connect-trace-resource",

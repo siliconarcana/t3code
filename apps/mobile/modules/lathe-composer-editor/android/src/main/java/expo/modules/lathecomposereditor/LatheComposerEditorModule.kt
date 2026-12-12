@@ -11,7 +11,7 @@ import org.json.JSONArray
 internal object LatheComposerClipboard {
   // Pasted thread links become chips in JS; packages/shared/src/threadLinks.ts parses them.
   fun hasThreadLink(text: String): Boolean =
-    text.contains("lathe-thread://v2/") || text.contains("https://app.t3.codes/threads/")
+    text.contains("lathe-thread://v2/") || text.contains("https://app.lathe.codes/threads/")
 
   // Clipboard bridges can echo our text back without its HTML context metadata.
   private var copiedContext: Pair<String, String>? = null
