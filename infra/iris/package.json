@@ -12,7 +12,7 @@
     "plan:staging": "alchemy plan --stage staging",
     "test": "vp test run --config ../../vite.config.ts --dir .",
     "typecheck": "effect-tsgo tsrs --noEmit",
-    "connect:deploy": "alchemy deploy latheConnect.run.ts",
+    "connect:deploy": "alchemy deploy latheConnect.run.ts --stage prod",
     "connect:deploy:staging": "alchemy deploy latheConnect.run.ts --stage staging",
     "connect:plan:staging": "alchemy plan latheConnect.run.ts --stage staging"
   },
