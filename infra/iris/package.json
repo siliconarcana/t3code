@@ -17,6 +17,7 @@
     "connect:plan:staging": "alchemy plan latheConnect.run.ts --stage staging",
     "web:deploy": "alchemy deploy latheWeb.run.ts --stage prod",
     "web:plan": "alchemy plan latheWeb.run.ts --stage prod",
+    "web:build-site": "node scripts/stage-lathe-site.ts",
     "web:build-app": "cd ../.. && vp run --filter @lathe/web build && node scripts/apply-web-brand-assets.ts --channel latest && node infra/iris/scripts/write-lathe-web-well-known.ts apps/web/dist"
   },
   "dependencies": {

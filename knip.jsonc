@@ -188,6 +188,7 @@
         "latheConnect.run.ts!",
         "latheWeb.run.ts!",
         "scripts/write-lathe-web-well-known.ts!",
+        "scripts/stage-lathe-site.ts!",
         "scripts/migrate-from-go.ts",
         "src/worker.ts!",
       ],

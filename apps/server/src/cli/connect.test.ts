@@ -26,7 +26,7 @@ import {
   makePersistedServerRuntimeState,
   persistServerRuntimeState,
 } from "../serverRuntimeState.ts";
-import { acquireRelayClientForLink } from "./connect.ts";
+import { acquireRelayClientForLink, runningServerRestartHint } from "./connect.ts";
 
 const managedExecutable = {
   status: "available",
@@ -63,6 +63,17 @@ it.effect("does not install the relay client when the user declines the managed 
     assert.equal(installCalls, 0);
   }),
 );
+
+it("points a running server at `lathe service restart` only when the service runs it", () => {
+  const purpose = "make this machine reachable";
+  assert.include(
+    runningServerRestartHint({ purpose, serviceRestartCommand: "lathe service restart" }),
+    "run `lathe service restart`",
+  );
+  const withoutService = runningServerRestartHint({ purpose, serviceRestartCommand: undefined });
+  assert.notInclude(withoutService, "service restart");
+  assert.include(withoutService, "over SSH");
+});
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))(
   "lathe connect unlink and status",

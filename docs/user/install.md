@@ -12,12 +12,12 @@ Install the `lathe` command to `~/.local/bin`:
 
 ```bash
 # macOS / Linux
-curl -fsSL https://raw.githubusercontent.com/jamesainslie/t3code/main/scripts/install.sh | sh
+curl -fsSL https://lathe.codes/install.sh | sh
 ```
 
 ```powershell
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/jamesainslie/t3code/main/scripts/install.ps1 | iex
+irm https://lathe.codes/install.ps1 | iex
 ```
 
 Lathe keeps its data in `~/.lathe`, so it runs beside an upstream install. A machine that ran the fork before it became Lathe keeps using its `~/.t3f`; move it to `~/.lathe` yourself while nothing is running if you want the new name. If `~/.local/bin` is not on your `PATH` yet, the installer prints a command to add it (zsh, bash on Linux, and fish). It never replaces a `lathe` that the installer or the desktop app did not create.
