@@ -1,4 +1,4 @@
-# Fork-local CI for siliconarcana/t3code on GitHub-hosted runners.
+# Fork-local CI for siliconarcana/t3code on Blacksmith runners.
 # Upstream .github/workflows/ci.yml is left untouched and disabled in repo settings.
 # Kept lean on purpose: no Rust or mobile jobs. Tests follow upstream's split
 # (shared Test, Test Web, sharded Test Server) because one job running every
@@ -21,7 +21,7 @@ concurrency:
 jobs:
   check:
     name: Check
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -66,6 +66,8 @@ jobs:
       - name: Check
         run: vpr check
 
+      - uses: ./.github/actions/setup-apt-mirrors
+
       - name: Install browser secret helper build libraries
         run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev pkg-config
 
@@ -78,7 +80,7 @@ jobs:
   # Every package except lathe (apps/server) and the web app, which get their own jobs.
   test:
     name: Test
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -98,6 +100,8 @@ jobs:
 
       - name: Ensure Electron runtime is installed
         run: vp run --filter @lathe/desktop ensure:electron
+
+      - uses: ./.github/actions/setup-apt-mirrors
 
       - name: Install browser secret helper build libraries
         run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev pkg-config
@@ -130,7 +134,7 @@ jobs:
   # lost its Chromium page partway through, so the fork shards them three ways.
   test_web:
     name: Test Web ${{ matrix.shard }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -156,9 +160,9 @@ jobs:
       - name: Install Chromium for web browser tests
         run: node apps/web/node_modules/playwright/cli.js install --with-deps --only-shell chromium
 
-      # Upstream runs these on 8 vCPU runners. Here the heaviest browser files
-      # (document previews, a full app render, a very long timeline) time out
-      # while other browser files share the runner (#115), so they run after the rest.
+      # The heaviest browser files (document previews, a full app render, a very
+      # long timeline) timed out while other browser files shared the runner (#115),
+      # so they run after the rest.
       - name: Test
         run: >-
           vp run --filter @lathe/web test
@@ -181,7 +185,7 @@ jobs:
   # (apps/server/src/testUtils/weightedShardSequencer.ts).
   test_server:
     name: Test Server ${{ matrix.shard }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -211,7 +215,7 @@ jobs:
 
   release_smoke:
     name: Release Smoke
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     steps:
       - name: Checkout
