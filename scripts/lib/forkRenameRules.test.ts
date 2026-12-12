@@ -1152,16 +1152,6 @@ describe("FORK_RENAME_RULES", () => {
       "wire-peer",
     ],
     [
-      "infra/relay/src/accounts/AccountEmails.ts",
-      "T3 Tools, Inc. · https://t3.codes`;",
-      "upstream-reference",
-    ],
-    [
-      "infra/relay/src/accounts/AccountEmails.ts",
-      'const BRAND_ICON_URL = "https://t3.codes/apple-touch-icon.png";',
-      "upstream-reference",
-    ],
-    [
       "infra/relay/src/agentActivity/FcmClient.test.ts",
       '  packageName: "com.t3tools.t3code.dev",',
       "identifier",

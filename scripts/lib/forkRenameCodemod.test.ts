@@ -328,7 +328,6 @@ describe("renameForkText", () => {
       "  \"environment_label\" text DEFAULT 'T3 Environment' NOT NULL,",
     ],
     ["infra/relay/src/worker.ts", '  yield* Config.option(Config.Redacted("T3CHAT_LINK_SECRET")),'],
-    ["infra/relay/src/accounts/AccountEmails.ts", "T3 Tools, Inc. · https://t3.codes`;"],
     ["apps/web/src/observability/clientTracing.ts", '    "service.runtime": "t3-web",'],
     [".env.example", "# Optional: T3 Connect source builds"],
     ["apps/web/public/.well-known/assetlinks.json", '      "package_name": "com.t3tools.t3code",'],

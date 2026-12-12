@@ -81,7 +81,7 @@ line in the fork.
   all take Lathe names, writers and readers together. The relay's own name joined to the
   product's becomes `lathe-connect` in each casing. A Lathe build therefore cannot use
   upstream's relay. The relay keeps only what it shares with others: its SQL migrations, which
-  are applied by hash and grow with every sync, T3 Chat's link, and upstream's hosts and legal pages. This replaced the
-  byte-identical rule of [#71](https://github.com/jamesainslie/t3code/issues/71).
+  are applied by hash and grow with every sync, T3 Chat's link, and upstream's hosts. Its account email ends with a plain Lathe footer, with
+  no legal links until Lathe publishes its own pages. This replaced the byte-identical rule of [#71](https://github.com/jamesainslie/t3code/issues/71).
 - Names compiled into vendored binaries, the macOS keychain item, and repository names that a
   hosting provider owns are kept.

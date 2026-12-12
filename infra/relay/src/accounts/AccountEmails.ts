@@ -32,10 +32,8 @@ Your devices: uninstalling Lathe doesn't remove its data from your computer. To 
 
 Didn't delete your account, or have a question? Reply to this email or write to ${ACCOUNT_EMAIL_REPLY_TO}.
 
-T3 Tools, Inc. · https://t3.codes`;
+Lathe`;
 
-// Hosted by the marketing site; email clients don't render SVG or inline images reliably.
-const BRAND_ICON_URL = "https://t3.codes/apple-touch-icon.png";
 const SANS = "-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',Helvetica,Arial,sans-serif";
 
 // Dark palette and outro-card styling from the launch-video kit (apps/web dark theme).
@@ -56,7 +54,7 @@ const deletionNoticeHtml = `<!doctype html>
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
             <tr>
               <td align="center" style="padding:56px 0 0;">
-                <img src="${BRAND_ICON_URL}" width="64" height="64" alt="Lathe" style="display:block;width:64px;height:64px;border:1px solid rgba(255,255,255,0.14);border-radius:14px;color:#f1f3f7;font-weight:700;font-size:20px;" />
+                <span style="display:inline-block;font-size:22px;line-height:1;font-weight:700;letter-spacing:-0.02em;color:#f1f3f7;">Lathe</span>
               </td>
             </tr>
             <tr>
@@ -94,15 +92,10 @@ const deletionNoticeHtml = `<!doctype html>
               <td style="padding:48px 0 48px;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #1d1d20;">
                   <tr>
-                    <td style="padding:20px 0 0;font-size:13px;line-height:1.6;color:#8e8e93;">
-                      <a href="https://t3.codes" style="color:#8e8e93;text-decoration:none;"><img src="${BRAND_ICON_URL}" width="16" height="16" alt="" style="display:inline-block;width:16px;height:16px;border:0;border-radius:4px;vertical-align:-3px;margin-right:8px;" />T3 Tools Inc</a>
-                    </td>
-                    <td align="right" style="padding:20px 0 0;font-size:13px;line-height:1.6;white-space:nowrap;">
-                      <a href="https://t3.codes/privacy-policy" style="color:#8e8e93;text-decoration:none;">Privacy</a><span style="color:#3f3f46;">&nbsp;&nbsp;&middot;&nbsp;&nbsp;</span><a href="https://t3.codes/terms-of-service" style="color:#8e8e93;text-decoration:none;">Terms</a>
-                    </td>
+                    <td style="padding:20px 0 0;font-size:13px;line-height:1.6;color:#8e8e93;">Lathe</td>
                   </tr>
                   <tr>
-                    <td colspan="2" style="padding:6px 0 0;font-size:12px;line-height:1.6;color:#636368;">Sent because a Lathe account using this address was deleted.</td>
+                    <td style="padding:6px 0 0;font-size:12px;line-height:1.6;color:#636368;">Sent because a Lathe account using this address was deleted.</td>
                   </tr>
                 </table>
               </td>

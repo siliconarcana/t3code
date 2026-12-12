@@ -646,15 +646,6 @@ export const FORK_RENAME_RULES: ReadonlyArray<RenameRule> = [
     test: isRelayT3ChatName,
   },
   {
-    id: "upstream-relay-email-footer",
-    class: "upstream-reference",
-    reason:
-      "The account email's footer, brand icon and legal links on t3.codes. Lathe has no pages for them yet, so they keep upstream's until it does.",
-    path: /^infra\/relay\/src\/accounts\/AccountEmails\.ts$/,
-    test: (o) =>
-      /t3\.codes/.test(o.token) || (stem(o) === "T3" && /^T3 Tools\b/.test(o.line.slice(o.column))),
-  },
-  {
     id: "display-relay-privacy-address",
     class: "display",
     reason: "The address account emails reply to: Lathe Connect's privacy contact.",
